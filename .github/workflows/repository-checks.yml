@@ -42,10 +42,6 @@ jobs:
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
-            git cat-file -e "$BASE_SHA^{commit}"
-            git diff --check "$BASE_SHA" HEAD
-          else
-            git show --format= --check HEAD
-          fi
+          CHECK_EVENT: ${{ github.event_name }}
+          CHECK_BRANCH: ${{ github.ref_name }}
+        run: node .github/tooling/check-whitespace.mjs
