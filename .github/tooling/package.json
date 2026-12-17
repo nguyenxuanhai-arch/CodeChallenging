@@ -1,0 +1,21 @@
+{
+  "name": "codechallenging-repository-tooling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Repository documentation and workflow syntax checks",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint:docs": "markdownlint-cli2 --config ../../.markdownlint-cli2.jsonc ../../README.md ../../CONTRIBUTING.md ../PULL_REQUEST_TEMPLATE.md",
+    "lint:workflows": "node check-workflows.mjs",
+    "check": "npm run lint:docs && npm run lint:workflows"
+  },
+  "devDependencies": {
+    "markdownlint-cli2": "0.24.2",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "katex": "0.18.2"
+  }
+}
