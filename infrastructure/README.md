@@ -4,14 +4,29 @@ Hai cấu hình Docker Compose tách biệt cho PostgreSQL/pgAdmin và RabbitMQ.
 
 ## Chuẩn bị cấu hình
 
-Từ gốc repository, sao chép mẫu và điền mật khẩu cục bộ:
+Từ gốc repository, chỉ sao chép mẫu khi file đích chưa tồn tại, rồi điền mật khẩu cục bộ. Chạy lại bước này giữ nguyên cấu hình đã có.
+
+Bash:
 
 ```bash
-cp infrastructure/docker/postgres/.env.example infrastructure/docker/postgres/.env
-cp infrastructure/docker/rabbitmq/.env.example infrastructure/docker/rabbitmq/.env
+for stack in postgres rabbitmq; do
+  dst="infrastructure/docker/$stack/.env"
+  [ -e "$dst" ] || cp "infrastructure/docker/$stack/.env.example" "$dst"
+done
 ```
 
-Trên PowerShell dùng `Copy-Item` thay cho `cp` nếu cần. Hai file `.env` được Git ignore; mẫu chứa mật khẩu rỗng để bắt buộc điền trước khi sử dụng.
+PowerShell:
+
+```powershell
+foreach ($stack in 'postgres', 'rabbitmq') {
+  $dst = "infrastructure/docker/$stack/.env"
+  if (-not (Test-Path -LiteralPath $dst)) {
+    Copy-Item -LiteralPath "infrastructure/docker/$stack/.env.example" -Destination $dst
+  }
+}
+```
+
+Hai file `.env` được Git ignore; mẫu chứa mật khẩu rỗng để bắt buộc điền trước khi sử dụng.
 
 ## Kiểm tra và chạy
 
@@ -22,9 +37,11 @@ docker compose --env-file infrastructure/docker/postgres/.env -f infrastructure/
 docker compose --env-file infrastructure/docker/rabbitmq/.env -f infrastructure/docker/rabbitmq/compose.yml up -d
 ```
 
-PostgreSQL dùng cổng 5432, pgAdmin 5050, RabbitMQ AMQP 5672 và giao diện quản lý 15672. Lệnh `config --quiet` chỉ xác thực cấu hình; không chứng minh container đã chạy hoặc kết nối được ứng dụng.
+Các cổng chỉ bind vào `127.0.0.1`: PostgreSQL 5432, pgAdmin 5050, RabbitMQ AMQP 5672 và giao diện quản lý 15672. Ứng dụng chạy trên máy host kết nối qua localhost; container khác cần dùng mạng Docker phù hợp, không dùng localhost của chính container đó. Lệnh `config --quiet` chỉ xác thực cấu hình; không chứng minh container đã chạy hoặc kết nối được ứng dụng.
 
-Dừng bằng cùng các tham số `--env-file`/`-f`, thay `up -d` bằng `down`. Không thêm `-v` nếu cần giữ dữ liệu.
+Tạm dừng bằng cùng các tham số `--env-file`/`-f`, thay `up -d` bằng `stop`; tiếp tục các container đã có bằng `start`. Hai lệnh này giữ container cùng trạng thái lưu trữ của chúng.
+
+`down` là thao tác tháo stack và xóa container/network, không phải tạm dừng. Bỏ `-v` chỉ giữ volume: PostgreSQL có volume đặt tên, còn cấu hình hiện tại chưa bảo đảm phục hồi trạng thái RabbitMQ/pgAdmin sau `down` rồi `up` hoặc tái tạo container. Sao lưu và thiết kế lưu trữ bền vững trước khi cần chu kỳ đó; không thêm `-v` nếu cần giữ volume.
 
 ## Tương thích cấu hình cũ
 
@@ -38,4 +55,4 @@ Dừng bằng cùng các tham số `--env-file`/`-f`, thay `up -d` bằng `down`
 
 ## Nguồn
 
-Đối chiếu ngày 17/12/2026 với cấu hình cũ trong Git và tài liệu chính thức của Docker: [project name](https://docs.docker.com/compose/how-tos/project-name/) và [nội suy biến môi trường](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/). Đây là nguồn sơ cấp về hành vi Compose; không thay bằng chứng chạy hệ thống.
+Đối chiếu ngày 17/12/2026 với cấu hình cũ trong Git và tài liệu chính thức của Docker: [project name](https://docs.docker.com/compose/how-tos/project-name/) và [nội suy biến môi trường](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), [stop](https://docs.docker.com/reference/cli/docker/compose/stop/) và [down](https://docs.docker.com/reference/cli/docker/compose/down/). Đây là nguồn sơ cấp về hành vi Compose; không thay bằng chứng chạy hệ thống.
