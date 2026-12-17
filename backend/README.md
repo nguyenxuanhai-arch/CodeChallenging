@@ -1,45 +1,31 @@
-# Backend Microservices Structure
+# Backend CodeChallenging
 
-## Các service chính:
-- auth-service: Xác thực, đăng ký, đăng nhập, JWT
-- user-service: Quản lý hồ sơ, lịch sử nộp bài
-- problem-service: Quản lý bài tập, test case
-- submission-service: Nhận bài, lưu, gửi queue
-- judging-service: Worker chấm bài, Docker
-- api-gateway: Gateway cho toàn bộ hệ thống
-- discovery-server: Eureka Service Discovery
+Các dịch vụ Spring Boot/Maven độc lập; mã nguồn đặt tại `src/main/java`, cấu hình tại `src/main/resources`, kiểm thử tại `src/test/java`. POM hiện khai báo Java 21.
 
-## Khởi tạo project Spring Boot (Maven)
+| Thư mục | Vai trò | Cổng trong cấu hình |
+| --- | --- | --- |
+| [api-gateway](api-gateway/) | Gateway | 8080 |
+| [auth-service](auth-service/) | Tài khoản và token | 8081 |
+| [user-service](user-service/) | Hồ sơ | 8082 |
+| [problem-service](problem-service/) | Bài tập và test case | 8083 |
+| [submission-service](submission-service/) | Bài nộp | 8084 |
+| [judging-service](judging-service/) | Bộ chấm | 8085 |
+| [discovery-server](discovery-server/) | Eureka | 8761 |
 
-Ví dụ tạo auth-service:
-```bash
-cd Backend
-mvn archetype:generate -DgroupId=com.codechallenge.auth -DartifactId=auth-services -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false
-```
+Tên và cổng được đối chiếu với cấu hình trong repo; bảng không chứng nhận chức năng đã nghiệm thu.
 
-Lặp lại với các service khác, thay đổi groupId/artifactId cho phù hợp.
+## Cấu hình và công cụ
 
-## Cấu trúc thư mục mỗi service
-```
-<service-name>/
-├── src/main/java/com/codechallenge/<service-name>/
-│   ├── controller/
-│   ├── service/
-│   ├── repository/
-│   ├── dto/
-│   ├── entity/
-│   ├── config/
-│   ├── security/
-│   ├── exception/
-│   └── util/
-├── src/main/resources/
-│   ├── application.yml
-│   └── data.sql
-├── pom.xml
-└── Dockerfile
-```
+- Dùng Maven Wrapper có sẵn trong từng service: `./mvnw` trên Linux/macOS, `mvnw.cmd` trên Windows.
+- PostgreSQL/RabbitMQ cục bộ nằm trong [infrastructure](../infrastructure/README.md).
+- Cấu hình Spring nằm trong từng service; `.env` của Docker Compose không tự nạp vào Spring. Đối chiếu datasource và truyền biến môi trường tương ứng như `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` khi chạy.
+- Các service dùng các database riêng trong cấu hình; Compose PostgreSQL chỉ khởi tạo một database ban đầu. Chưa có script provision toàn bộ database/service trong phạm vi dọn cấu trúc này.
+- [SQL tham khảo](../infrastructure/database/reference-schema.sql) là lược đồ cũ giữ để đối chiếu, không phải migration và không được Compose tự nạp.
 
-## Lưu ý
-- Mỗi service là một project Spring Boot độc lập.
-- Sử dụng PostgreSQL, RabbitMQ, Eureka, Spring Cloud Gateway.
-- Đóng gói Docker cho từng service. 
+## Hợp đồng và kiểm chứng
+
+Giữ [OpenAPI Auth](auth-service/src/main/resources/openapi-auth-service.yaml) và [OpenAPI User](user-service/src/main/resources/openapi-user-service.yaml) cùng mã nguồn. Đối chiếu chúng với controller và yêu cầu trước khi dùng làm hợp đồng đã chốt.
+
+Kế hoạch, yêu cầu và bằng chứng nghiệm thu nằm trong [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview). Build/test ứng dụng và hướng dẫn khởi chạy tái lập được hoàn thiện theo [CC-124](https://haixuan.atlassian.net/browse/CC-124); CI repository hiện không chạy toàn bộ dịch vụ.
+
+Các lớp kiểm thử Spring được giữ lại. Việc dọn tài liệu không xác nhận chúng đã chạy hoặc toàn hệ thống đã hoạt động.

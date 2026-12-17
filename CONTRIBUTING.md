@@ -65,9 +65,9 @@ Công cụ dùng Node.js 24 trở lên. Trên PowerShell có thể gọi `npm.cm
 
 Tooling cố định KaTeX 0.18.2 bằng npm override cho dependency gián tiếp của markdownlint, theo [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7). Khi nâng linter hoặc gỡ override, kiểm tra lại lockfile, npm audit và Markdown có công thức; thay đổi này chỉ áp dụng công cụ repository.
 
-CI repository kiểm tra định dạng README/CONTRIBUTING/PR template, cú pháp YAML workflow và whitespace thay đổi. Khi sửa chức năng, chạy thêm build/test đúng thành phần, ghi rõ dịch vụ và dữ liệu cần thiết. [CC-124](https://haixuan.atlassian.net/browse/CC-124) quản lý mở rộng CI ứng dụng; check repository không thay cho các kiểm thử đó.
+CI repository kiểm tra định dạng các README, CONTRIBUTING, PR template và tài liệu cấu trúc/hạ tầng; cú pháp YAML workflow, cấu hình Compose và whitespace thay đổi. Khi sửa chức năng, chạy thêm build/test đúng thành phần, ghi rõ dịch vụ và dữ liệu cần thiết. [CC-124](https://haixuan.atlassian.net/browse/CC-124) quản lý mở rộng CI ứng dụng; check repository không thay cho các kiểm thử đó.
 
-Khi thêm hoặc sửa tài liệu khác, bổ sung đường dẫn vào phạm vi lint sau khi xử lý lỗi liên quan. Các Markdown cũ chưa nằm trong phạm vi ban đầu để tránh ghi kết quả lint toàn bộ repo khi chưa thực hiện.
+Khi thêm hoặc sửa tài liệu khác, bổ sung đường dẫn vào phạm vi lint sau khi xử lý lỗi liên quan. Bản thiết kế frontend tham khảo trong docs/design giữ nội dung gốc và chưa thuộc phạm vi lint; các hướng dẫn còn lại được liệt kê rõ trong script lint:docs.
 
 ## Tài liệu và bằng chứng
 
@@ -78,3 +78,7 @@ Khi thêm hoặc sửa tài liệu khác, bổ sung đường dẫn vào phạm 
 - Cập nhật tài liệu khi hành vi thay đổi. Trạng thái Done cần tiêu chí nghiệm thu và review theo cách làm đã chốt; merge PR không tự hoàn tất mọi điều kiện của issue.
 
 [Quản trị dự án](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6029598) là điểm truy cập các quyết định và đầu ra CC-9. Nguồn hướng dẫn công cụ được ghi tại [README](README.md#nguồn-và-cách-công-bố-kết-quả).
+
+## Tổ chức file
+
+Tuân theo [cấu trúc repository](docs/repository-structure.md). Chỉ commit mẫu .env.example; file env thật, dependency tải về và kết quả build thuộc máy cục bộ. Tài liệu kế hoạch/tracker/review giữ ở Confluence và Jira; repo giữ một hướng dẫn ngắn cho mỗi khu vực.

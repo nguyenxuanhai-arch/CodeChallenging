@@ -38,6 +38,15 @@ jobs:
       - name: Check documentation and workflow YAML syntax
         run: npm --prefix .github/tooling run check
 
+      - name: Validate local infrastructure configuration
+        env:
+          POSTGRES_PASSWORD: ci-validation-only
+          PGADMIN_DEFAULT_PASSWORD: ci-validation-only
+          RABBITMQ_PASSWORD: ci-validation-only
+        run: |
+          docker compose --env-file infrastructure/docker/postgres/.env.example -f infrastructure/docker/postgres/compose.yml config --quiet
+          docker compose --env-file infrastructure/docker/rabbitmq/.env.example -f infrastructure/docker/rabbitmq/compose.yml config --quiet
+
       - name: Check whitespace in changed files
         shell: bash
         env:

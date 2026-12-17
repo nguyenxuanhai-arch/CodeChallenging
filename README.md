@@ -26,7 +26,7 @@ Phạm vi chi tiết, ngoài phạm vi và tiêu chí nghiệm thu được qu�
 | [Mục lục backlog](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6127698) | Truy vết yêu cầu và issue |
 | [Jira CC](https://haixuan.atlassian.net/jira/software/c/projects/CC/boards/34/backlog) | Công việc, phụ thuộc và nghiệm thu |
 
-Confluence là nguồn yêu cầu và quyết định; Jira là nguồn trạng thái công việc; GitHub lưu mã, PR và kết quả kiểm tra theo phiên bản. Các tài liệu kế hoạch cũ trong repo cần đối chiếu với Confluence trước khi dùng làm yêu cầu.
+Confluence là nguồn yêu cầu và quyết định; Jira là nguồn trạng thái công việc; GitHub lưu mã, PR và kết quả kiểm tra theo phiên bản. Cấu trúc và hướng dẫn thao tác trong repo nằm tại [docs](docs/README.md); kế hoạch và tracker dùng nguồn chuẩn ở trên.
 
 ## Cấu trúc repository
 
@@ -39,9 +39,13 @@ backend/
   problem-service/
   submission-service/
   judging-service/
-  postgres-container/
-  rabbitmq-container/
 frontend/
+infrastructure/
+  docker/postgres/
+  docker/rabbitmq/
+  database/
+docs/
+  design/
 .github/
   PULL_REQUEST_TEMPLATE.md
   workflows/repository-checks.yml
@@ -49,7 +53,7 @@ frontend/
 CONTRIBUTING.md
 ```
 
-Tham khảo [tài liệu backend](backend/README.md), [cấu hình frontend](frontend/package.json) và [tài liệu frontend](frontend/README.md) khi làm việc với từng thành phần. Yêu cầu runtime lấy từ cấu hình của thành phần liên quan; không dùng phiên bản Node của công cụ tài liệu làm phiên bản frontend mặc định.
+Xem [quy tắc cấu trúc](docs/repository-structure.md) và [hạ tầng cục bộ](infrastructure/README.md). Tham khảo [tài liệu backend](backend/README.md), [cấu hình frontend](frontend/package.json) và [tài liệu frontend](frontend/README.md) khi làm việc với từng thành phần. Yêu cầu runtime lấy từ cấu hình của thành phần liên quan; không dùng phiên bản Node của công cụ tài liệu làm phiên bản frontend mặc định.
 
 ## Bắt đầu đóng góp
 
@@ -75,7 +79,7 @@ git diff --check
 
 Trên PowerShell, có thể dùng `npm.cmd` thay cho `npm` nếu execution policy chặn `npm.ps1`.
 
-Workflow **Repository checks**, check **repository-quality**, chạy khi push, khi mở/cập nhật PR vào `main` hoặc `develop`, và qua `workflow_dispatch`. Nó lint các tài liệu gốc mới, phân tích cú pháp YAML workflow và kiểm tra whitespace của thay đổi Git. Không dùng path filter để bỏ qua PR chỉ đổi tài liệu.
+Workflow **Repository checks**, check **repository-quality**, chạy khi push, khi mở/cập nhật PR vào `main` hoặc `develop`, và qua `workflow_dispatch`. Nó lint tài liệu hướng dẫn repository/backend/frontend/hạ tầng, phân tích cú pháp YAML workflow, xác thực cấu hình Compose và kiểm tra whitespace của thay đổi Git. Không dùng path filter để bỏ qua PR chỉ đổi tài liệu.
 
 Whitespace được kiểm tra trên thay đổi ròng: PR dùng merge-base với nhánh đích; push có SHA trước đó dùng toàn bộ khoảng before→HEAD. Push nhánh mới hoặc chạy thủ công dùng merge-base với origin/develop, rồi origin/main (bỏ qua chính nhánh đang kiểm tra). Chỉ dùng empty tree khi chưa có cả hai ref nền; không thu hẹp về commit cuối nếu base được cung cấp bị lỗi. Các ca hồi quy của quy tắc này chạy trong npm run check.
 
