@@ -1,0 +1,80 @@
+# Đóng góp cho CodeChallenging
+
+## Chuẩn bị công việc
+
+1. Chọn issue trong [Jira CC](https://haixuan.atlassian.net/jira/software/c/projects/CC/boards/34/backlog).
+2. Đọc mô tả, tiêu chí nghiệm thu, phụ thuộc và tài liệu Confluence của issue.
+3. Giải quyết mơ hồ ảnh hưởng tính đúng trước khi sửa; quyết định còn mở phải có nguồn và tác động.
+4. Giữ PR tập trung vào đầu ra của issue và bảo toàn thay đổi không thuộc phạm vi.
+
+Quy trình này áp dụng cho mã, cấu hình và tài liệu. [CC-9](https://haixuan.atlassian.net/browse/CC-9) quản lý việc review/chốt quy ước; đề xuất thay đổi quy ước cũng đi qua PR và Confluence, không tự coi là baseline đã được phê duyệt.
+
+## Nhánh
+
+| Nhánh | Mục đích và đích PR |
+| --- | --- |
+| `main` | Phiên bản phát hành; nhận PR phát hành từ `develop` |
+| `develop` | Tích hợp công việc; nhận PR từ nhánh tác vụ |
+| `feature/CC-<số>-<mô-tả>` | Chức năng mới, tách từ `develop` |
+| `fix/CC-<số>-<mô-tả>` | Sửa lỗi, tách từ `develop` |
+| `docs/CC-<số>-<mô-tả>` | Tài liệu, tách từ `develop` |
+| `chore/CC-<số>-<mô-tả>` | Công cụ, CI, cấu hình repository, tách từ `develop` |
+
+Ví dụ: `chore/CC-128-repository-foundation`. Dùng issue key thật, giữ `CC` viết hoa và mô tả ngắn. Nhánh hotfix trực tiếp từ phiên bản phát hành cần được thống nhất riêng, kèm cách đồng bộ lại vào `develop`.
+
+## Commit và Pull Request
+
+Commit chứa mã Jira và hành động rõ ràng, ví dụ:
+
+```text
+docs(CC-128): add repository contribution guide
+ci(CC-128): add repository quality checks
+```
+
+Tiêu đề PR: `[CC-128] Khởi tạo README, quy ước PR và CI nền tảng`.
+
+- Dùng [PR template](.github/PULL_REQUEST_TEMPLATE.md), dẫn URL Jira và Confluence đầy đủ. Đặt mã Jira trong tên nhánh, commit và tiêu đề PR để sẵn sàng cho tích hợp.
+- Ghi vấn đề, phạm vi thay đổi, cách kiểm tra và giới hạn còn lại.
+- Tạo Draft PR khi chưa sẵn sàng review; chuyển sang Ready for review sau khi tự kiểm tra.
+- Không đưa token, mật khẩu, dữ liệu người học hoặc bí mật triển khai vào mã, tài liệu, log và ảnh.
+- Không tự thêm người review hoặc quyền sở hữu vào CODEOWNERS khi chưa thống nhất trách nhiệm.
+
+Tên nhánh/commit không tự chứng minh GitHub đã kết nối Jira. Tích hợp và quyền truy cập phải được kiểm tra riêng.
+
+## Review và merge
+
+- Công việc vào `develop`: ưu tiên squash merge, giữ mã CC trong commit tổng hợp.
+- Đợt phát hành `develop` vào `main`: dùng merge commit để giữ quan hệ lịch sử; gắn tag theo quyết định phát hành.
+- Phản hồi review cần được xử lý và kiểm tra liên quan phải chạy lại sau thay đổi có ảnh hưởng.
+- Khi có người review độc lập được phân công, yêu cầu review của người đó. Khi làm một mình, giữ PR, tự kiểm tra và bằng chứng; không cấu hình yêu cầu tự approve.
+- Copilot review là nguồn hỗ trợ; việc hoàn tất vẫn đối chiếu tiêu chí nghiệm thu và trách nhiệm review.
+- Chỉ bật required checks sau khi tên check đã tồn tại trong run thật; không giả định file workflow đã tự cấu hình ruleset.
+- Giữ `main` và `develop`; chỉ dọn nhánh công việc sau merge theo quy tắc bảo vệ nhánh đã thống nhất.
+
+Quyền merge thực tế tuân theo cài đặt repository. PR này không tự thay đổi ruleset, reviewer bắt buộc hoặc cách tính Done trên Jira.
+
+## Kiểm tra trước khi yêu cầu review
+
+```bash
+npm ci --prefix .github/tooling --ignore-scripts
+npm --prefix .github/tooling run check
+git diff --check
+```
+
+Công cụ dùng Node.js 24 trở lên. Trên PowerShell có thể gọi `npm.cmd`.
+
+Tooling cố định KaTeX 0.18.2 bằng npm override cho dependency gián tiếp của markdownlint, theo [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7). Khi nâng linter hoặc gỡ override, kiểm tra lại lockfile, npm audit và Markdown có công thức; thay đổi này chỉ áp dụng công cụ repository.
+
+CI repository kiểm tra định dạng README/CONTRIBUTING/PR template, cú pháp YAML workflow và whitespace thay đổi. Khi sửa chức năng, chạy thêm build/test đúng thành phần, ghi rõ dịch vụ và dữ liệu cần thiết. [CC-124](https://haixuan.atlassian.net/browse/CC-124) quản lý mở rộng CI ứng dụng; check repository không thay cho các kiểm thử đó.
+
+Khi thêm hoặc sửa tài liệu khác, bổ sung đường dẫn vào phạm vi lint sau khi xử lý lỗi liên quan. Các Markdown cũ chưa nằm trong phạm vi ban đầu để tránh ghi kết quả lint toàn bộ repo khi chưa thực hiện.
+
+## Tài liệu và bằng chứng
+
+- Confluence giữ yêu cầu, quyết định và thiết kế; README/CONTRIBUTING giữ lối vào và lệnh làm việc. Dẫn đến nguồn chuẩn thay vì chép tài liệu dài sang nhiều nơi.
+- Giữ mã FR-01…FR-12, AI-01…AI-03 và NFR-01…NFR-08 khi công việc có liên quan.
+- Nguồn ngoài ghi tác giả/tổ chức, thời gian nếu biết, nơi công bố, URL/quyền sử dụng, nhận xét độ tin cậy, phần đã đối chiếu và giới hạn.
+- Ghi riêng kết quả cục bộ và run GitHub Actions với phiên bản/môi trường. Chỉ ghi PASS cho kiểm tra đã chạy; báo cả lỗi, kiểm tra chưa chạy và mục tiêu chưa đạt.
+- Cập nhật tài liệu khi hành vi thay đổi. Trạng thái Done cần tiêu chí nghiệm thu và review theo cách làm đã chốt; merge PR không tự hoàn tất mọi điều kiện của issue.
+
+[Quản trị dự án](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6029598) là điểm truy cập các quyết định và đầu ra CC-9. Nguồn hướng dẫn công cụ được ghi tại [README](README.md#nguồn-và-cách-công-bố-kết-quả).
