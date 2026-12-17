@@ -28,21 +28,18 @@ import com.codechallenge.auth.resources.RegisterResource;
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+
     private final UserServiceInterface userService;
-
-    @Autowired
-    private BlacklistedService blacklistedService;
-
-    @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
-    
+    private final BlacklistedService blacklistedService;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final Logger logger = Logger.getLogger(AuthController.class.getName());
+    private final JwtService jwtService;
 
-    @Autowired
-    private JwtService jwtService;
-
-    public AuthController(UserServiceInterface userService) {
+    public AuthController(UserServiceInterface userService, BlacklistedService blacklistedService, RefreshTokenRepository refreshTokenRepository, JwtService jwtService) {
         this.userService = userService;
+        this.blacklistedService = blacklistedService;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("register")
