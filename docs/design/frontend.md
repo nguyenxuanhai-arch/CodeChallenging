@@ -4,6 +4,8 @@
 
 **CodeChallenging** là nền tảng luyện lập trình online bằng tiếng Việt.
 
+Phần này là thiết kế tham khảo. [Đề cương V5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-13](https://haixuan.atlassian.net/browse/CC-13). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
+
 Người dùng có thể:
 - Luyện bài tập lập trình.
 - Viết code trực tiếp trên trình duyệt.
@@ -1067,6 +1069,21 @@ Requirements:
 
 ---
 
+## 13.22 Lớp học và bài giao
+
+- Cho chọn lớp và hiện vai trò trong lớp hiện tại. Tài khoản có thể là sinh viên ở lớp này và trợ giảng ở lớp khác.
+- Sinh viên xem hạn, ngôn ngữ, mức AI được phép, nháp và biên nhận. Phân biệt mất mạng, đã nhận, đang chấm và lỗi hạ tầng.
+- Giảng viên mời thành viên, chọn phiên bản đề, cấu hình AI, xem trước thay đổi khi chấm lại và xuất điểm đúng lớp.
+- Trợ giảng chỉ thấy nhóm được phân công. Khi quyền bị thu hồi, ngừng hiển thị dữ liệu riêng và kiểm tra lại ở máy chủ.
+
+## 13.23 Tự học và trợ giúp
+
+- Cho đăng nhập email, Google, GitHub. Yêu cầu xác minh lại khi liên kết tài khoản.
+- Hiện bước học, danh sách riêng, so sánh lần nộp, tiến độ và tùy chọn hồ sơ công khai.
+- Tách AI-01 giải thích lỗi, AI-02 gợi ý theo mức, AI-03 hỏi đáp có nguồn và AI-04 nhận xét chất lượng mã. Hiện căn cứ, giới hạn và nút báo sai.
+- Khi tắt AI, giải thích chính sách và giữ thao tác nộp. Không hiển thị điểm như kết quả đánh giá của AI.
+- Tách thảo luận lớp khỏi nội dung công khai. Cho báo cáo, khóa chủ đề và cấu hình nhắc hạn. Kiểm tra bàn phím và màn hình nhỏ cho từng vai trò.
+
 ## 14. Realistic Sample Data
 
 ### 14.1 Problem Names
@@ -1082,10 +1099,10 @@ Requirements:
 
 ### 14.2 Languages
 
-- Java
-- JavaScript
-- Python
+- C
 - C++
+- Java
+- Python
 
 ### 14.3 Users
 
