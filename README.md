@@ -4,7 +4,7 @@ CodeChallenging là nền tảng web tiếng Việt phục vụ tự học và g
 
 ## Phạm vi MVP 1.0
 
-[Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) được duyệt ngày 23/12/2026. Bảng dưới mô tả mục tiêu của MVP. Cấu trúc mã hiện có được ghi riêng ở phần repository. Bằng chứng triển khai và kiểm thử được quản lý theo từng issue.
+[Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) được duyệt ngày 23/12/2026. Hải Nguyễn Xuân đã duyệt baseline phạm vi G0 tại [D11 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897407) ngày 23/12/2026 ([CC-17](https://haixuan.atlassian.net/browse/CC-17)). Bảng dưới mô tả mục tiêu của MVP. Cấu trúc mã hiện có được ghi riêng ở phần repository. Bằng chứng triển khai và kiểm thử được quản lý theo từng issue.
 
 | Nhóm | Phạm vi dự kiến |
 | --- | --- |
@@ -25,7 +25,7 @@ Môi trường tái lập và thử nghiệm trực tuyến theo lời mời là
 | Nguồn | Vai trò |
 | --- | --- |
 | [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
-| [CC-16](https://haixuan.atlassian.net/browse/CC-16) · [D10 v0.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085) | Dữ liệu, quyền sử dụng và hạn mức AI theo từng bài lập trình. Trần chi mới 0 đồng. |
+| [CC-16](https://haixuan.atlassian.net/browse/CC-16) · [D10 v0.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085) | Dữ liệu, quyền sử dụng và hạn mức AI theo từng bài lập trình. Trần chi mới 0 đồng. |
 | [CC-15](https://haixuan.atlassian.net/browse/CC-15) · [D09 v0.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414) | Bốn chức năng AI, ba mẫu quyền theo bài giao và giới hạn gợi ý, dữ liệu, bằng chứng |
 | [CC-14](https://haixuan.atlassian.net/browse/CC-14) và [sổ quyết định](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7176229) | Phạm vi Lab, QĐ-07, TĐ-05 và lịch sử thay đổi |
 | [Trang chủ Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview) | Điểm truy cập bộ hồ sơ |
