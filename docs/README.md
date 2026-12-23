@@ -2,7 +2,8 @@
 
 Repo lưu tài liệu phục vụ mã nguồn và công cụ. Yêu cầu, kế hoạch, quyết định và bằng chứng review quản lý tại [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview); trạng thái công việc quản lý tại [Jira CC](https://haixuan.atlassian.net/jira/software/c/projects/CC/boards/34/backlog).
 
-- [Đề cương V5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-13](https://haixuan.atlassian.net/browse/CC-13) quy định hướng sản phẩm. Đối chiếu FR-01–12, các mã dự kiến FR-13–20, AI-01–04 và NFR-01–08 tại [CC-23](https://haixuan.atlassian.net/browse/CC-23).
+- [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-14](https://haixuan.atlassian.net/browse/CC-14) quy định hướng sản phẩm. Đối chiếu FR-01–12, các mã dự kiến FR-13–20, AI-01–04 và NFR-01–08 tại [CC-23](https://haixuan.atlassian.net/browse/CC-23).
+- [D04 · QĐ-07 và TĐ-05](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7176229), [D07 §7](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897175) và [D08 · D2, D7, T17–22](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309) quy định ba chế độ chấm Lab trong MVP 1.0. Khi triển khai, đối chiếu FR-07/08/09/14/15 và NFR-02/04 với các tình huống này.
 - [Quy tắc cấu trúc thư mục](repository-structure.md).
 - [Thiết kế frontend tham khảo](design/frontend.md).
 - [Backend](../backend/README.md).
