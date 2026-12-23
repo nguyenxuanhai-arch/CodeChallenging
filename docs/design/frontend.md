@@ -4,7 +4,7 @@
 
 **CodeChallenging** là nền tảng luyện lập trình online bằng tiếng Việt.
 
-Phần này là thiết kế tham khảo. [Đề cương V5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-13](https://haixuan.atlassian.net/browse/CC-13). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
+Phần này là thiết kế tham khảo. [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-14](https://haixuan.atlassian.net/browse/CC-14). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
 
 Người dùng có thể:
 - Luyện bài tập lập trình.
@@ -1074,6 +1074,9 @@ Requirements:
 - Cho chọn lớp và hiện vai trò trong lớp hiện tại. Tài khoản có thể là sinh viên ở lớp này và trợ giảng ở lớp khác.
 - Sinh viên xem hạn, ngôn ngữ, mức AI được phép, nháp và biên nhận. Phân biệt mất mạng, đã nhận, đang chấm và lỗi hạ tầng.
 - Giảng viên mời thành viên, chọn phiên bản đề, cấu hình AI, xem trước thay đổi khi chấm lại và xuất điểm đúng lớp.
+- Khi tạo Lab, giảng viên chọn chế độ và điểm tối đa từng bài. `ALL_OR_NOTHING` dừng tại test lỗi đầu tiên. `PARTIAL` chạy đủ test và tính theo tỷ lệ đạt. `SUBTASK` cộng điểm nhóm đạt toàn bộ, tiếp tục các nhóm khác sau lỗi. Kiểm tra trọng số và danh sách test trước khi giao.
+- Bảng điểm dùng lượt hợp lệ cao nhất đúng hạn cho từng bài, hòa lấy lượt sớm nhất. Không ghép nhóm qua nhiều lần nộp. Chỉ hiện Solved khi đạt toàn bộ test. Ví dụ [Lab 01](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309) đạt 7,1/10 với 1/3 bài Solved, không tăng hạng công khai.
+- Khi chấm lại, chọn lại lượt tốt nhất và hiển thị chênh lệch. Sinh viên vẫn thấy bản cũ cho đến khi giảng viên duyệt, công bố lại. Lỗi hệ thống chưa xử lý có thể đổi điểm phải chặn công bố.
 - Trợ giảng chỉ thấy nhóm được phân công. Khi quyền bị thu hồi, ngừng hiển thị dữ liệu riêng và kiểm tra lại ở máy chủ.
 
 ## 13.23 Tự học và trợ giúp

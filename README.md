@@ -4,7 +4,7 @@ CodeChallenging là nền tảng web tiếng Việt phục vụ tự học và g
 
 ## Phạm vi MVP 1.0
 
-[Đề cương V5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) được duyệt ngày 23/12/2026. Bảng dưới mô tả mục tiêu của MVP. Cấu trúc mã hiện có được ghi riêng ở phần repository. Bằng chứng triển khai và kiểm thử được quản lý theo từng issue.
+[Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) được duyệt ngày 23/12/2026. Bảng dưới mô tả mục tiêu của MVP. Cấu trúc mã hiện có được ghi riêng ở phần repository. Bằng chứng triển khai và kiểm thử được quản lý theo từng issue.
 
 | Nhóm | Phạm vi dự kiến |
 | --- | --- |
@@ -14,16 +14,18 @@ CodeChallenging là nền tảng web tiếng Việt phục vụ tự học và g
 | Trợ giảng | AI-01 giải thích lỗi, AI-02 gợi ý ba mức, AI-03 hỏi đáp có nguồn, AI-04 nhận xét chất lượng mã. |
 | Tiến độ | Thống kê cá nhân và lớp, thảo luận có kiểm duyệt, thông báo theo lựa chọn. |
 
+Trong MVP 1.0, giảng viên chọn `ALL_OR_NOTHING`, `PARTIAL` hoặc `SUBTASK` cho từng bài trong Lab. Mỗi bài lấy điểm cao nhất đúng hạn, hòa điểm lấy lượt sớm nhất. Điểm thành phần không đồng nghĩa với Solved. Bài nộp lớp không ảnh hưởng thứ hạng công khai. Xem [D08 §5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309).
+
 Bộ chấm quyết định kết quả thực thi. AI không thay điểm hoặc truy cập test ẩn. Khi AI gián đoạn, luồng nộp và chấm vẫn phải hoạt động. Máy chủ xác minh quyền theo lớp kể cả khi người dùng đã mở phiên làm việc từ trước.
 
-Môi trường tái lập và thử nghiệm trực tuyến theo lời mời là hai đầu ra riêng. Mục tiêu 50 bài và 200 tình huống AI chia đều bốn chế độ dùng để lập kế hoạch. Việc dùng dữ liệu thật và ngân sách phải được duyệt riêng. Thi đấu thuộc lộ trình 1.1, đa tổ chức và kết nối LMS thuộc 2.0.
+Môi trường tái lập và thử nghiệm trực tuyến theo lời mời là hai đầu ra riêng. Mục tiêu 50 bài và 200 tình huống AI chia đều bốn chế độ dùng để lập kế hoạch. Việc dùng dữ liệu thật và ngân sách phải được duyệt riêng. Thi đấu, chấm từng phần trong thi đấu và bộ so sánh tùy chỉnh thuộc lộ trình 1.1, đa tổ chức và kết nối LMS thuộc 2.0.
 
 ## Tài liệu và công việc
 
 | Nguồn | Vai trò |
 | --- | --- |
-| [Đề cương V5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
-| [CC-13](https://haixuan.atlassian.net/browse/CC-13) và [sổ quyết định](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7176229) | Phạm vi D07, QĐ-06 và lịch sử thay đổi |
+| [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
+| [CC-14](https://haixuan.atlassian.net/browse/CC-14) và [sổ quyết định](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7176229) | Phạm vi Lab, QĐ-07, TĐ-05 và lịch sử thay đổi |
 | [Trang chủ Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview) | Điểm truy cập bộ hồ sơ |
 | [Quản trị dự án](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6029598) | Quy ước, quyết định và review |
 | [Kiến trúc và nền tảng](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6094913) | Thiết kế, hợp đồng và dữ liệu |
