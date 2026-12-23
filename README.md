@@ -1,24 +1,29 @@
 # CodeChallenging
 
-Nền tảng luyện tập lập trình trực tuyến tích hợp hệ thống chấm bài tự động và trợ giảng AI theo kiến trúc Microservices.
+CodeChallenging là nền tảng web tiếng Việt phục vụ tự học và giảng dạy lập trình. Sinh viên viết mã, nộp bài, nhận phản hồi rồi thử sức với một bài tương đương khi tắt trợ giảng. Giảng viên giao bài theo lớp, kiểm soát mức hỗ trợ và đối soát kết quả trước khi công bố điểm.
 
-## Mục tiêu và phạm vi đề tài
+## Phạm vi MVP 1.0
 
-CodeChallenging được xây dựng từ bộ yêu cầu của đề tài, với hành trình chọn bài, viết mã, chạy thử, nộp bài, nhận kết quả và tiếp tục luyện tập. Phạm vi gồm:
+[Đề cương V5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) được duyệt ngày 23/12/2026. Bảng dưới mô tả mục tiêu của MVP. Cấu trúc mã hiện có được ghi riêng ở phần repository. Bằng chứng triển khai và kiểm thử được quản lý theo từng issue.
 
-- Tài khoản, phân quyền người học/quản trị, hồ sơ và theo dõi tiến trình.
-- Ngân hàng bài tập, phiên bản đề/test, không gian soạn mã và lịch sử bài nộp.
-- Chấm bài bất đồng bộ cho C++, Java và Python; giới hạn tài nguyên và khôi phục tác vụ.
-- AI giải thích lỗi dựa trên bằng chứng, gợi ý từng bước theo mức hỗ trợ và hỏi đáp kiến thức có nguồn.
-- Quản trị nội dung, bộ chấm và trợ giảng; kiểm chứng chất lượng, bảo mật và khả năng tái lập.
+| Nhóm | Phạm vi dự kiến |
+| --- | --- |
+| Tài khoản | Email, Google và GitHub. Khách, người học, giảng viên, trợ giảng và quản trị viên có quyền theo tài nguyên và lớp. |
+| Luyện tập | Bài có phiên bản, lộ trình, nháp cá nhân, chạy thử và chấm bất đồng bộ cho C, C++, Java, Python. |
+| Lớp học | Thành viên, bài giao, hạn nộp, chính sách trợ giúp, duyệt và xuất điểm. Đối soát theo biên nhận và lần chấm. |
+| Trợ giảng | AI-01 giải thích lỗi, AI-02 gợi ý ba mức, AI-03 hỏi đáp có nguồn, AI-04 nhận xét chất lượng mã. |
+| Tiến độ | Thống kê cá nhân và lớp, thảo luận có kiểm duyệt, thông báo theo lựa chọn. |
 
-Phạm vi chi tiết, ngoài phạm vi và tiêu chí nghiệm thu được quản lý trong đề cương Confluence. Hướng dẫn AI không quyết định verdict hoặc điểm của bộ chấm.
+Bộ chấm quyết định kết quả thực thi. AI không thay điểm hoặc truy cập test ẩn. Khi AI gián đoạn, luồng nộp và chấm vẫn phải hoạt động. Máy chủ xác minh quyền theo lớp kể cả khi người dùng đã mở phiên làm việc từ trước.
+
+Môi trường tái lập và thử nghiệm trực tuyến theo lời mời là hai đầu ra riêng. Mục tiêu 50 bài và 200 tình huống AI chia đều bốn chế độ dùng để lập kế hoạch. Việc dùng dữ liệu thật và ngân sách phải được duyệt riêng. Thi đấu thuộc lộ trình 1.1, đa tổ chức và kết nối LMS thuộc 2.0.
 
 ## Tài liệu và công việc
 
 | Nguồn | Vai trò |
 | --- | --- |
-| [Đề cương đề tài](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
+| [Đề cương V5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
+| [CC-13](https://haixuan.atlassian.net/browse/CC-13) và [sổ quyết định](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7176229) | Phạm vi D07, QĐ-06 và lịch sử thay đổi |
 | [Trang chủ Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview) | Điểm truy cập bộ hồ sơ |
 | [Quản trị dự án](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6029598) | Quy ước, quyết định và review |
 | [Kiến trúc và nền tảng](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6094913) | Thiết kế, hợp đồng và dữ liệu |
