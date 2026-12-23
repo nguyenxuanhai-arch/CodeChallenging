@@ -25,6 +25,7 @@ Môi trường tái lập và thử nghiệm trực tuyến theo lời mời là
 | Nguồn | Vai trò |
 | --- | --- |
 | [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
+| [CC-19](https://haixuan.atlassian.net/browse/CC-19) · [D13 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974) | SRS của FR-01–20 và AI-01–04. Xem §4 để đối chiếu mã trước V5. |
 | [CC-18](https://haixuan.atlassian.net/browse/CC-18) · [D12 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093924) | Hành trình, quyền theo lớp và truy vết FR-01–20. Xem [hướng dẫn đối chiếu](docs/README.md) cho Q1-A đến Q4-A. |
 | [CC-16](https://haixuan.atlassian.net/browse/CC-16) · [D10 v0.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085) | Dữ liệu, quyền sử dụng và hạn mức AI theo từng bài lập trình. Trần chi mới 0 đồng. |
 | [CC-15](https://haixuan.atlassian.net/browse/CC-15) · [D09 v0.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414) | Bốn chức năng AI, ba mẫu quyền theo bài giao và giới hạn gợi ý, dữ liệu, bằng chứng |
