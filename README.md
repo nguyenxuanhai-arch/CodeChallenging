@@ -25,6 +25,7 @@ Môi trường tái lập và thử nghiệm trực tuyến theo lời mời là
 | Nguồn | Vai trò |
 | --- | --- |
 | [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
+| [CC-15](https://haixuan.atlassian.net/browse/CC-15) · [D09 v0.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414) | Bốn chức năng AI, ba mẫu quyền theo bài giao và giới hạn gợi ý, dữ liệu, bằng chứng |
 | [CC-14](https://haixuan.atlassian.net/browse/CC-14) và [sổ quyết định](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7176229) | Phạm vi Lab, QĐ-07, TĐ-05 và lịch sử thay đổi |
 | [Trang chủ Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview) | Điểm truy cập bộ hồ sơ |
 | [Quản trị dự án](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6029598) | Quy ước, quyết định và review |
