@@ -1083,6 +1083,9 @@ Requirements:
 
 - Cho đăng nhập email, Google, GitHub. Yêu cầu xác minh lại khi liên kết tài khoản.
 - Hiện bước học, danh sách riêng, so sánh lần nộp, tiến độ và tùy chọn hồ sơ công khai.
+- Theo [D10 v0.2 §13](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085) và [D11 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897407), cập nhật lượt đã dùng, đang giữ, khả dụng và thời điểm tiếp tục sau mỗi yêu cầu. Lỗi hoàn lượt, gửi trùng chỉ tính một lần. Cảnh báo ở 40/50 mỗi ngày, 12/15 mỗi bài mỗi ngày, 24/30 mỗi giờ và 4/5 mỗi phút. Chỉ xử lý một yêu cầu mỗi người cùng lúc.
+- Giảng viên xem theo sinh viên, bài và Lab trong lớp phụ trách, chỉ đề xuất thay đổi. Trợ giảng xem phần được giao. Loại trừ tự luyện riêng, lớp khác và nội dung chat. Đo mục tiêu cập nhật trong 60 giây khi thử tải.
+- Quản trị viên xem tài nguyên, lỗi và chi phí. Khi đổi hạn mức chung, lưu người thực hiện, thời gian, giá trị trước và sau, căn cứ, hiệu lực và phiên bản khôi phục. Trần chi mới vẫn là 0 đồng. Đối chiếu TC-36–42 trước nghiệm thu.
 - Tách AI-01 giải thích lỗi, AI-02 gợi ý theo mức, AI-03 hỏi đáp có nguồn và AI-04 nhận xét chất lượng mã. Hiện căn cứ, giới hạn và nút báo sai.
 - Khi tắt AI, giải thích chính sách và giữ thao tác nộp. Không hiển thị điểm như kết quả đánh giá của AI.
 - Tách thảo luận lớp khỏi nội dung công khai. Cho báo cáo, khóa chủ đề và cấu hình nhắc hạn. Kiểm tra bàn phím và màn hình nhỏ cho từng vai trò.
