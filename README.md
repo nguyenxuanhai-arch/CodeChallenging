@@ -25,6 +25,7 @@ Môi trường tái lập và thử nghiệm trực tuyến theo lời mời là
 | Nguồn | Vai trò |
 | --- | --- |
 | [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) | Mục tiêu, phạm vi và yêu cầu FR/AI/NFR |
+| [CC-21](https://haixuan.atlassian.net/browse/CC-21) · [D15 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556) | Quy tắc nghiệp vụ, từ điển, ma trận quyền và nghiệm thu. Xem Q1-A đến Q3-A trước khi triển khai FR-07, FR-14, FR-15 và FR-19. |
 | [CC-20](https://haixuan.atlassian.net/browse/CC-20) · [D14 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074) | NFR-01–08, cấu hình pilot và cách đo. Q1-A đến Q6-A là mục tiêu thử, chưa có kết quả đo. |
 | [CC-19](https://haixuan.atlassian.net/browse/CC-19) · [D13 v1.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974) | SRS của FR-01–20 và AI-01–04. Xem §4 để đối chiếu mã trước V5. |
 | [CC-18](https://haixuan.atlassian.net/browse/CC-18) · [D12 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093924) | Hành trình, quyền theo lớp và truy vết FR-01–20. Xem [hướng dẫn đối chiếu](docs/README.md) cho Q1-A đến Q4-A. |
