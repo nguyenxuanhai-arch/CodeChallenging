@@ -4,7 +4,7 @@
 
 **CodeChallenging** là nền tảng luyện lập trình online bằng tiếng Việt.
 
-Phần này là thiết kế tham khảo. [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-14](https://haixuan.atlassian.net/browse/CC-14). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
+Phần này là thiết kế tham khảo. [D16 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290309) là đặc tả UI đã duyệt ngày 24/12/2026 và được ưu tiên khi có khác biệt. Xem [prototype](CC-22_D16_Prototype_v1.0.html) và [ma trận 69 dòng](CC-22_D16_Trace_Matrix_v1.0.csv). D16 chốt 5 vai trò, 21 màn hình, 25 UC, Q1-A đến Q7-A. Bản mẫu chưa tích hợp backend, AI hay bộ chấm. [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-14](https://haixuan.atlassian.net/browse/CC-14). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
 
 Người dùng có thể:
 - Luyện bài tập lập trình.
@@ -44,12 +44,12 @@ Giao diện cần mang cảm giác:
 - Không giống game
 - Không giống landing page bán hàng đơn thuần
 
-Phong cách màu sắc lấy cảm hứng từ **chatgpt.com**:
+Hướng màu của D16:
 
 - Nền trung tính
 - Surface nhẹ
 - Border mảnh
-- Accent xanh lá/xanh teal tiết chế
+- Accent xanh lam tiết chế
 - Không dùng quá nhiều màu nổi
 - Không dùng neon
 - Không dùng gradient ngẫu nhiên
@@ -177,7 +177,7 @@ Thiết kế phải có **Light Mode** và **Dark Mode**.
 | `text-primary` | Text chính, gần đen |
 | `text-secondary` | Text phụ, xám trung tính |
 | `text-muted` | Text ít quan trọng |
-| `accent` | Xanh lá/xanh teal tiết chế |
+| `accent` | Xanh lam tiết chế |
 | `accent-hover` | Hover của CTA chính |
 
 ### 4.2 Dark Mode
@@ -192,7 +192,7 @@ Thiết kế phải có **Light Mode** và **Dark Mode**.
 | `text-primary` | Text chính, gần trắng |
 | `text-secondary` | Text phụ, xám sáng |
 | `text-muted` | Text ít quan trọng |
-| `accent` | Xanh lá/xanh teal tiết chế |
+| `accent` | Xanh lam tiết chế |
 | `accent-hover` | Hover của CTA chính |
 
 ### 4.3 Accent Usage
@@ -277,7 +277,7 @@ Dùng cho:
 - Register
 - Forgot Password
 - Reset Password
-- Public Problem Preview nếu cần
+- Public Problem Preview
 
 ### 8.1 Public Navbar
 
@@ -338,8 +338,9 @@ Desktop:
 - Active item rõ ràng.
 - Icon đồng bộ.
 
-Sidebar items:
+Sidebar items theo quyền và bối cảnh lớp:
 
+- Lớp học, giao Lab, bảng điểm, lộ trình, phân tích, thảo luận, thông báo (theo vai trò)
 - Tổng quan
 - Bài tập
 - Bài nộp của tôi
@@ -445,10 +446,10 @@ Nếu có:
 
 Tabs:
 
-- Mô tả
-- Code
-- Bộ kiểm thử
+- Đề
+- Mã
 - Kết quả
+- AI Tutor
 
 Mobile không được chỉ là desktop thu nhỏ.
 
@@ -774,7 +775,7 @@ Left panel:
 - Giải thích
 - Chủ đề liên quan
 
-Right panel:
+Center panel:
 
 - Language selector
 - Code editor
@@ -784,14 +785,18 @@ Right panel:
 - Console output
 - Result panel
 
+Right panel:
+
+- AI Tutor thu gọn được: AI-01–04, quyền, trần, nguồn và phiên bản mã.
+
 ### Mobile Layout
 
 Tabs:
 
-- Mô tả
-- Code
-- Bộ kiểm thử
+- Đề
+- Mã
 - Kết quả
+- AI Tutor
 
 ### Result States
 
@@ -820,7 +825,7 @@ Sections:
 - Tổng kết test case
 - Code viewer
 - Error message panel
-- So sánh đầu ra nếu sai
+- So sánh đầu ra chỉ cho chạy thử hoặc test công khai; test ẩn chỉ mã kết quả/số đo tổng hợp
 - Button quay lại bài tập
 
 ---
@@ -855,7 +860,7 @@ Sections:
 
 - Rank hiện tại của user
 - Bảng xếp hạng toàn hệ thống
-- Bảng xếp hạng tuần
+- Bảng xếp hạng tuần thuộc ý tưởng mở rộng, chưa bắt buộc MVP
 - Search user
 - Ranking table
 
@@ -865,8 +870,7 @@ Row fields:
 - Avatar
 - Tên người dùng
 - Số bài đã giải
-- Điểm
-- Tỷ lệ đúng
+- Mốc đạt sớm hơn theo D08; đồng hạng nếu bằng nhau
 
 ---
 
@@ -882,8 +886,7 @@ Sections:
 - Thống kê bài đã giải
 - Breakdown theo độ khó
 - Bài nộp gần đây
-- Badges
-- Activity heatmap
+- Badges và activity heatmap là ý tưởng mở rộng, chưa bắt buộc MVP
 - Chủ đề yêu thích
 
 ---
@@ -1075,8 +1078,8 @@ Requirements:
 - Sinh viên xem hạn, ngôn ngữ, mức AI được phép, nháp và biên nhận. Phân biệt mất mạng, đã nhận, đang chấm và lỗi hạ tầng.
 - Giảng viên mời thành viên, chọn phiên bản đề, cấu hình AI, xem trước thay đổi khi chấm lại và xuất điểm đúng lớp.
 - Khi tạo Lab, giảng viên chọn chế độ và điểm tối đa từng bài. `ALL_OR_NOTHING` dừng tại test lỗi đầu tiên. `PARTIAL` chạy đủ test và tính theo tỷ lệ đạt. `SUBTASK` cộng điểm nhóm đạt toàn bộ, tiếp tục các nhóm khác sau lỗi. Kiểm tra trọng số và danh sách test trước khi giao.
-- Bảng điểm dùng lượt hợp lệ cao nhất đúng hạn cho từng bài, hòa lấy lượt sớm nhất. Không ghép nhóm qua nhiều lần nộp. Chỉ hiện Solved khi đạt toàn bộ test. Ví dụ [Lab 01](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309) đạt 7,1/10 với 1/3 bài Solved, không tăng hạng công khai.
-- Khi chấm lại, chọn lại lượt tốt nhất và hiển thị chênh lệch. Sinh viên vẫn thấy bản cũ cho đến khi giảng viên duyệt, công bố lại. Lỗi hệ thống chưa xử lý có thể đổi điểm phải chặn công bố.
+- Bảng điểm dùng lượt hợp lệ cao nhất đúng hạn cho từng bài, hòa lấy lượt sớm nhất; nếu bằng cả giờ nhận, chọn số thứ tự biên nhận nhỏ nhất theo D15. Không ghép nhóm qua nhiều lần nộp. Chỉ hiện Solved khi đạt toàn bộ test. Ví dụ [Lab 01](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309) đạt 7,1/10 với 1/3 bài Solved, không tăng hạng công khai.
+- Khi chấm lại, chọn lại lượt tốt nhất và hiển thị chênh lệch. Sinh viên vẫn thấy bản cũ cho đến khi giảng viên duyệt, công bố lại. Lỗi hệ thống chưa xử lý có thể đổi điểm phải chặn công bố. Nếu dữ liệu đổi sau duyệt, hủy hiệu lực duyệt và yêu cầu duyệt lại. Sau mở Lab chỉ gia hạn chung trước hết hạn có lý do.
 - Trợ giảng chỉ thấy nhóm được phân công. Khi quyền bị thu hồi, ngừng hiển thị dữ liệu riêng và kiểm tra lại ở máy chủ.
 
 ## 13.23 Tự học và trợ giúp
@@ -1177,7 +1180,7 @@ Trước khi hoàn thành thiết kế, kiểm tra:
 - Public layout, Client layout, Admin layout tách biệt rõ.
 - Navbar, sidebar, footer đồng bộ.
 - Light mode và dark mode dùng chung design token.
-- Màu sắc trung tính, calm, giống tinh thần chatgpt.com.
+- Màu sắc trung tính, calm, theo D16.
 - Admin pages data-dense và management-focused.
 - Client pages coding-focused và dễ dùng.
 - Mobile layout dùng drawer, tabs, cards.
@@ -1193,9 +1196,9 @@ Trước khi hoàn thành thiết kế, kiểm tra:
 
 ---
 
-## 18. Prompt for Google Stitch
+## 18. Prompt for Google Stitch (tham khảo lịch sử)
 
-Use this prompt when generating the design in Google Stitch:
+Prompt lịch sử trước D16; không dùng nguyên văn để tạo UI MVP. Áp dụng D16 trước khi dùng.
 
 ```text
 Create a complete, production-ready UI/UX design system for a Vietnamese web application named “CodeChallenging”.
@@ -1208,7 +1211,7 @@ All visible UI text must be in Vietnamese. Keep only common programming terms in
 
 Use a calm, minimal, professional visual style inspired by chatgpt.com. The product should feel clean, neutral, developer-focused, mature, technical, calm, minimal, premium, and SaaS-ready.
 
-Create both Light Mode and Dark Mode. Use soft off-white and neutral surfaces in Light Mode. Use deep charcoal, dark neutral surfaces, subtle borders, and readable text in Dark Mode. Use a restrained green/teal accent inspired by ChatGPT for CTA buttons, active navigation, focus rings, selected tabs, progress indicators, and important highlights.
+Create both Light Mode and Dark Mode. Use soft off-white and neutral surfaces in Light Mode. Use deep charcoal, dark neutral surfaces, subtle borders, and readable text in Dark Mode. Use a restrained blue accent for CTA buttons, active navigation, focus rings, selected tabs, progress indicators, and important highlights.
 
 Create three layout systems:
 1. Public Layout with top navbar and footer, no sidebar.
@@ -1238,7 +1241,7 @@ Design these pages:
 - Admin Role & Permission Page
 - Error Pages: 404, 403, 500, Maintenance
 
-The coding workspace is the most important page. On desktop, use split screen: problem statement on the left, code editor and result panel on the right. On mobile, use tabs: Mô tả, Code, Bộ kiểm thử, Kết quả.
+The coding workspace is the most important page. On desktop, use three zones: problem statement on the left, editor and results in the center, collapsible AI Tutor on the right. On mobile, use tabs: Đề, Mã, Kết quả, AI Tutor. Add classroom, assignment, grades, learning path, analytics, discussion, notifications and AI administration per D16.
 
 All tables must support search, filter, sort, pagination, row actions, loading skeleton, empty state, and mobile card layout.
 
@@ -1262,7 +1265,7 @@ The final design must feel cohesive, realistic, production-ready, and suitable f
 
 ## 19. Refinement Prompt for Google Stitch
 
-Use this after the first generation:
+Prompt tinh chỉnh lịch sử; đối chiếu D16 trước khi sử dụng.
 
 ```text
 Refine the entire design for consistency.
