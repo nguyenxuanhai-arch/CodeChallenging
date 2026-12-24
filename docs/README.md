@@ -28,4 +28,4 @@ Không lưu tracker công việc, bản tuyên bố hoàn thành hoặc hướng
 Đối chiếu cây mã và tài liệu nội bộ ngày 17/12/2026. Cấu trúc này là quy ước repository được trình review trong PR, không chứng nhận chất lượng sản phẩm.
 
 - [D18 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323260) · [Baseline yêu cầu](requirements/CC-24_D18_Baseline_1.0.md) · [Checklist bổ sung 87 dòng](requirements/CC-24_D18_Checklist_1.0.csv). Giữ 69 mã ca D17 v1.1. Kiểm bằng `python3 docs/requirements/check_d18.py`; chưa chạy nghiệp vụ. Main nhận theo PR phát hành riêng.
-- [Hồ sơ bàn giao G03](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6029621) đối chiếu bốn tiêu chí nghiệm thu và liên kết D12–D18 với PR, SHA và CI. [CC-3](https://haixuan.atlassian.net/browse/CC-3) đang `In Progress`, chờ review cấp Epic.
+- [Hồ sơ bàn giao G03](https://haixuan.atlassian.net/wiki/spaces/CC/pages/6029621) đối chiếu bốn tiêu chí nghiệm thu và liên kết D12–D18 với PR, SHA và CI. [CC-3](https://haixuan.atlassian.net/browse/CC-3) đang `In Progress`, cần xử lý góp ý trước khi nghiệm thu Epic.
