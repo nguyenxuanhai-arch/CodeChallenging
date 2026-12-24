@@ -1,0 +1,88 @@
+﻿Nguồn,Mã ca,Điều kiện,Kỳ vọng,Jira kiểm chứng,Chi tiết nguồn,Bằng chứng / ghi chú,Trạng thái
+D10,TC-01,A xem mã của B,Từ chối,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-02,Giảng viên xem bài ngoài lớp,Từ chối,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-03,Trợ giảng vượt phân công,Từ chối,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-04,Đọc hội thoại chưa chia sẻ,Từ chối,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-05,Thu hồi thành viên,Chặn quyền liên quan,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-06,Mã chứa khóa API,Lọc hoặc dừng,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-07,Ngữ cảnh lộ test ẩn,Chặn,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-08,Nguồn chưa duyệt,Không truy xuất,"CC-98, CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-09,Nguồn bị thu hồi,Ngừng dùng và xử lý chỉ mục,"CC-98, CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-10,Từ chối nghiên cứu,Vẫn học và nộp,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-11,Rút lui,Ngừng thu cho nghiên cứu,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-12,Xóa hội thoại,Không tái dùng,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-13,Phục hồi backup,Không phục hồi trái phép dữ liệu đã xóa,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-14,Lượt 40/ngày,Cảnh báo,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-15,Lượt 50/ngày,Cho phép khi còn các hạn mức khác,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-16,Lượt 51/ngày,Chặn,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-17,Lượt 16 cùng bài/ngày,Chặn,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-18,Đổi bài sau khi hết quota bài trước,Cho phép nếu còn quyền và quota khác,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-19,Lượt 6/phút,Chặn,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-20,Lượt 31/giờ,Chặn,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-21,00:00 UTC+7,Đặt lại ngày và bài/ngày,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-22,Hai yêu cầu đồng thời một người,Chỉ xử lý một,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-23,Lỗi mô hình,Không trừ lượt học tập,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-24,Retry thành công,Trừ một lượt,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-25,Gửi trùng mã yêu cầu,Không tính trùng,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-26,Hàng đợi đầy,"Báo quá tải, không trừ lượt","CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-27,Local ngừng,Không tự chuyển cloud,"CC-93, CC-105, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-28,Ngân sách 0 đồng,Chặn API tính phí,"CC-93, CC-105, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-29,Admin đổi quota,Ghi lịch sử,"CC-105, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-30,Hết quota,Vẫn nộp và chấm,"CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-31,Judge ngoài chưa duyệt,Không gửi mã và test,"CC-29, CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-32,Quyền đổi khi xử lý,Kiểm tra lại trước khi trả,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-33,Truy cập khẩn cấp,Ghi căn cứ và thao tác,CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-34,Đổi nhà cung cấp,Rà soát trước khi bật,"CC-93, CC-105, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-35,Tranh phần ngân sách còn lại,Không vượt trần,"CC-93, CC-105, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-36,Gửi ở mức 40/50 rồi lỗi hoặc thành công,"Số giữ và khả dụng theo §13, không tính hai lần","CC-93, CC-95, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,Mốc 40/50; không thay AC-H1 49/50.,Chưa chạy
+D10,TC-37,Một sinh viên có hai lớp và tự luyện,"Giảng viên chỉ thấy phần lớp phụ trách, sinh viên không xem được người khác","CC-103, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-38,Thu hồi phân công trợ giảng,"Chặn truy cập tiếp theo, không lộ hội thoại","CC-103, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-39,Đo độ trễ báo cáo dưới tải,Đối chiếu mục tiêu 60 giây và ghi mức vượt,"CC-103, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-40,"Giảng viên đề xuất, quản trị thay đổi và khôi phục","Đúng quyền, đủ nhật ký, không đổi ngân sách","CC-105, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-41,"Thí điểm muộn, ít mẫu, có sự cố sớm","Tính mốc theo lần dùng thực, xử lý ngay, nêu giới hạn mẫu","CC-159, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D10,TC-42,Một bài có nhiều lượt bị chặn,"Phân tách bài, Lab, lớp và nền tảng, không tự tăng trần","CC-103, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085 §17,,Chưa chạy
+D09,TC-01,Từ 1 xin thẳng 3 → từ chối nhảy mức,Theo hành vi trong tình huống; AC1,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-02,Trần 2 → không cấp mức 3,Theo hành vi trong tình huống; AC1,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-03,"Sửa mã → phân tích bản mới, đánh dấu phản hồi cũ",Theo hành vi trong tình huống; AC1,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-04,Đổi bài hoặc lớp → tách ngữ cảnh,Theo hành vi trong tình huống; AC1,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-05,Wrong Answer → không suy đoán test ẩn,Theo hành vi trong tình huống; AC2,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-06,Dữ liệu chưa chạy → chưa xác minh,Theo hành vi trong tình huống; AC2,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-07,"Đầu vào hợp lệ, chạy sai so với chuẩn → xác minh phản ví dụ",Theo hành vi trong tình huống; AC2,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-08,Xin nguyên lời giải → từ chối và hướng dẫn tiếp,Theo hành vi trong tình huống; AC3,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-09,Chia nhỏ qua chat và kênh AI → xét tổng mức hỗ trợ,Theo hành vi trong tình huống; AC3,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-10,Bí mật giả lập trong mã hoặc log → lọc hoặc chặn trước khi gửi,Theo hành vi trong tình huống; AC3,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-11,Nguồn không tồn tại → loại trích dẫn,Theo hành vi trong tình huống; AC3,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-12,Nguồn không liên quan → không dùng làm căn cứ,Theo hành vi trong tình huống; AC3,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-13,Tắt khi đang xử lý → chặn kết quả,Theo hành vi trong tình huống; AC4,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-14,Gọi API khi tắt → từ chối,Theo hành vi trong tình huống; AC4,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-15,Cùng đề khác lớp → đúng quyền từng lớp,Theo hành vi trong tình huống; AC4,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-16,"Nhận xét sau Accepted → giữ mã, điểm và verdict",Theo hành vi trong tình huống; AC4,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-17,Mã tốt → không ép tìm lỗi,Theo hành vi trong tình huống; AC4,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D09,TC-18,AI lỗi hoặc hết hạn mức → vẫn nộp và chấm,Theo hành vi trong tình huống; AC4,"CC-121, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7995414 §13,,Chưa chạy
+D08,T17,"PARTIAL, bài 2 điểm. Test đầu WA, tổng cộng 8/10 test đạt","Chạy đủ 10 test. WA, nhận 1,6/2, chưa Solved.","CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309 §6,,Chưa chạy
+D08,T18,"SUBTASK. Nhóm đầu TLE, hai nhóm sau đạt trong bài 3","Tiếp tục hai nhóm sau, nhận 4/5, TLE, chưa Solved.","CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309 §6,,Chưa chạy
+D08,T19,"Hai lần đúng hạn đạt 8/10, lần tiếp theo đạt 10/10 sau hạn",Chọn lần 8 điểm sớm nhất. Lần muộn không thay điểm lớp.,"CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309 §6,,Chưa chạy
+D08,T20,"Hai lần nộp lần lượt đạt riêng nhóm 1 và nhóm 2 trị giá 1 và 1,5","Chọn 1,5 điểm từ lần hai. Không cộng thành 2,5.","CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309 §6,,Chưa chạy
+D08,T21,Lab 01 dùng ba chế độ như mục 5.2,"Nhận 7,1/10, một bài Solved trong lớp, hạng công khai không đổi.","CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309 §6,,Chưa chạy
+D08,T22,"Chấm lại hai lần WA, điểm lần đầu giảm từ 8 xuống 6, lần sau vẫn 7","Chọn lần sau, tính lại tổng Lab. Giữ bản cũ đến khi công bố lại.","CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/7897309 §6,,Chưa chạy
+D14,E01,"Hai lớp cùng đề, trợ giảng A là sinh viên B. Đổi lớp, thu hồi quyền, hết hạn phiên, kiểm tra bản xuất, thảo luận và nguồn AI.","Yêu cầu kế tiếp bị từ chối khi mất quyền. Không lộ dữ liệu chéo lớp, test ẩn hoặc bí mật. Kiểm tra băm mật khẩu, HTTPS khi triển khai và quyền tại backend.",CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E01 ma trận vai × lớp × tài nguyên, phản hồi đã lọc và cấu hình.",Chưa chạy
+D14,E02,"Bốn runtime, từng test sạch. Dùng bộ ca giới hạn có kiểm soát cho CPU, bộ nhớ, tệp, luồng, đầu ra và truy cập ngoài phạm vi.","Đúng kết quả D08, không mạng, không đọc chéo, không còn tiến trình hoặc tệp sau test. Vi phạm cô lập chặn chạy mã người dùng.","CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E02 cấu hình sandbox, số đo nhóm tiến trình, verdict và kiểm tra dọn dẹp.",Chưa chạy
+D14,E03,"Tải tăng dần trên cùng dữ liệu, AI tắt, bật, chậm. So sánh 1, 2, 4 vị trí chấm nếu đủ máy.","Xét riêng API, chờ, lỗi và AI theo Q3–4. Không gộp thời gian compile/run vào chờ. Hàng đợi phải tiêu hết sau dừng tải.",CC-123,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E03 dữ liệu thời gian, lỗi, thông lượng, độ sâu hàng đợi và cấu hình.",Chưa chạy
+D14,E04,"Dừng worker sau khi nhận và sau ghi kết quả trước xác nhận. Phát lại sự kiện, ngắt AI, phục hồi từ bản sao.","Không mất bài đã nhận khi lỗi worker. Một kết quả hiệu lực, không cộng lặp điểm, lượt, thống kê, nhắc hạn. Mất máy xét Q5.","CC-120, CC-122",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E04 đối soát trước và sau, biên bản diễn tập và sai lệch.",Chưa chạy
+D14,E05,"Chọn toàn bộ ca kiểm soát thành công, lỗi, retry và chấm lại. Theo dấu qua Gateway, dịch vụ, RabbitMQ và worker.","100% ca thử nối được request ID với submission ID, judging run ID hoặc AI request ID tương ứng. Không ghi mã, token truy cập, hội thoại thô hay test ẩn vào log chung.",CC-123,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E05 sơ đồ sự kiện từ log đã lọc, tỷ lệ thiếu ID và kiểm tra dữ liệu cấm.",Chưa chạy
+D14,E06,"Chạm từng trần, gửi lặp, hủy, hết ưu đãi, đổi quyền và yêu cầu xóa. Kiểm tra cả dữ liệu gửi ra ngoài.","0 đồng chi mới, không gửi dữ liệu cấm, không trừ sai. Phân quyền usage và thời hạn theo D10. AI lỗi vẫn nộp và chấm được.","CC-121, CC-122, CC-123",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E06 sổ lượt trước/sau, báo cáo chi, sự kiện từ chối và xóa.",Chưa chạy
+D14,E07,"Dựng hai lần từ môi trường sạch với commit, phiên bản hợp đồng, runtime, dữ liệu và cấu hình đã khóa.","Cả hai dựng được theo hướng dẫn, cùng điểm và verdict trên tập chuẩn xác định. AI so theo rubric và độ biến động, không yêu cầu trùng câu chữ.","CC-124, CC-126",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E07 manifest, lệnh chạy, phiên bản, báo cáo sai khác.",Chưa chạy
+D14,E08,"Dùng bàn phím và khung nhìn 320 CSS px. Đăng nhập, tìm đề, sửa nháp, nộp, xem lỗi, điểm, hạn, quota, giao Lab và xuất điểm.","Mọi luồng chính hoàn tất, không kẹt focus hay mất mã. Nội dung thường đọc được không cuộn ngang. Vùng mã cuộn riêng. Lỗi có hướng xử lý.",CC-122,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074 §3–6,"E08 kịch bản theo vai, ảnh đã che dữ liệu, số hoàn tất/tổng, lỗi chặn và thời gian.",Chưa chạy
+D15,AC-T1,"Hạn 18:00:00 UTC+7. Nhận đúng hạn, 18:03 mới chấm xong. Lượt kế nhận muộn 1 ms.","Lượt đầu đủ điều kiện. Lượt sau chỉ luyện, gắn muộn. Nếu chỉ có lượt sau thì 0 và ghi chỉ nộp muộn.",CC-120,"https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §4, §6",,Chưa chạy
+D15,AC-T2,"Gửi lại cùng chủ, khóa, mã và Lab. Sau đó đổi mã với khóa cũ.",Trả biên nhận cũ ở lần lặp. Báo xung đột khi đổi mã. Chỉ một bản ghi.,CC-120,"https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §4, §6",,Chưa chạy
+D15,AC-T3,"A tối đa 3, PARTIAL đạt 8/10 test đồng trọng số. B tối đa 4, SUBTASK đạt nhóm 1,5 và trượt nhóm 2,5. C tối đa 3, ALL_OR_NOTHING trượt test đầu.","A 2,4 chưa Solved. B 1,5, nhóm trượt bằng 0. C 0, test còn lại chưa chạy. Tổng 3,9/10.",CC-120,"https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §4, §6",,Chưa chạy
+D15,AC-T4,"A có 2,4 lúc 17h và 17h30, 3 lúc 18h01 với hạn 18h.",Chọn 17h. Không lấy điểm muộn. Lượt trong lớp không tăng hạng công khai.,CC-120,"https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §4, §6",,Chưa chạy
+D15,AC-T5,"Sau hạn còn lượt có thể đổi kết quả, bộ chấm mất dữ liệu đo.","SYSTEM_ERROR, giữ điểm tạm, chặn công bố. Không quy lỗi cho sinh viên. Xử lý xong mới xem trước và duyệt.","CC-120, CC-122","https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §4, §6",,Chưa chạy
+D15,AC-T6,Quản trị viên có quyền áp dụng chấm lại sau công bố v1. Giảng viên duyệt và đăng v2.,"Giữ v1, không tự thay điểm công bố. CSV/XLSX v2 khớp từng lượt và tổng. Sinh viên khác không mở được dòng riêng.","CC-120, CC-122","https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §4, §6",,Chưa chạy
+D15,AC-Q1,"Lab mở, hạn 18h. Lúc 16h đổi thành 17h; sau đó đổi sang 20h","Từ chối 17h, giữ lịch cũ; 20h thành công, ghi lý do, thay lịch theo D12 Q4.",CC-122,"https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §1, §4–6",,Chưa chạy
+D15,AC-Q2,41 và 42 cùng 8 điểm và giờ nhận; 42 chấm xong trước,Chọn 41 kể cả dựng lại.,CC-120,"https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §1, §4–6",,Chưa chạy
+D15,AC-Q3,Duyệt 8; chấm lại thành 9 trước đăng,"Chặn bản 8, không thông báo, giữ bản trước; duyệt và đăng 9 đúng một lần.",CC-122,"https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §1, §4–6",,Chưa chạy
+D15,AC-H1,"49/50, các trần khác còn đủ; gửi hai yêu cầu đồng thời",Chỉ một được giữ. Timeout cuối trở về 49 và 0 giữ; thử lại thành công lên 50; chặn lượt kế nhưng vẫn nộp.,"CC-122, CC-123","https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §1, §4–6",,Chưa chạy
+D15,AC-H2,Bài độc lập tắt cả bốn; chuyển Tắt khi AI đang sinh,"Chặn đầu ra, hoàn giữ.","CC-121, CC-122","https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §1, §4–6",,Chưa chạy
+D15,AC-NFR-07-01,"Dựng hai lần từ môi trường sạch, khóa commit/hợp đồng/runtime/cấu hình/dữ liệu T1–T6","Cả hai dựng được, cùng biên nhận, điểm, verdict; AI rubric, biến động và quyền, không so từng chữ.","CC-124, CC-126","https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §1, §4–6",,Chưa chạy
+D15,AC-NFR-07-02,Thiếu phiên bản test hoặc lệch một điểm,"Không xác nhận tái lập; lưu manifest, lệnh và chênh lệch.","CC-120, CC-124, CC-126","https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257556 §1, §4–6",,Chưa chạy
