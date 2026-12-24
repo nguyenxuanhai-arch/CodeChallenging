@@ -4,7 +4,7 @@
 
 **CodeChallenging** là nền tảng luyện lập trình online bằng tiếng Việt.
 
-Phần này là thiết kế tham khảo. [D16 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290309) là đặc tả UI đã duyệt ngày 24/12/2026 và được ưu tiên khi có khác biệt. Xem [prototype](CC-22_D16_Prototype_v1.0.html) và [ma trận 69 dòng](CC-22_D16_Trace_Matrix_v1.0.csv). D16 chốt 5 vai trò, 21 màn hình, 25 UC, Q1-A đến Q7-A. Bản mẫu chưa tích hợp backend, AI hay bộ chấm. [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-14](https://haixuan.atlassian.net/browse/CC-14). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
+Phần này là thiết kế tham khảo. [D16 v1.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290309) là đặc tả UI đã duyệt ngày 24/12/2026 và được ưu tiên khi có khác biệt. Xem [prototype](CC-22_D16_Prototype_v1.1.html) và [ma trận 69 dòng](CC-22_D16_Trace_Matrix_v1.0.csv). D16 chốt 5 vai trò, 21 màn hình, 25 UC, Q1-A đến Q7-A. Bản mẫu chưa tích hợp backend, AI hay bộ chấm. [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-14](https://haixuan.atlassian.net/browse/CC-14). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
 
 Người dùng có thể:
 - Luyện bài tập lập trình.
