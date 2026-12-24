@@ -92,9 +92,11 @@ git diff --check
 
 Trên PowerShell, có thể dùng `npm.cmd` thay cho `npm` nếu execution policy chặn `npm.ps1`.
 
-Workflow **Repository checks**, check **repository-quality**, chạy khi push, khi mở/cập nhật PR vào `main` hoặc `develop`, và qua `workflow_dispatch`. Nó lint tài liệu hướng dẫn repository/backend/frontend/hạ tầng, phân tích cú pháp YAML workflow, xác thực cấu hình Compose và kiểm tra whitespace của thay đổi Git. Không dùng path filter để bỏ qua PR chỉ đổi tài liệu.
+Workflow **Repository checks** chỉ chạy theo sự kiện `push` khi đẩy thay đổi lên `main` hoặc `develop`. Push lên nhánh công việc hoặc đẩy tag không tạo lượt chạy `push`. Khi mở hoặc cập nhật PR vào `main` hoặc `develop`, workflow vẫn chạy qua `pull_request`. Bạn cũng có thể chạy thủ công qua `workflow_dispatch`.
 
-Whitespace được kiểm tra trên thay đổi ròng: PR dùng merge-base với nhánh đích; push có SHA trước đó dùng toàn bộ khoảng before→HEAD. Push nhánh mới hoặc chạy thủ công dùng merge-base với origin/develop, rồi origin/main (bỏ qua chính nhánh đang kiểm tra). Chỉ dùng empty tree khi chưa có cả hai ref nền; không thu hẹp về commit cuối nếu base được cung cấp bị lỗi. Các ca hồi quy của quy tắc này chạy trong npm run check.
+Check **repository-quality** lint tài liệu hướng dẫn repository/backend/frontend/hạ tầng, phân tích cú pháp YAML workflow, xác thực cấu hình Compose và kiểm tra whitespace của thay đổi Git. Không dùng path filter để bỏ qua PR chỉ đổi tài liệu.
+
+Whitespace được kiểm tra trên thay đổi ròng: PR dùng merge-base với nhánh đích; push có SHA trước đó dùng toàn bộ khoảng before→HEAD. Khi tạo mới `main` hoặc `develop` hay chạy thủ công, workflow dùng merge-base với origin/develop, rồi origin/main (bỏ qua chính nhánh đang kiểm tra). Chỉ dùng empty tree khi chưa có cả hai ref nền; không thu hẹp về commit cuối nếu base được cung cấp bị lỗi. Các ca hồi quy của quy tắc này chạy trong npm run check.
 
 CI này chưa build/test backend hoặc frontend và không triển khai môi trường. Kết quả xanh của check này chỉ phản ánh phạm vi kiểm tra repository. [CC-124](https://haixuan.atlassian.net/browse/CC-124) mở rộng CI ứng dụng sau nền tảng backend/frontend; [CC-36](https://haixuan.atlassian.net/browse/CC-36) quản lý thiết kế CI/môi trường. Hướng dẫn chạy hệ thống được kiểm chứng theo CC-56, CC-58 và CC-124.
 
