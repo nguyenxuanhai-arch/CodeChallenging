@@ -39,6 +39,9 @@ jobs:
       - name: Check documentation and workflow YAML syntax
         run: npm --prefix .github/tooling run check
 
+      - name: Validate D17 traceability regression
+        run: python3 docs/requirements/check_d17.py
+
       - name: Validate local infrastructure configuration
         env:
           POSTGRES_PASSWORD: ci-validation-only
