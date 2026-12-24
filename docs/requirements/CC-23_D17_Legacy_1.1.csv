@@ -1,0 +1,49 @@
+﻿FR cũ,Đề xuất trước V5,Đích hoặc phạm vi,Giới hạn và căn cứ,Jira cùng yêu cầu,AC cùng yêu cầu,Nguồn
+13,OAuth,FR-01 · UC01,Theo §3 và D12.,"CC-57, CC-59, CC-60, CC-61, CC-62, CC-63, CC-122, CC-127","AC-FR-01-01, AC-FR-01-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+14,Email và phiên,FR-01 · UC01,Theo §3 và D12.,"CC-57, CC-59, CC-60, CC-61, CC-62, CC-63, CC-122, CC-127","AC-FR-01-01, AC-FR-01-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+15,Quyền theo vai trò và tài nguyên,FR-01 · UC01,Kiểm tra trên từng tài nguyên ở mọi FR.,"CC-57, CC-59, CC-60, CC-61, CC-62, CC-63, CC-122, CC-127","AC-FR-01-01, AC-FR-01-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+16,Xác thực hai lớp,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+17,"Tổ chức, trường",Ngoài MVP · hướng 2.0,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+18,Tự lưu và khôi phục mã,FR-05 · UC05,Theo §3 và D12.,"CC-75, CC-79, CC-80, CC-81, CC-122","AC-FR-05-01, AC-FR-05-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+19,So sánh hai bản nộp của mình,FR-08 · UC08,Theo §3 và D12.,"CC-67, CC-83, CC-86, CC-120, CC-122, CC-127","AC-FR-08-01, AC-FR-08-02, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+20,Bài yêu thích,FR-03 · UC03,Theo §3 và D12.,"CC-64, CC-65, CC-70, CC-122, CC-143, CC-144, CC-145","AC-FR-03-01, AC-FR-03-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+21,Danh sách riêng,FR-03 · UC03,Theo §3 và D12.,"CC-64, CC-65, CC-70, CC-122, CC-143, CC-144, CC-145","AC-FR-03-01, AC-FR-03-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+22,Thời gian và bộ nhớ,FR-08 · UC08,"FR-06 và FR-07 cung cấp số đo, FR-08 hiển thị lịch sử.","CC-67, CC-83, CC-86, CC-120, CC-122, CC-127","AC-FR-08-01, AC-FR-08-02, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+23,Bộ so sánh tùy chỉnh,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+24,Điểm từng phần,FR-14 · UC14,"FR-14 cấu hình, FR-07 chấm, FR-15 tổng hợp. Thi đấu ngoài MVP.","CC-67, CC-69, CC-75, CC-79, CC-81, CC-83, CC-84, CC-85, CC-117, CC-118, CC-120, CC-122, CC-127, CC-140, CC-141, CC-142","AC-FR-14-01, AC-FR-14-02, AC-Q1, AC-T1, AC-T2, AC-T3, AC-T4, AC-T5, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+25,Nhiều tệp mã,Ngoài MVP · hướng 2.0,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+26,Lộ trình theo chủ đề,FR-16 · UC16,Theo §3 và D12.,"CC-122, CC-127, CC-143, CC-144, CC-145","AC-FR-16-01, AC-FR-16-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+27,Bài lý thuyết,FR-16 · UC16,Theo §3 và D12.,"CC-122, CC-127, CC-143, CC-144, CC-145","AC-FR-16-01, AC-FR-16-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+28,Quản lý lớp,FR-13 · UC13,Theo §3 và D12.,"CC-58, CC-63, CC-122, CC-127, CC-137, CC-138, CC-139","AC-FR-13-01, AC-FR-13-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+29,Mã mời,FR-13 · UC13,Theo §3 và D12.,"CC-58, CC-63, CC-122, CC-127, CC-137, CC-138, CC-139","AC-FR-13-01, AC-FR-13-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+30,Giao bài và hạn,FR-14 · UC14,Theo §3 và D12.,"CC-67, CC-69, CC-75, CC-79, CC-81, CC-83, CC-84, CC-85, CC-117, CC-118, CC-120, CC-122, CC-127, CC-140, CC-141, CC-142","AC-FR-14-01, AC-FR-14-02, AC-Q1, AC-T1, AC-T2, AC-T3, AC-T4, AC-T5, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+31,Tiến độ sinh viên,FR-17 · UC17,Theo §3 và D12.,"CC-90, CC-91, CC-122, CC-127, CC-146, CC-147, CC-148, CC-158, CC-159, CC-160","AC-FR-17-01, AC-FR-17-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+32,Xuất CSV/XLSX,FR-15 · UC15,Theo §3 và D12.,"CC-67, CC-69, CC-83, CC-84, CC-85, CC-117, CC-118, CC-120, CC-122, CC-127, CC-140, CC-141, CC-142","AC-FR-15-01, AC-FR-15-02, AC-Q2, AC-Q3, AC-T1, AC-T2, AC-T3, AC-T4, AC-T5, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+33,Đánh giá đầu vào,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+34,Cá nhân hóa lộ trình,Ngoài MVP · hướng 2.0,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+35,Tích hợp LMS,Ngoài MVP · hướng 2.0,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+36,Thảo luận theo bài,FR-18 · UC18,Theo §3 và D12.,"CC-122, CC-127, CC-149, CC-150, CC-151","AC-FR-18-01, AC-FR-18-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+37,Bình chọn và báo cáo,FR-18 · UC18,Theo §3 và D12.,"CC-122, CC-127, CC-149, CC-150, CC-151","AC-FR-18-01, AC-FR-18-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+38,Chia sẻ lời giải,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+39,Hồ sơ công khai tự chọn,FR-02 · UC02,Theo §3 và D12.,"CC-69, CC-88, CC-89, CC-90, CC-91, CC-122, CC-146, CC-147, CC-148","AC-FR-02-01, AC-FR-02-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+40,Heatmap hoạt động,FR-02 · UC02,"Chỉ lịch hoạt động. Heatmap là lựa chọn hiển thị chưa chốt, không bắt buộc.","CC-69, CC-88, CC-89, CC-90, CC-91, CC-122, CC-146, CC-147, CC-148","AC-FR-02-01, AC-FR-02-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+41,Chuỗi ngày học,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+42,Huy hiệu,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+43,Theo dõi người khác,Ngoài MVP · chưa cam kết,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+44,Cố vấn và review mã,Ngoài MVP · hướng 2.0,AI-04 nhận xét mã không thay thế vai trò cố vấn.,Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+45,Tạo cuộc thi,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+46,Thi công khai và riêng tư,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+47,Bảng thi trực tiếp,Ngoài MVP · hướng 1.1,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+48,Giờ làm bài thi,Ngoài MVP · hướng 1.1,Hạn Lab vẫn thuộc FR-14.,Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+49,Quyền AI,FR-20 · UC20,Theo §3 và D12.,"CC-93, CC-94, CC-95, CC-101, CC-103, CC-104, CC-105, CC-121, CC-122, CC-123, CC-127, CC-155, CC-156, CC-157","AC-FR-20-01, AC-FR-20-02, AC-H1, AC-H2",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+50,Tương đồng mã,Ngoài MVP · hướng 2.0,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+51,Rating năng lực,Ngoài MVP · chưa cam kết,"FR-09 đếm bài đã giải, không tính rating.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+52,Đánh giá ứng viên,Ngoài MVP · hướng 2.0,"D07 §7, chưa ấn định lịch.",Ngoài MVP,Không áp dụng,https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+53,Thông báo trong ứng dụng,FR-19 · UC19,Theo §3 và D12.,"CC-122, CC-127, CC-152, CC-153, CC-154","AC-FR-14-01, AC-FR-14-02, AC-FR-19-01, AC-FR-19-02, AC-Q1, AC-Q3",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+54,Email thông báo,FR-19 · UC19,Theo §3 và D12.,"CC-122, CC-127, CC-152, CC-153, CC-154","AC-FR-14-01, AC-FR-14-02, AC-FR-19-01, AC-FR-19-02, AC-Q1, AC-Q3",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+55,Nhắc hạn,FR-19 · UC19,Theo §3 và D12.,"CC-122, CC-127, CC-152, CC-153, CC-154","AC-FR-14-01, AC-FR-14-02, AC-FR-19-01, AC-FR-19-02, AC-Q1, AC-Q3",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+56,Tùy chọn thông báo,FR-19 · UC19,Theo §3 và D12.,"CC-122, CC-127, CC-152, CC-153, CC-154","AC-FR-14-01, AC-FR-14-02, AC-FR-19-01, AC-FR-19-02, AC-Q1, AC-Q3",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+57,Báo cáo sự cố,FR-11 · UC11,"Chỉ giám sát và xử lý sự cố, chưa cam kết cổng báo lỗi riêng.","CC-67, CC-115, CC-116, CC-117, CC-118, CC-120, CC-122","AC-FR-11-01, AC-FR-11-02, AC-T5, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+58,Nhật ký kiểm toán,FR-11 · UC11,Theo §3 và D12.,"CC-67, CC-115, CC-116, CC-117, CC-118, CC-120, CC-122","AC-FR-11-01, AC-FR-11-02, AC-T5, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+59,Tài nguyên và chi phí AI,FR-12 · UC12,"Hạn mức và thống kê theo D10, không mở rộng sang thanh toán.","CC-93, CC-95, CC-98, CC-101, CC-103, CC-104, CC-105, CC-112, CC-121, CC-122, CC-123, CC-155, CC-156, CC-157","AC-FR-12-01, AC-FR-12-02",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
+60,Dashboard vận hành,FR-11 · UC11,"Theo dõi hàng đợi và lỗi. FR-12 phụ trách số liệu AI, chưa cam kết toàn bộ dashboard.","CC-67, CC-115, CC-116, CC-117, CC-118, CC-120, CC-122","AC-FR-11-01, AC-FR-11-02, AC-T5, AC-T6",https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093974
