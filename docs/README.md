@@ -2,6 +2,7 @@
 
 Repo lưu tài liệu phục vụ mã nguồn và công cụ. Yêu cầu, kế hoạch, quyết định và bằng chứng review quản lý tại [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview); trạng thái công việc quản lý tại [Jira CC](https://haixuan.atlassian.net/jira/software/c/projects/CC/boards/34/backlog).
 
+- [D29 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8291214) · [CC-35](https://haixuan.atlassian.net/browse/CC-35). Kế hoạch kiểm thử bảo mật, lỗi và tải cho NFR-01–05 theo D29-Q1-A đến D29-Q4-A. Toàn bộ 22 ca sản phẩm chưa chạy.
 - [D28 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323823) · [CC-34](https://haixuan.atlassian.net/browse/CC-34). Kế hoạch 50 bài và 200 tình huống đánh giá AI, rubric, mẫu số và RQ1–RQ4. Đánh giá thực tế theo [CC-121](https://haixuan.atlassian.net/browse/CC-121). RQ3 chỉ chạy khi [CC-136](https://haixuan.atlassian.net/browse/CC-136) đủ điều kiện.
 - [D27 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8291125) · [CC-33](https://haixuan.atlassian.net/browse/CC-33). Chiến lược kiểm thử và điều kiện chất lượng. AC4 đã duyệt ở mức kế hoạch. Cả 14 nhóm ca thực thi vẫn Chưa chạy. Theo dõi kết quả review tại CC-33.
 - [D26 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904) · [CC-32](https://haixuan.atlassian.net/browse/CC-32). Rà soát ADR và điều kiện trước khi code. Q1–Q4 đã chốt phương án A. Hồ sơ đang bàn giao review và chờ xác nhận baseline kỹ thuật.
