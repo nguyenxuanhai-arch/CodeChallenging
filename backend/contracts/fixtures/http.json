@@ -1,0 +1,113 @@
+[
+  {
+    "name": "Đăng ký với email giả và mật khẩu mẫu",
+    "operationId": "registerAccount",
+    "part": "request",
+    "valid": true,
+    "data": {
+      "email": "learner@example.test",
+      "password": "demo-only-password"
+    }
+  },
+  {
+    "name": "Đăng ký thiếu mật khẩu",
+    "operationId": "registerAccount",
+    "part": "request",
+    "valid": false,
+    "keyword": "required",
+    "data": { "email": "learner@example.test" }
+  },
+  {
+    "name": "Đăng ký dùng email sai định dạng",
+    "operationId": "registerAccount",
+    "part": "request",
+    "valid": false,
+    "keyword": "format",
+    "data": { "email": "invalid-email", "password": "demo-only-password" }
+  },
+  {
+    "name": "Đăng ký trả xác nhận 202 theo D21",
+    "operationId": "registerAccount",
+    "part": "response",
+    "status": "202",
+    "valid": true,
+    "data": { "status": "ACCEPTED" }
+  },
+  {
+    "name": "Danh sách đề có cursor null ở trang cuối",
+    "operationId": "listProblems",
+    "part": "response",
+    "status": "200",
+    "valid": true,
+    "data": {
+      "items": [
+        {
+          "problemId": "sum-example",
+          "problemVersionId": "sum-example-v1",
+          "title": "Tổng hai số",
+          "difficulty": "EASY",
+          "topics": ["arithmetic"],
+          "tags": ["practice"]
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  {
+    "name": "Danh sách đề thiếu cursor",
+    "operationId": "listProblems",
+    "part": "response",
+    "status": "200",
+    "valid": false,
+    "keyword": "required",
+    "data": { "items": [] }
+  },
+  {
+    "name": "Chi tiết đề chỉ có ví dụ công khai",
+    "operationId": "getProblemVersion",
+    "part": "response",
+    "status": "200",
+    "valid": true,
+    "data": {
+      "problem": {
+        "problemId": "sum-example",
+        "problemVersionId": "sum-example-v1",
+        "title": "Tổng hai số",
+        "difficulty": "EASY",
+        "topics": ["arithmetic"],
+        "tags": ["practice"]
+      },
+      "statement": "Tính tổng hai số nguyên.",
+      "languages": ["PYTHON"],
+      "examples": [{ "input": "2 3", "output": "5" }],
+      "inputSpec": "Hai số nguyên cách nhau bởi khoảng trắng.",
+      "outputSpec": "Tổng của hai số.",
+      "constraints": "Mỗi số nằm trong đoạn từ 0 đến 100."
+    }
+  },
+  {
+    "name": "Chi tiết đề không nhận trường dữ liệu bộ test nội bộ",
+    "operationId": "getProblemVersion",
+    "part": "response",
+    "status": "200",
+    "valid": false,
+    "keyword": "additionalProperties",
+    "data": {
+      "problem": {
+        "problemId": "sum-example",
+        "problemVersionId": "sum-example-v1",
+        "title": "Tổng hai số",
+        "difficulty": "EASY",
+        "topics": ["arithmetic"],
+        "tags": ["practice"]
+      },
+      "statement": "Tính tổng hai số nguyên.",
+      "languages": ["PYTHON"],
+      "examples": [{ "input": "2 3", "output": "5" }],
+      "inputSpec": "Hai số nguyên cách nhau bởi khoảng trắng.",
+      "outputSpec": "Tổng của hai số.",
+      "constraints": "Mỗi số nằm trong đoạn từ 0 đến 100.",
+      "testSuiteVersionId": "synthetic-internal-version"
+    }
+  }
+]

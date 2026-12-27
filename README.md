@@ -95,7 +95,7 @@ Trên PowerShell, có thể dùng `npm.cmd` thay cho `npm` nếu execution polic
 
 Workflow **Repository checks** chỉ chạy theo sự kiện `push` khi đẩy thay đổi lên `main` hoặc `develop`. Push lên nhánh công việc hoặc đẩy tag không tạo lượt chạy `push`. Khi mở hoặc cập nhật PR vào `main` hoặc `develop`, workflow vẫn chạy qua `pull_request`. Bạn cũng có thể chạy thủ công qua `workflow_dispatch`.
 
-Check **repository-quality** lint tài liệu hướng dẫn repository/backend/frontend/hạ tầng, phân tích cú pháp YAML workflow, xác thực cấu hình Compose và kiểm tra whitespace của thay đổi Git. Không dùng path filter để bỏ qua PR chỉ đổi tài liệu.
+Check **repository-quality** lint tài liệu, phân tích cú pháp YAML workflow, kiểm tra [hợp đồng dùng chung](backend/contracts/README.md), xác thực cấu hình Compose và kiểm tra whitespace của thay đổi Git. Không dùng path filter để bỏ qua PR chỉ đổi tài liệu.
 
 Whitespace được kiểm tra trên thay đổi ròng: PR dùng merge-base với nhánh đích; push có SHA trước đó dùng toàn bộ khoảng before→HEAD. Khi tạo mới `main` hoặc `develop` hay chạy thủ công, workflow dùng merge-base với origin/develop, rồi origin/main (bỏ qua chính nhánh đang kiểm tra). Chỉ dùng empty tree khi chưa có cả hai ref nền; không thu hẹp về commit cuối nếu base được cung cấp bị lỗi. Các ca hồi quy của quy tắc này chạy trong npm run check.
 

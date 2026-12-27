@@ -65,7 +65,7 @@ Công cụ dùng Node.js 24 trở lên. Trên PowerShell có thể gọi `npm.cm
 
 Tooling cố định KaTeX 0.18.2 bằng npm override cho dependency gián tiếp của markdownlint, theo [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7). Khi nâng linter hoặc gỡ override, kiểm tra lại lockfile, npm audit và Markdown có công thức; thay đổi này chỉ áp dụng công cụ repository.
 
-CI repository kiểm tra định dạng các README, CONTRIBUTING, PR template và tài liệu cấu trúc/hạ tầng; cú pháp YAML workflow, cấu hình Compose và whitespace thay đổi. Khi sửa chức năng, chạy thêm build/test đúng thành phần, ghi rõ dịch vụ và dữ liệu cần thiết. [CC-124](https://haixuan.atlassian.net/browse/CC-124) quản lý mở rộng CI ứng dụng; check repository không thay cho các kiểm thử đó.
+CI repository kiểm tra định dạng tài liệu, cú pháp YAML workflow, hợp đồng dùng chung, cấu hình Compose và whitespace thay đổi. Khi sửa chức năng, chạy thêm build/test đúng thành phần, ghi rõ dịch vụ và dữ liệu cần thiết. [CC-124](https://haixuan.atlassian.net/browse/CC-124) quản lý mở rộng CI ứng dụng; check repository không thay cho các kiểm thử đó.
 
 Khi thêm hoặc sửa tài liệu khác, bổ sung đường dẫn vào phạm vi lint sau khi xử lý lỗi liên quan. Bản thiết kế frontend tham khảo trong docs/design giữ nội dung gốc và chưa thuộc phạm vi lint; các hướng dẫn còn lại được liệt kê rõ trong script lint:docs.
 

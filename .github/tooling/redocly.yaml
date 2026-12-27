@@ -1,0 +1,10 @@
+apis:
+  public@v1:
+    root: ../../backend/contracts/http/v1/public.openapi.json
+
+extends:
+  - spec
+
+rules:
+  no-unresolved-refs: error
+  no-unused-components: error

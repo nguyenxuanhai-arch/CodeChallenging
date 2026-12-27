@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+
+const contracts = new URL("../../backend/contracts/", import.meta.url);
+const readJson = (path) => JSON.parse(readFileSync(new URL(path, contracts), "utf8"));
+const catalog = readJson("catalog.json").http;
+const publicContract = readJson(catalog.file);
+const httpMethods = new Set(["get", "post", "put", "patch", "delete", "head", "options", "trace"]);
+const routesByTag = {
+  Auth: /^\/api\/v1\/auth\//u,
+  Problem: /^\/api\/v1\/problems(?:\/|$)/u,
+};
+
+function checkPublicScope(document) {
+  assert.equal(Object.keys(document.webhooks ?? {}).length, 0, "Bundle public không khai báo webhook");
+  const expected = new Map();
+  for (const group of catalog.groups) {
+    assert.ok(Object.hasOwn(routesByTag, group.tag), `Nhóm ngoài phạm vi CC-55: ${group.tag}`);
+    for (const [operationId, route] of Object.entries(group.operations)) {
+      assert.ok(!expected.has(operationId), `operationId trùng trong danh mục: ${operationId}`);
+      expected.set(operationId, { route, tag: group.tag });
+    }
+  }
+
+  const operations = new Map();
+  const expectedPaths = new Set([...expected.values()].map(({ route }) => route.split(" ")[1]));
+  for (const [path, pathItem] of Object.entries(document.paths)) {
+    assert.ok(expectedPaths.has(path), `Đường dẫn ngoài danh mục: ${path}`);
+    assert.ok(!Object.hasOwn(pathItem, "$ref"), `Đường dẫn phải khai báo thao tác trực tiếp: ${path}`);
+    for (const [method, operation] of Object.entries(pathItem)) {
+      if (!httpMethods.has(method)) continue;
+      const route = `${method.toUpperCase()} ${path}`;
+      const entry = expected.get(operation.operationId);
+      assert.ok(entry, `Thao tác ngoài danh mục: ${route}`);
+      assert.ok(!operations.has(operation.operationId), `operationId trùng: ${operation.operationId}`);
+      assert.equal(route, entry.route, `Route lệch danh mục: ${operation.operationId}`);
+      assert.match(path, routesByTag[entry.tag]);
+      assert.deepEqual(operation.tags, [entry.tag]);
+      assert.equal(operation["x-audience"], "client", `Sai đối tượng của ${route}`);
+      assert.equal(Object.keys(operation.callbacks ?? {}).length, 0, `Thao tác không khai báo callback: ${route}`);
+      assert.ok(operation["x-traceability"]?.length, `Thiếu mã truy vết của ${route}`);
+      operations.set(operation.operationId, operation);
+    }
+  }
+  assert.deepEqual([...operations.keys()].sort(), [...expected.keys()].sort(), "Thiếu thao tác từ danh mục");
+  return operations;
+}
+
+function assertLocalReferences(document) {
+  // The bundle must be self-contained before the linter attempts to resolve references.
+  JSON.stringify(document, (key, value) => {
+    if (key === "$ref") assert.match(value, /^#\/components\//u, `Tham chiếu ngoài bundle: ${value}`);
+    return value;
+  });
+}
+
+test("Bundle public khớp danh mục, nhóm đối tượng và các phiên bản D21", () => {
+  assert.equal(catalog.audience, "client");
+  assert.equal(publicContract.openapi, catalog.formatVersion);
+  assert.equal(publicContract.info.version, catalog.documentVersion);
+  assert.equal(publicContract["x-http-major-version"], catalog.majorVersion);
+  assertLocalReferences(publicContract);
+  const operations = checkPublicScope(publicContract);
+  assert.deepEqual(operations.get("refreshSession").security, [{ refreshCookie: [] }]);
+  assert.deepEqual(operations.get("listProblems").security, [{}, { userBearer: [] }]);
+  assert.deepEqual(operations.get("getProblemVersion").security, [{}, { userBearer: [] }]);
+  assert.deepEqual(Object.keys(publicContract.components.securitySchemes).sort(), ["refreshCookie", "userBearer"]);
+});
+
+test("Phát hiện route ngoài danh mục và thao tác thiếu", () => {
+  const extra = structuredClone(publicContract);
+  extra.paths["/api/v1/admin/accounts"] = {
+    get: { operationId: "listAccounts", "x-audience": "admin" },
+  };
+  assert.throws(() => checkPublicScope(extra), /ngoài danh mục/u);
+
+  const missing = structuredClone(publicContract);
+  delete missing.paths["/api/v1/auth/sessions"].post;
+  assert.throws(() => checkPublicScope(missing), /Thiếu thao tác/u);
+
+  const indirect = structuredClone(publicContract);
+  indirect.paths["/api/v1/auth/registrations"].$ref = "#/components/pathItems/AdminOnly";
+  assert.throws(() => checkPublicScope(indirect), /khai báo thao tác trực tiếp/u);
+});
+
+test("Phát hiện tham chiếu ra ngoài bundle trước khi lint", () => {
+  assert.throws(() => assertLocalReferences({ $ref: "https://example.test/external.json" }), /ngoài bundle/u);
+});
+
+const ajv = new Ajv2020({ allErrors: true, strict: true });
+addFormats(ajv);
+
+// Fixture schemas use the same references as OpenAPI, rebased to JSON Schema $defs.
+function fixtureSchema(schema) {
+  return JSON.parse(JSON.stringify(schema, (key, value) =>
+    key === "$ref" ? value.replace(/^#\/components\/schemas\//u, "#/$defs/") : value));
+}
+
+const operations = checkPublicScope(publicContract);
+const definitions = fixtureSchema(publicContract.components.schemas);
+for (const fixture of readJson("fixtures/http.json")) {
+  test(fixture.name, () => {
+    const operation = operations.get(fixture.operationId);
+    assert.ok(operation, `Không tìm thấy ${fixture.operationId}`);
+    assert.match(fixture.part, /^(request|response)$/u);
+    const message = fixture.part === "request" ? operation.requestBody : operation.responses[fixture.status];
+    const schema = message?.content?.["application/json"]?.schema;
+    assert.ok(schema, `Thiếu schema JSON cho ${fixture.operationId} ${fixture.part} ${fixture.status ?? ""}`);
+    const validate = ajv.compile({ $defs: definitions, ...fixtureSchema(schema) });
+    assert.equal(validate(fixture.data), fixture.valid, ajv.errorsText(validate.errors));
+    if (fixture.keyword) assert.ok(validate.errors?.some(({ keyword }) => keyword === fixture.keyword));
+  });
+}
+
+test("Mẫu E07 hợp lệ và trỏ đến đúng hợp đồng của đợt này", () => {
+  const manifest = readJson("e07/manifest.example.json");
+  const validate = ajv.compile(readJson("e07/manifest.schema.json"));
+  assert.ok(validate(manifest), ajv.errorsText(validate.errors));
+  assert.equal(manifest.status, "template");
+  assert.equal(manifest.contract.publicOpenapiFile, catalog.file);
+  assert.equal(manifest.contract.openapiFormat, catalog.formatVersion);
+  assert.equal(manifest.contract.openapiDocument, catalog.documentVersion);
+  assert.equal(manifest.contract.httpMajor, catalog.majorVersion);
+});
+
+test("Manifest đánh dấu sẵn sàng phải khóa phiên bản test và đầu vào E07", () => {
+  const manifest = readJson("e07/manifest.example.json");
+  manifest.status = "ready";
+  const validate = ajv.compile(readJson("e07/manifest.schema.json"));
+  assert.equal(validate(manifest), false);
+  const errors = new Set(validate.errors.map(({ instancePath }) => instancePath));
+  for (const field of ["/commitSha", "/contract/openapiArtifactDigest", "/contract/eventSchemas", "/fixture/testSuiteVersionId"]) {
+    assert.ok(errors.has(field), `Thiếu lỗi cho ${field}`);
+  }
+});

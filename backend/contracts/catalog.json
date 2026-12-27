@@ -1,0 +1,87 @@
+{
+  "task": "https://haixuan.atlassian.net/browse/CC-55",
+  "baseline": {
+    "document": "D36 v1.0",
+    "url": "https://haixuan.atlassian.net/wiki/spaces/CC/pages/8258262",
+    "section": "3"
+  },
+  "http": {
+    "file": "http/v1/public.openapi.json",
+    "audience": "client",
+    "majorVersion": "v1",
+    "formatVersion": "3.1.1",
+    "documentVersion": "1.0.0",
+    "source": {
+      "document": "D21 v1.0",
+      "page": "https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888",
+      "pageVersion": 2,
+      "attachment": "https://haixuan.atlassian.net/wiki/pages/viewpageattachments.action?pageId=8290888&preview=%2F8290888%2F8323513%2FCC-27_D21_v1.0.openapi.json",
+      "attachmentVersion": 1,
+      "sha256": "7cf36efc44ccbab2fd39eeeb43691d3baa56688c6df1a3ecb3d3cba1055ada93"
+    },
+    "groups": [
+      {
+        "tag": "Auth",
+        "provider": "auth-service",
+        "consumer": "frontend",
+        "requirements": [
+          "FR-01",
+          "NFR-07"
+        ],
+        "decisions": [
+          "D21-Q1-A",
+          "D21-Q2-A"
+        ],
+        "implementation": "CC-57",
+        "operations": {
+          "verifyEmail": "POST /api/v1/auth/email-verifications",
+          "listAccountMethods": "GET /api/v1/auth/methods",
+          "unlinkAccountMethod": "DELETE /api/v1/auth/methods/{methodId}",
+          "startProviderSignIn": "GET /api/v1/auth/oauth/{provider}/authorize",
+          "completeProviderFlow": "GET /api/v1/auth/oauth/{provider}/callback",
+          "startProviderLink": "POST /api/v1/auth/oauth/{provider}/link-requests",
+          "changePassword": "POST /api/v1/auth/password-changes",
+          "confirmPasswordReset": "POST /api/v1/auth/password-reset-confirmations",
+          "requestPasswordReset": "POST /api/v1/auth/password-resets",
+          "registerAccount": "POST /api/v1/auth/registrations",
+          "loginWithEmail": "POST /api/v1/auth/sessions",
+          "listSessions": "GET /api/v1/auth/sessions",
+          "revokeSession": "DELETE /api/v1/auth/sessions/{sessionId}",
+          "refreshSession": "POST /api/v1/auth/sessions/refresh"
+        }
+      },
+      {
+        "tag": "Problem",
+        "provider": "problem-service",
+        "consumer": "frontend",
+        "requirements": [
+          "FR-03",
+          "NFR-07"
+        ],
+        "decisions": [
+          "D21-Q1-A",
+          "D21-Q2-A"
+        ],
+        "implementation": "CC-64",
+        "operations": {
+          "listProblems": "GET /api/v1/problems",
+          "getProblemVersion": "GET /api/v1/problems/{problemId}/versions/{problemVersionId}"
+        }
+      }
+    ]
+  },
+  "pending": [
+    {
+      "condition": "D26 G07",
+      "scope": "Tích hợp danh tính và quyền trên Gateway, Auth và dịch vụ đích",
+      "issue": "https://haixuan.atlassian.net/browse/CC-36",
+      "confirmation": "Chủ hợp đồng Auth/D21, CC-36 và bên sử dụng xác nhận cơ chế kiểm quyền và hành vi lỗi. D25-E02/E08 chạy trên cấu hình thực tế trước khi mở luồng."
+    },
+    {
+      "condition": "D26 G10",
+      "scope": "Khóa phiên bản đầu vào và chạy E07",
+      "issue": "https://haixuan.atlassian.net/browse/CC-124",
+      "confirmation": "Bổ sung hợp đồng còn lại, schema sự kiện, runtime, phụ thuộc và dữ liệu/test giả đã ghim trước hai lần dựng sạch."
+    }
+  ]
+}

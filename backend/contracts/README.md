@@ -1,0 +1,31 @@
+# Hợp đồng dùng chung
+
+[CC-55](https://haixuan.atlassian.net/browse/CC-55) tiếp nhận hợp đồng theo [D36 v1.0 §3](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8258262). Đợt đầu có 14 thao tác Auth và 2 thao tác tra cứu Problem dành cho client. Một số thao tác trong số này yêu cầu phiên hoặc quyền tài nguyên, theo khai báo từng thao tác.
+
+- [OpenAPI public](http/v1/public.openapi.json) giữ nguyên thao tác và các schema chúng tham chiếu từ [D21 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888), do Hải Nguyễn Xuân duyệt và công bố trên Confluence ngày 25/12/2026. Bản trích dùng định dạng OpenAPI `3.1.1`, định danh tài liệu `1.0.0` và HTTP major `v1`.
+- [Danh mục](catalog.json) ghi phiên bản, dấu kiểm SHA-256 của tệp đính kèm nguồn, phạm vi thao tác, yêu cầu, quyết định và điều kiện tích hợp. Auth sở hữu phiên và `userId`. Problem sở hữu `problemId`, `problemVersionId` và dữ liệu đề. Ranh giới dữ liệu tham chiếu [D20 §4–5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668675).
+- G07 áp dụng khi tích hợp Auth/Problem với cơ chế xác minh danh tính và quyền thực tế. [CC-57](https://haixuan.atlassian.net/browse/CC-57) và [CC-64](https://haixuan.atlassian.net/browse/CC-64) triển khai các dịch vụ theo hợp đồng. Phần quản trị, gọi nội bộ và sự kiện được tiếp nhận theo điều kiện từng luồng tại [D26 §5.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904).
+
+## Kiểm tra hợp đồng
+
+Chạy từ thư mục gốc sau khi cài dependency tooling đã khóa.
+
+```bash
+npm ci --prefix .github/tooling --ignore-scripts
+npm --prefix .github/tooling run check:contracts
+```
+
+`check` gọi `check:contracts` trong job `repository-quality`. Redocly CLI kiểm cấu trúc OpenAPI và tham chiếu. Ajv kiểm dữ liệu mẫu theo schema của thao tác và kiểm mẫu manifest. Fixture dùng dữ liệu giả. Quyền tài nguyên, lọc trước phân trang, thu hồi phiên và hành vi Gateway cần kiểm trên dịch vụ ở các issue triển khai.
+
+Khi bổ sung hợp đồng đã được xác nhận, cập nhật [danh mục](catalog.json) cùng tệp OpenAPI và fixture liên quan. Thay đổi hành vi hoặc phạm vi đi qua [D18 Q5-A](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323260) và [sổ quyết định D04](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7176229).
+
+### Nguồn công cụ
+
+- [Redocly CLI](https://github.com/Redocly/redocly-cli), do Redocly duy trì trên GitHub theo giấy phép MIT. [Tài liệu chính thức](https://redocly.com/docs/cli/commands/lint) mô tả lệnh lint; repo dùng công cụ này cho định dạng và tham chiếu của OpenAPI.
+- [Ajv](https://github.com/ajv-validator/ajv) và [ajv-formats](https://github.com/ajv-validator/ajv-formats), do dự án Ajv duy trì trên GitHub theo giấy phép MIT. [Tài liệu chính thức](https://ajv.js.org/json-schema.html) mô tả hỗ trợ JSON Schema 2020-12 và kiểm tra định dạng qua plugin. Công cụ kiểm tra cấu trúc dữ liệu theo schema.
+
+## Mẫu đầu vào E07
+
+[Mẫu manifest](e07/manifest.example.json) theo D21 §6 và [schema](e07/manifest.schema.json) dùng để ghi các phiên bản đã khóa. `contract.publicOpenapiFile` dẫn đến bản trích của đợt này, tính từ thư mục hợp đồng. Các đường dẫn mẫu cấu hình và lockfile tính từ thư mục gốc repo.
+
+Trước khi chạy, [CC-124](https://haixuan.atlassian.net/browse/CC-124) điền SHA, hợp đồng và schema sự kiện của bản được thử, phiên bản đề/test, runtime, cấu hình mẫu, phụ thuộc và dữ liệu giả rồi kiểm tra với `status: ready`. Giá trị `null` trong mẫu là phần còn chờ khóa. Kết quả hai lần dựng sạch đi vào `evidence` sau khi thực thi. Dùng các `.env.example` PostgreSQL/RabbitMQ trong repo để khai tên biến và thông tin mẫu, giữ giá trị triển khai trong cấu hình cục bộ.

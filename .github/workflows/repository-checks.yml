@@ -36,7 +36,7 @@ jobs:
       - name: Install locked tooling dependencies
         run: npm ci --prefix .github/tooling --ignore-scripts
 
-      - name: Check documentation and workflow YAML syntax
+      - name: Check documentation, workflow YAML and contracts
         run: npm --prefix .github/tooling run check
 
       - name: Validate D17 traceability regression
