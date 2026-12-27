@@ -82,3 +82,7 @@ Khi thêm hoặc sửa tài liệu khác, bổ sung đường dẫn vào phạm 
 ## Tổ chức file
 
 Tuân theo [cấu trúc repository](docs/repository-structure.md). Chỉ commit mẫu .env.example; file env thật, dependency tải về và kết quả build thuộc máy cục bộ. Tài liệu kế hoạch/tracker/review giữ ở Confluence và Jira; repo giữ một hướng dẫn ngắn cho mỗi khu vực.
+
+## Coding Standards
+
+Áp dụng [Coding Standards v1.0](docs/coding-standards.md) và [hướng dẫn theo phạm vi](AGENTS.md) trước khi gửi PR.

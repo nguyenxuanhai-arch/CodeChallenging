@@ -1,0 +1,65 @@
+name: Coding standards examples
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/coding-standards.yml'
+      - 'scripts/check-quality.py'
+      - 'tools/java-quality/**'
+      - 'frontend/.prettierrc.json'
+      - 'frontend/src/pages/ExerciseList.test.js'
+permissions:
+  contents: read
+jobs:
+  examples:
+    # Optional self-test of CC-161 tooling. CC-124 owns required PR checks.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify Java rules with valid and invalid examples
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          python3 scripts/check-quality.py java
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: npm ci --prefix frontend --ignore-scripts
+      - run: python3 scripts/check-quality.py web
+      - run: npm --prefix frontend test -- --watchAll=false --runInBand
+      - run: npm --prefix frontend run build
+  auth-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: auth_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d auth_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build Auth and test the Spring context with disposable data
+        working-directory: backend/auth-service
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:${{ job.services.postgres.ports[5432] }}/auth_test
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: test-only
+          EUREKA_CLIENT_ENABLED: 'false'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export JWT_SECRET="$(openssl rand -hex 64)"
+          export EUREKA_URL="http://127.0.0.1:8761/eureka/"
+          sh ./mvnw -B -ntp -DfailIfNoTests=true verify

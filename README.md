@@ -54,6 +54,8 @@ backend/
   submission-service/
   judging-service/
 frontend/
+tools/java-quality/
+scripts/check-quality.py
 infrastructure/
   docker/postgres/
   docker/rabbitmq/
@@ -63,6 +65,7 @@ docs/
 .github/
   PULL_REQUEST_TEMPLATE.md
   workflows/repository-checks.yml
+  workflows/coding-standards.yml
   tooling/
 CONTRIBUTING.md
 ```
@@ -99,7 +102,9 @@ Check **repository-quality** lint tài liệu, phân tích cú pháp YAML workfl
 
 Whitespace được kiểm tra trên thay đổi ròng: PR dùng merge-base với nhánh đích; push có SHA trước đó dùng toàn bộ khoảng before→HEAD. Khi tạo mới `main` hoặc `develop` hay chạy thủ công, workflow dùng merge-base với origin/develop, rồi origin/main (bỏ qua chính nhánh đang kiểm tra). Chỉ dùng empty tree khi chưa có cả hai ref nền; không thu hẹp về commit cuối nếu base được cung cấp bị lỗi. Các ca hồi quy của quy tắc này chạy trong npm run check.
 
-CI này chưa build/test backend hoặc frontend và không triển khai môi trường. Kết quả xanh của check này chỉ phản ánh phạm vi kiểm tra repository. [CC-124](https://haixuan.atlassian.net/browse/CC-124) mở rộng CI ứng dụng sau nền tảng backend/frontend; [CC-36](https://haixuan.atlassian.net/browse/CC-36) quản lý thiết kế CI/môi trường. Hướng dẫn chạy hệ thống được kiểm chứng theo CC-56, CC-58 và CC-124.
+Workflow [Coding standards examples](.github/workflows/coding-standards.yml) kiểm tra [công cụ Java](tools/java-quality/), React và chạy thử Auth khi tệp mẫu hoặc cấu hình liên quan thay đổi. Xem [lệnh kiểm tra](docs/coding-standards.md).
+
+Riêng repository-quality không build/test ứng dụng hay triển khai môi trường. Kết quả xanh của check này chỉ phản ánh phạm vi kiểm tra repository. [CC-124](https://haixuan.atlassian.net/browse/CC-124) mở rộng CI ứng dụng sau nền tảng backend/frontend; [CC-36](https://haixuan.atlassian.net/browse/CC-36) quản lý thiết kế CI/môi trường. Hướng dẫn chạy hệ thống được kiểm chứng theo CC-56, CC-58 và CC-124.
 
 ## Nguồn và cách công bố kết quả
 
