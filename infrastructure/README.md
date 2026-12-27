@@ -1,5 +1,7 @@
 # Hạ tầng cục bộ
 
+Để chạy bảy module với DB và quyền riêng, dùng [hướng dẫn local CC-56](local/README.md). Các lệnh phía dưới chỉ dùng khi cần chạy riêng hạ tầng cũ.
+
 Hai cấu hình Docker Compose tách biệt cho PostgreSQL/pgAdmin và RabbitMQ. Chúng cung cấp dịch vụ phụ trợ cục bộ, chưa phải cấu hình triển khai toàn bộ CodeChallenging.
 
 ## Chuẩn bị cấu hình
@@ -49,7 +51,7 @@ Tạm dừng bằng cùng các tham số `--env-file`/`-f`, thay `up -d` bằng 
 - Nếu trước đây dùng `-p` hoặc `COMPOSE_PROJECT_NAME` khác, tiếp tục truyền đúng tên cũ để dùng đúng tài nguyên.
 - Với volume đã có dữ liệu, điền thông tin đăng nhập tương ứng; biến POSTGRES_PASSWORD không tự đổi mật khẩu bên trong database đã khởi tạo.
 - File `backend/.env` cũ không được cấu hình Compose/Spring tham chiếu nên được bỏ; cấu hình Docker mới nằm cạnh từng Compose. Spring không tự đọc các file này: xem [backend](../backend/README.md).
-- [reference-schema.sql](database/reference-schema.sql) giữ để đối chiếu, không được mount hoặc chạy tự động. Chưa provision toàn bộ database riêng của service.
+- [reference-schema.sql](database/reference-schema.sql) giữ để đối chiếu, không được mount hoặc chạy tự động. Hai Compose cũ không provision các DB riêng.
 
 Đợt sắp xếp này xác thực Compose bằng dữ liệu môi trường kiểm tra; không tự khởi động, dừng, xóa container hoặc volume đang có.
 

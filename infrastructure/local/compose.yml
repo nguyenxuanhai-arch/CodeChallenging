@@ -1,0 +1,31 @@
+name: cc56-local
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${CC_PG_ADMIN:?}
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3.13.7-management
+    environment:
+      RABBITMQ_DEFAULT_USER: cc_admin
+      RABBITMQ_DEFAULT_PASS: ${CC_MQ_ADMIN:?}
+      RABBITMQ_DEFAULT_VHOST: cc-local
+    ports:
+      - "127.0.0.1:15673:5672"
+      - "127.0.0.1:15674:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+volumes:
+  data:
