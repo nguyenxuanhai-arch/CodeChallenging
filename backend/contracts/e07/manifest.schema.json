@@ -17,7 +17,7 @@
     "contract": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["httpMajor", "openapiFormat", "openapiDocument", "publicOpenapiFile", "openapiFile", "openapiArtifactDigest", "eventSchemas", "eventSchemaSource"],
+      "required": ["httpMajor", "openapiFormat", "openapiDocument", "publicOpenapiFile", "openapiFile", "openapiArtifactDigest", "eventSchemas", "eventSchemaSource", "eventDesignSchemaFile"],
       "properties": {
         "httpMajor": { "type": "string", "pattern": "^v[0-9]+$" },
         "openapiFormat": { "$ref": "#/$defs/identifier" },
@@ -26,7 +26,8 @@
         "openapiFile": { "$ref": "#/$defs/unlockedIdentifier" },
         "openapiArtifactDigest": { "$ref": "#/$defs/unlockedDigest" },
         "eventSchemas": { "type": ["object", "null"], "minProperties": 1 },
-        "eventSchemaSource": { "$ref": "#/$defs/identifier" }
+        "eventSchemaSource": { "$ref": "#/$defs/identifier" },
+        "eventDesignSchemaFile": { "$ref": "#/$defs/identifier" }
       }
     },
     "fixture": {

@@ -1,10 +1,11 @@
 # Hợp đồng dùng chung
 
-[CC-55](https://haixuan.atlassian.net/browse/CC-55) tiếp nhận hợp đồng theo [D36 v1.0 §3](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8258262). Đợt đầu có 14 thao tác Auth và 2 thao tác tra cứu Problem dành cho client. Một số thao tác trong số này yêu cầu phiên hoặc quyền tài nguyên, theo khai báo từng thao tác.
+[CC-55](https://haixuan.atlassian.net/browse/CC-55) tiếp nhận hợp đồng theo [D36 v1.0 §3](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8258262). Bản OpenAPI hiện có 14 thao tác Auth và 2 thao tác tra cứu Problem dành cho client. Một số thao tác yêu cầu phiên hoặc quyền tài nguyên, theo khai báo từng thao tác.
 
 - [OpenAPI public](http/v1/public.openapi.json) giữ nguyên thao tác và các schema chúng tham chiếu từ [D21 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888), do Hải Nguyễn Xuân duyệt và công bố trên Confluence ngày 25/12/2026. Bản trích dùng định dạng OpenAPI `3.1.1`, định danh tài liệu `1.0.0` và HTTP major `v1`.
 - [Danh mục](catalog.json) ghi phiên bản, dấu kiểm SHA-256 của tệp đính kèm nguồn, phạm vi thao tác, yêu cầu, quyết định và điều kiện tích hợp. Auth sở hữu phiên và `userId`. Problem sở hữu `problemId`, `problemVersionId` và dữ liệu đề. Ranh giới dữ liệu tham chiếu [D20 §4–5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668675).
-- G07 áp dụng khi tích hợp Auth/Problem với cơ chế xác minh danh tính và quyền thực tế. [CC-57](https://haixuan.atlassian.net/browse/CC-57) và [CC-64](https://haixuan.atlassian.net/browse/CC-64) triển khai các dịch vụ theo hợp đồng. Phần quản trị, gọi nội bộ và sự kiện được tiếp nhận theo điều kiện từng luồng tại [D26 §5.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904).
+- [JSON Schema sự kiện v1](events/v1/events.schema.json) chuyển chín loại thông điệp do producer phát từ [D22 v1.0 §3](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257903) thành schema kiểm được. Ví dụ v2 của `GradebookPublished` trong D22 dùng để minh họa chuyển phiên bản. Các điều kiện xác nhận bên phát/bên nhận và các luồng HTTP chưa đồng bộ được ghi trong [danh mục](catalog.json) theo [D26 §5.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904).
+- G07 áp dụng khi tích hợp Auth/Problem với cơ chế xác minh danh tính và quyền thực tế. [CC-57](https://haixuan.atlassian.net/browse/CC-57) và [CC-64](https://haixuan.atlassian.net/browse/CC-64) triển khai các dịch vụ theo hợp đồng.
 
 ## Kiểm tra hợp đồng
 
@@ -26,6 +27,6 @@ Khi bổ sung hợp đồng đã được xác nhận, cập nhật [danh mục]
 
 ## Mẫu đầu vào E07
 
-[Mẫu manifest](e07/manifest.example.json) theo D21 §6 và [schema](e07/manifest.schema.json) dùng để ghi các phiên bản đã khóa. `contract.publicOpenapiFile` dẫn đến bản trích của đợt này, tính từ thư mục hợp đồng. Các đường dẫn mẫu cấu hình và lockfile tính từ thư mục gốc repo.
+[Mẫu manifest](e07/manifest.example.json) theo D21 §6 và [schema](e07/manifest.schema.json) dùng để ghi các phiên bản đã khóa. `contract.publicOpenapiFile` và `contract.eventDesignSchemaFile` dẫn đến hiện vật thiết kế tính từ thư mục hợp đồng. Các đường dẫn mẫu cấu hình và lockfile tính từ thư mục gốc repo.
 
 Trước khi chạy, [CC-124](https://haixuan.atlassian.net/browse/CC-124) điền SHA, hợp đồng và schema sự kiện của bản được thử, phiên bản đề/test, runtime, cấu hình mẫu, phụ thuộc và dữ liệu giả rồi kiểm tra với `status: ready`. Giá trị `null` trong mẫu là phần còn chờ khóa. Kết quả hai lần dựng sạch đi vào `evidence` sau khi thực thi. Dùng các `.env.example` PostgreSQL/RabbitMQ trong repo để khai tên biến và thông tin mẫu, giữ giá trị triển khai trong cấu hình cục bộ.

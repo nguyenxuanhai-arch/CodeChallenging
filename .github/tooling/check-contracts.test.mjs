@@ -6,7 +6,8 @@ import addFormats from "ajv-formats";
 
 const contracts = new URL("../../backend/contracts/", import.meta.url);
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, contracts), "utf8"));
-const catalog = readJson("catalog.json").http;
+const contractCatalog = readJson("catalog.json");
+const catalog = contractCatalog.http;
 const publicContract = readJson(catalog.file);
 const httpMethods = new Set(["get", "post", "put", "patch", "delete", "head", "options", "trace"]);
 const routesByTag = {
@@ -135,4 +136,39 @@ test("Manifest đánh dấu sẵn sàng phải khóa phiên bản test và đầ
   for (const field of ["/commitSha", "/contract/openapiArtifactDigest", "/contract/eventSchemas", "/fixture/testSuiteVersionId"]) {
     assert.ok(errors.has(field), `Thiếu lỗi cho ${field}`);
   }
+});
+
+const eventCatalog = contractCatalog.events;
+const eventSchema = readJson(eventCatalog.file);
+const eventFixtures = readJson("fixtures/events-v1.json");
+const validateEvent = ajv.compile(eventSchema);
+
+test("Danh mục D22 và fixture bao phủ đủ loại sự kiện v1", () => {
+  const types = Object.keys(eventCatalog.events).sort();
+  assert.deepEqual(eventSchema.oneOf.map(({ $ref }) => $ref.split("/").at(-1)).sort(), types);
+  assert.deepEqual(eventFixtures.map(({ eventType }) => eventType).sort(), types);
+  assert.equal(readJson("e07/manifest.example.json").contract.eventDesignSchemaFile, eventCatalog.file);
+});
+
+for (const fixture of eventFixtures) {
+  test(`Sự kiện D22 ${fixture.eventType} đúng producer, phiên bản và payload`, () => {
+    assert.equal(fixture.producer, eventCatalog.events[fixture.eventType].producer);
+    assert.equal(fixture.schemaVersion, eventCatalog.schemaVersion);
+    assert.ok(validateEvent(fixture), ajv.errorsText(validateEvent.errors));
+    assert.equal(validateEvent({ ...fixture, schemaVersion: 2 }), false);
+    const otherProducer = fixture.producer === "learning" ? "submission" : "learning";
+    assert.equal(validateEvent({ ...fixture, producer: otherProducer }), false);
+  });
+}
+
+test("Kết quả Lab cần định danh đối soát và verdict phải khớp solved", () => {
+  const event = structuredClone(eventFixtures.find(({ eventType }) => eventType === "SubmissionResultEffective"));
+  const { operationId, ...missingOperation } = event;
+  assert.equal(validateEvent(missingOperation), false);
+  event.payload.solved = true;
+  assert.equal(validateEvent(event), false);
+  event.payload.verdict = "AC";
+  assert.ok(validateEvent(event), ajv.errorsText(validateEvent.errors));
+  event.payload.score = 9;
+  assert.equal(validateEvent(event), false);
 });

@@ -82,6 +82,103 @@
       "scope": "Khóa phiên bản đầu vào và chạy E07",
       "issue": "https://haixuan.atlassian.net/browse/CC-124",
       "confirmation": "Bổ sung hợp đồng còn lại, schema sự kiện, runtime, phụ thuộc và dữ liệu/test giả đã ghim trước hai lần dựng sạch."
+    },
+    {
+      "condition": "D26 G01–G03",
+      "scope": "Nhận bài Lab và phục hồi worker",
+      "issue": "https://haixuan.atlassian.net/browse/CC-32",
+      "confirmation": "Chủ D20–D22, Learning, Submission và bên sử dụng rà bộ hợp đồng tương thích về giờ mở/giờ nhận, ID biên nhận, PENDING, permit và lease."
+    },
+    {
+      "condition": "D26 G04/G08",
+      "scope": "Thống kê, công bố và xuất điểm",
+      "issue": "https://haixuan.atlassian.net/browse/CC-32",
+      "confirmation": "Chủ D21/D22, User, Submission và Learning xác nhận đối soát theo resultVersion và trạng thái xuất điểm khi mất quyền."
+    },
+    {
+      "condition": "D26 G05/G06",
+      "scope": "AI-01–03",
+      "issue": "https://haixuan.atlassian.net/browse/CC-107",
+      "confirmation": "Chủ D21/D24, AI Tutor, Learning và Submission xác nhận hợp đồng quyền, trường codeVersionId theo chức năng và dữ kiện chạy thử đã lọc."
+    },
+    {
+      "condition": "D26 G09",
+      "scope": "Hợp đồng cho các mô-đun còn thiếu",
+      "issue": "https://haixuan.atlassian.net/browse/CC-32",
+      "confirmation": "Chủ hợp đồng và bên dùng xác nhận từng phần hồ sơ, tiến độ, xếp hạng, nháp, chạy thử, lộ trình và thảo luận."
+    },
+    {
+      "condition": "D36 §3.1–3.2",
+      "scope": "API quản trị và nội bộ trong thiết kế D21",
+      "issue": "https://haixuan.atlassian.net/browse/CC-55",
+      "confirmation": "Xác nhận phiên bản tương thích và bên sử dụng từng luồng, áp dụng các điều kiện G liên quan trước khi tạo gói OpenAPI riêng cho nhóm được phép."
     }
-  ]
+  ],
+  "events": {
+    "file": "events/v1/events.schema.json",
+    "source": {
+      "document": "D22 v1.0 §3",
+      "page": "https://haixuan.atlassian.net/wiki/spaces/CC/pages/8257903",
+      "pageVersion": 2,
+      "decision": "D22-Q1-A",
+      "review": "https://haixuan.atlassian.net/browse/CC-28?focusedCommentId=10112"
+    },
+    "schemaVersion": 1,
+    "events": {
+      "JudgingRunRequested": {
+        "producer": "submission",
+        "consumer": "Judging",
+        "condition": "G02",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "LabSubmissionReceived": {
+        "producer": "submission",
+        "consumer": "Learning",
+        "condition": "G01–G03",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "SubmissionResultEffective": {
+        "producer": "submission",
+        "consumer": "User / Learning",
+        "condition": "G04",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "LabGradeSourceChanged": {
+        "producer": "submission",
+        "consumer": "Learning",
+        "condition": "G04/G08",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "LabAssigned": {
+        "producer": "learning",
+        "consumer": "Learning / thông báo",
+        "condition": "D36 §3.1",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "LabDeadlineChanged": {
+        "producer": "learning",
+        "consumer": "Learning / thông báo",
+        "condition": "D36 §3.1",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "LabAccessRevoked": {
+        "producer": "learning",
+        "consumer": "Learning / thông báo",
+        "condition": "D36 §3.1",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "LabDeadlineReminderDue": {
+        "producer": "learning",
+        "consumer": "Learning / thông báo",
+        "condition": "D36 §3.1",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      },
+      "GradebookPublished": {
+        "producer": "learning",
+        "consumer": "Learning / thông báo",
+        "condition": "G04/G08",
+        "status": "chờ xác nhận tiếp nhận theo luồng"
+      }
+    }
+  }
 }

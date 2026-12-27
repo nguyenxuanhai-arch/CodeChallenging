@@ -10,7 +10,8 @@
     "openapiFile": null,
     "openapiArtifactDigest": null,
     "eventSchemas": null,
-    "eventSchemaSource": "CC-28/D22"
+    "eventSchemaSource": "CC-28/D22",
+    "eventDesignSchemaFile": "events/v1/events.schema.json"
   },
   "fixture": {
     "dataset": "d21-synthetic-v1",
