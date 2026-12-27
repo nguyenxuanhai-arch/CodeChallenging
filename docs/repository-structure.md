@@ -4,6 +4,8 @@
 
 ```text
 .github/                  PR template, workflow và công cụ CI repository
+tools/java-quality/       Cấu hình Maven, Checkstyle và mẫu Java cho Spotless
+scripts/check-quality.py  Kiểm tra mẫu hoặc tệp thay đổi từ gốc repo
 backend/                  Các module Maven độc lập và hợp đồng dùng chung
   contracts/              Hợp đồng API, fixture và đầu vào E07
   <service>/

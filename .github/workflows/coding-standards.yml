@@ -5,7 +5,7 @@ on:
     paths:
       - '.github/workflows/coding-standards.yml'
       - 'scripts/check-quality.py'
-      - 'backend/quality/**'
+      - 'tools/java-quality/**'
       - 'frontend/.prettierrc.json'
       - 'frontend/src/pages/ExerciseList.test.js'
 permissions:

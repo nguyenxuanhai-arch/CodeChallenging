@@ -169,6 +169,8 @@ npm --prefix frontend run build
 
 Dùng `python3 scripts/check-quality.py both --base origin/develop` trên HEAD sạch đã fetch đủ lịch sử. Chế độ này so sánh merge-base, kiểm nội dung còn tồn tại sau thêm, sửa, đổi tên. Nó không chọn job ứng dụng. [CC-124](https://haixuan.atlassian.net/browse/CC-124) phải tính cả đường dẫn cũ, tệp xóa, hợp đồng, cấu hình dùng chung và consumer theo D30. Không nhầm tập tệp rỗng với test ứng dụng thành công.
 
+Cấu hình Java và mẫu kiểm tra nằm trong `tools/java-quality/`. Đây là công cụ phát triển độc lập, không phải dịch vụ triển khai. Từ gốc repo chạy `python3 scripts/check-quality.py java`. Chế độ `--base` kiểm tra mã Java thay đổi trong cả `backend/` và `tools/java-quality/`.
+
 Mặc định công cụ thử mẫu đạt, sau đó tạo mẫu sai riêng và yêu cầu đúng lý do bị từ chối. Java dùng Spotless 2.44.3 với Palantir 2.50.0, Checkstyle plugin 3.6.0 với engine 10.21.4 trên bản sao tạm. Web dùng ESLint 8.57.1 tương thích react-scripts và Prettier 3.6.2. Theo dõi nâng ESLint cùng quyết định thay toolchain vì nhánh 8 đã hết hỗ trợ. Không thay đổi ứng dụng khi thử mẫu sai.
 
 Tại module JVM thay đổi, chạy `sh ./mvnw verify` hoặc `mvnw.cmd verify` trên Windows với môi trường thử. Q04 áp dụng thí điểm trên Auth ở CC-57. Chỉ triển khai migration khi có schema đã đối chiếu và dữ liệu giả, kiểm DB rỗng, nâng cấp, chạy lại và phục hồi. Không tự chạy migration trên dữ liệu thật.

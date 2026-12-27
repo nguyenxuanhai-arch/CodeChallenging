@@ -8,7 +8,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "frontend"
-QUALITY = ROOT / "backend/quality"
+QUALITY_DIR = "tools/java-quality"
+QUALITY = ROOT / QUALITY_DIR
 NPM = "npm.cmd" if os.name == "nt" else "npm"
 WRAPPER = ROOT / "backend/auth-service" / ("mvnw.cmd" if os.name == "nt" else "mvnw")
 MVN = [str(WRAPPER)] if os.name == "nt" else ["sh", str(WRAPPER)]
@@ -76,12 +77,13 @@ def main():
                                        cwd=ROOT)
         names = [os.fsdecode(p) for p in diff.split(b"\0") if p]
     else:
-        names = ["backend/quality/src/main/java/quality/Sample.java",
+        names = [f"{QUALITY_DIR}/src/main/java/quality/Sample.java",
                  "frontend/src/pages/ExerciseList.test.js"]
     java, web = [], []
     for name in names:
         path = ROOT / name
-        if name.startswith("backend/") and "/src/" in name and name.endswith(".java"):
+        if (name.startswith(("backend/", f"{QUALITY_DIR}/"))
+                and "/src/" in name and name.endswith(".java")):
             java.append(path)
         elif name.startswith("frontend/src/") and path.suffix in {
                 ".js", ".jsx", ".cjs", ".mjs", ".css", ".json"}:
@@ -93,6 +95,8 @@ def main():
     for scope, files, check in [("web", web, check_web), ("java", java, check_java)]:
         if args.scope in (scope, "both"):
             print(f"{scope}: {len(files)} source(s)", flush=True)
+            if not files and not args.base:
+                raise SystemExit(f"Missing {scope} example")
             if files:
                 check(files, not args.base)
 
