@@ -180,13 +180,20 @@ def running():
     return services
 
 
+def check_port(port):
+    with socket.socket() as probe:
+        # POSIX can reuse TIME_WAIT. On Windows reuse may mask a live listener.
+        if os.name == 'posix':
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(('127.0.0.1', port))
+
+
 def start(legacy):
     existing = running()
     if existing:
         raise SystemExit('Stop the running CC-56 services first')
     for name, port in PORTS.items():
-        with socket.socket() as probe:
-            probe.bind(('127.0.0.1', port))
+        check_port(port)
         if len(list((BACKEND / name / 'target').glob(name + '-*.jar'))) != 1:
             raise SystemExit('Run build first: ' + name)
     compose('up', '-d', '--wait', '--wait-timeout', '150', check=True)
