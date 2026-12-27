@@ -60,4 +60,6 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
+          export JWT_SECRET="$(openssl rand -hex 64)"
+          export EUREKA_URL="http://127.0.0.1:8761/eureka/"
           sh ./mvnw -B -ntp -DfailIfNoTests=true verify
