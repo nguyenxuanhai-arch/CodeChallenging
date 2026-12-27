@@ -17,15 +17,12 @@ Tên và cổng được đối chiếu với cấu hình trong repo; bảng kh�
 ## Cấu hình và công cụ
 
 - Dùng Maven Wrapper có sẵn trong từng service: `./mvnw` trên Linux/macOS, `mvnw.cmd` trên Windows.
-- PostgreSQL/RabbitMQ cục bộ nằm trong [infrastructure](../infrastructure/README.md).
-- Cấu hình Spring nằm trong từng service; `.env` của Docker Compose không tự nạp vào Spring. Đối chiếu datasource và truyền biến môi trường tương ứng như `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` khi chạy.
-- Các service dùng các database riêng trong cấu hình; Compose PostgreSQL chỉ khởi tạo một database ban đầu. Chưa có script provision toàn bộ database/service trong phạm vi dọn cấu trúc này.
+- [Quy trình local CC-56](../infrastructure/local/README.md) dựng PostgreSQL, RabbitMQ, chạy Maven Wrapper và truyền biến riêng cho từng JVM. Cấu hình Compose không tự đi vào Spring.
+- Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning và AI Tutor mới có DB dự phòng. Chỉ dùng dữ liệu giả với Hibernate update.
 - [SQL tham khảo](../infrastructure/database/reference-schema.sql) là lược đồ cũ giữ để đối chiếu, không phải migration và không được Compose tự nạp.
 
 ## Hợp đồng và kiểm chứng
 
 [Bộ hợp đồng dùng chung](contracts/README.md) dẫn tới OpenAPI D21 cho Auth và Problem dành cho client. Các YAML [Auth](auth-service/src/main/resources/openapi-auth-service.yaml) và [User](user-service/src/main/resources/openapi-user-service.yaml) đi kèm bộ khung hiện tại. Đối chiếu bộ D21 với controller, Gateway và quyền thực tế khi triển khai các luồng liên quan.
 
-Kế hoạch, yêu cầu và bằng chứng nghiệm thu nằm trong [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview). Build/test ứng dụng và hướng dẫn khởi chạy tái lập được hoàn thiện theo [CC-124](https://haixuan.atlassian.net/browse/CC-124); CI repository hiện không chạy toàn bộ dịch vụ.
-
-Các lớp kiểm thử Spring được giữ lại. Việc dọn tài liệu không xác nhận chúng đã chạy hoặc toàn hệ thống đã hoạt động.
+Profile local kiểm tra routing qua Eureka bằng health của Problem. Các API v1 chờ service triển khai đúng hợp đồng và điều kiện G07 trong [catalog](contracts/catalog.json). CC-124 phụ trách CI ứng dụng và E07.

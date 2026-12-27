@@ -5,21 +5,10 @@ spring:
   application:
     name: api-gateway
 
-  cloud:
-    gateway:
-      server:
-        webflux:
-          routes:
-            - id: auth-service
-              uri: lb://AUTH-SERVICE
-              predicates:
-               - Path=/api/auth/**
-              filters:
-               - StripPrefix=1
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
 
@@ -27,4 +16,47 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,gateway
+        include: health
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: local-health
+              uri: lb://PROBLEM-SERVICE
+              predicates:
+                - Path=/local/problem-health
+                - Method=GET
+              filters:
+                - SetPath=/actuator/health
+server:
+  address: 127.0.0.1
+---
+spring:
+  config:
+    activate:
+      on-profile: "local & legacy"
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: local-health
+              uri: lb://PROBLEM-SERVICE
+              predicates:
+                - Path=/local/problem-health
+                - Method=GET
+              filters:
+                - SetPath=/actuator/health
+            - id: legacy-auth
+              uri: lb://AUTH-SERVICE
+              predicates:
+                - Path=/api/auth/login,/api/auth/register,/api/auth/refresh
+                - Method=POST
+              filters:
+                - StripPrefix=1
