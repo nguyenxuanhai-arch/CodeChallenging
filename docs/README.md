@@ -2,7 +2,7 @@
 
 Repo lưu tài liệu phục vụ mã nguồn và công cụ. Yêu cầu, kế hoạch, quyết định và bằng chứng review quản lý tại [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview); trạng thái công việc quản lý tại [Jira CC](https://haixuan.atlassian.net/jira/software/c/projects/CC/boards/34/backlog).
 
-- [D35 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7669255) · [CC-41](https://haixuan.atlassian.net/browse/CC-41). Tra ADR và phiên bản hợp đồng tại §1–2, hướng dẫn dựng môi trường và runbook dự thảo tại §3–4, mẫu bàn giao tại §5. Chưa diễn tập phục hồi hoặc xác nhận hai lần dựng sạch.
+- [D35 v1.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7669255) · [CC-41](https://haixuan.atlassian.net/browse/CC-41). Tra ADR và phiên bản hợp đồng tại §1–2, hướng dẫn dựng môi trường và runbook dự thảo tại §3–4, mẫu bàn giao tại §5. Chưa diễn tập phục hồi hoặc xác nhận hai lần dựng sạch.
 - [D32 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8324101) · [CC-38](https://haixuan.atlassian.net/browse/CC-38). Tra sáu nhóm hồ sơ, nguồn chuẩn, phiên bản và trách nhiệm cập nhật. Khi thay đổi tài liệu, áp dụng quy trình tại D32 §4 và đối chiếu lại ở D36 và T42.
 - [D31 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323935) · [CC-37](https://haixuan.atlassian.net/browse/CC-37). Baseline kế hoạch chất lượng theo Q1-A cho [CC-42](https://haixuan.atlassian.net/browse/CC-42). D31 §5.2 ghi điều kiện còn mở và §6 ghi bằng chứng tự rà ba AC. Kiểm thử sản phẩm chưa chạy.
 - [D29 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8291214) · [CC-35](https://haixuan.atlassian.net/browse/CC-35). Kế hoạch kiểm thử bảo mật, lỗi và tải cho NFR-01–05 theo D29-Q1-A đến D29-Q4-A. Toàn bộ 22 ca sản phẩm chưa chạy.
