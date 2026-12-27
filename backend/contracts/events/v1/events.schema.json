@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "D22 v1.0 §3 · Thông điệp do producer phát theo schema v1",
+  "type": "object",
+  "properties": {
+    "eventId": {
+      "$ref": "#/$defs/id"
+    },
+    "eventType": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "producer": {
+      "enum": [
+        "submission",
+        "learning"
+      ]
+    },
+    "occurredAt": {
+      "$ref": "#/$defs/utc"
+    },
+    "aggregateId": {
+      "$ref": "#/$defs/id"
+    },
+    "aggregateRevision": {
+      "$ref": "#/$defs/positive"
+    },
+    "sourceChangeId": {
+      "$ref": "#/$defs/id"
+    },
+    "operationId": {
+      "$ref": "#/$defs/id"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "producer",
+    "occurredAt",
+    "aggregateId",
+    "aggregateRevision",
+    "sourceChangeId",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "$ref": "#/$defs/JudgingRunRequested"
+    },
+    {
+      "$ref": "#/$defs/LabSubmissionReceived"
+    },
+    {
+      "$ref": "#/$defs/SubmissionResultEffective"
+    },
+    {
+      "$ref": "#/$defs/LabGradeSourceChanged"
+    },
+    {
+      "$ref": "#/$defs/LabAssigned"
+    },
+    {
+      "$ref": "#/$defs/LabDeadlineChanged"
+    },
+    {
+      "$ref": "#/$defs/LabAccessRevoked"
+    },
+    {
+      "$ref": "#/$defs/LabDeadlineReminderDue"
+    },
+    {
+      "$ref": "#/$defs/GradebookPublished"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(?:[Zz]|\\+00:00)$"
+    },
+    "positive": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sourceSeq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "JudgingRunRequested": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "JudgingRunRequested"
+        },
+        "producer": {
+          "const": "submission"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "receiptId": {
+              "$ref": "#/$defs/id"
+            },
+            "judgingRunId": {
+              "$ref": "#/$defs/id"
+            },
+            "configId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "receiptId",
+            "judgingRunId",
+            "configId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "LabSubmissionReceived": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "LabSubmissionReceived"
+        },
+        "producer": {
+          "const": "submission"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "receiptId": {
+              "$ref": "#/$defs/id"
+            },
+            "judgingRunId": {
+              "$ref": "#/$defs/id"
+            },
+            "classId": {
+              "$ref": "#/$defs/id"
+            },
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "labItemId": {
+              "$ref": "#/$defs/id"
+            },
+            "labItemVersionId": {
+              "$ref": "#/$defs/id"
+            },
+            "membershipId": {
+              "$ref": "#/$defs/id"
+            },
+            "labAssignmentRevisionId": {
+              "$ref": "#/$defs/id"
+            },
+            "deadlineVersionId": {
+              "$ref": "#/$defs/id"
+            },
+            "configId": {
+              "$ref": "#/$defs/id"
+            },
+            "receivedAt": {
+              "$ref": "#/$defs/utc"
+            },
+            "receiptOrder": {
+              "$ref": "#/$defs/positive"
+            },
+            "eligibleForGrade": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "receiptId",
+            "judgingRunId",
+            "classId",
+            "labId",
+            "labItemId",
+            "labItemVersionId",
+            "membershipId",
+            "labAssignmentRevisionId",
+            "deadlineVersionId",
+            "configId",
+            "receivedAt",
+            "receiptOrder",
+            "eligibleForGrade"
+          ],
+          "additionalProperties": false
+        },
+        "aggregateRevision": {
+          "const": 1
+        }
+      }
+    },
+    "SubmissionResultEffective": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "SubmissionResultEffective"
+        },
+        "producer": {
+          "const": "submission"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "receiptId": {
+              "$ref": "#/$defs/id"
+            },
+            "judgingRunId": {
+              "$ref": "#/$defs/id"
+            },
+            "configId": {
+              "$ref": "#/$defs/id"
+            },
+            "resultVersion": {
+              "$ref": "#/$defs/positive"
+            },
+            "verdict": {
+              "enum": [
+                "AC",
+                "WA",
+                "CE",
+                "RE",
+                "TLE",
+                "MLE"
+              ]
+            },
+            "score": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+            },
+            "solved": {
+              "type": "boolean"
+            },
+            "contextKind": {
+              "enum": [
+                "PRACTICE",
+                "LAB"
+              ]
+            },
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "labItemId": {
+              "$ref": "#/$defs/id"
+            },
+            "sourceSeq": {
+              "$ref": "#/$defs/sourceSeq"
+            }
+          },
+          "required": [
+            "receiptId",
+            "judgingRunId",
+            "configId",
+            "resultVersion",
+            "verdict",
+            "score",
+            "solved",
+            "contextKind"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "contextKind": {
+                    "const": "LAB"
+                  }
+                },
+                "required": [
+                  "contextKind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "labId",
+                  "labItemId",
+                  "sourceSeq"
+                ],
+                "properties": {
+                  "labId": true,
+                  "labItemId": true,
+                  "sourceSeq": true
+                }
+              },
+              "else": {
+                "properties": {
+                  "labId": false,
+                  "labItemId": false,
+                  "sourceSeq": false
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "verdict": {
+                    "const": "AC"
+                  }
+                },
+                "required": [
+                  "verdict"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "solved": {
+                    "const": true
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "solved": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "contextKind": {
+                "const": "LAB"
+              }
+            },
+            "required": [
+              "contextKind"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "operationId"
+        ],
+        "properties": {
+          "operationId": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "LabGradeSourceChanged": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "LabGradeSourceChanged"
+        },
+        "producer": {
+          "const": "submission"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "sourceSeq": {
+              "$ref": "#/$defs/sourceSeq"
+            }
+          },
+          "required": [
+            "labId",
+            "sourceSeq"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "LabAssigned": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "LabAssigned"
+        },
+        "producer": {
+          "const": "learning"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "classId": {
+              "$ref": "#/$defs/id"
+            },
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "labAssignmentRevisionId": {
+              "$ref": "#/$defs/id"
+            },
+            "deadlineVersionId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "classId",
+            "labId",
+            "labAssignmentRevisionId",
+            "deadlineVersionId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "LabDeadlineChanged": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "LabDeadlineChanged"
+        },
+        "producer": {
+          "const": "learning"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "deadlineVersionId": {
+              "$ref": "#/$defs/id"
+            },
+            "deadlineVersionNo": {
+              "$ref": "#/$defs/positive"
+            },
+            "dueAt": {
+              "$ref": "#/$defs/utc"
+            }
+          },
+          "required": [
+            "labId",
+            "deadlineVersionId",
+            "deadlineVersionNo",
+            "dueAt"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "LabAccessRevoked": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "LabAccessRevoked"
+        },
+        "producer": {
+          "const": "learning"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "membershipId": {
+              "$ref": "#/$defs/id"
+            },
+            "labAssignmentRevisionId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "labId",
+            "membershipId",
+            "labAssignmentRevisionId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "LabDeadlineReminderDue": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "LabDeadlineReminderDue"
+        },
+        "producer": {
+          "const": "learning"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "reminderId": {
+              "$ref": "#/$defs/id"
+            },
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "deadlineVersionId": {
+              "$ref": "#/$defs/id"
+            },
+            "recipientId": {
+              "$ref": "#/$defs/id"
+            },
+            "scheduledAt": {
+              "$ref": "#/$defs/utc"
+            }
+          },
+          "required": [
+            "reminderId",
+            "labId",
+            "deadlineVersionId",
+            "recipientId",
+            "scheduledAt"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "GradebookPublished": {
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "const": "GradebookPublished"
+        },
+        "producer": {
+          "const": "learning"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "labId": {
+              "$ref": "#/$defs/id"
+            },
+            "gradebookVersionId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "labId",
+            "gradebookVersionId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}

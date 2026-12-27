@@ -4,7 +4,8 @@
 
 ```text
 .github/                  PR template, workflow và công cụ CI repository
-backend/                  Các module Maven độc lập
+backend/                  Các module Maven độc lập và hợp đồng dùng chung
+  contracts/              Hợp đồng API, fixture và đầu vào E07
   <service>/
     .mvn/                 Maven Wrapper
     src/main/java/        Mã ứng dụng

@@ -24,7 +24,7 @@ Tên và cổng được đối chiếu với cấu hình trong repo; bảng kh�
 
 ## Hợp đồng và kiểm chứng
 
-Giữ [OpenAPI Auth](auth-service/src/main/resources/openapi-auth-service.yaml) và [OpenAPI User](user-service/src/main/resources/openapi-user-service.yaml) cùng mã nguồn. Đối chiếu chúng với controller và yêu cầu trước khi dùng làm hợp đồng đã chốt.
+[Bộ hợp đồng dùng chung](contracts/README.md) dẫn tới OpenAPI D21 cho Auth và Problem dành cho client. Các YAML [Auth](auth-service/src/main/resources/openapi-auth-service.yaml) và [User](user-service/src/main/resources/openapi-user-service.yaml) đi kèm bộ khung hiện tại. Đối chiếu bộ D21 với controller, Gateway và quyền thực tế khi triển khai các luồng liên quan.
 
 Kế hoạch, yêu cầu và bằng chứng nghiệm thu nằm trong [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview). Build/test ứng dụng và hướng dẫn khởi chạy tái lập được hoàn thiện theo [CC-124](https://haixuan.atlassian.net/browse/CC-124); CI repository hiện không chạy toàn bộ dịch vụ.
 
