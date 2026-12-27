@@ -4,7 +4,9 @@
 
 **CodeChallenging** là nền tảng luyện lập trình online bằng tiếng Việt.
 
-Phần này là thiết kế tham khảo. [D16 v1.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290309) là đặc tả UI đã duyệt ngày 24/12/2026 và được ưu tiên khi có khác biệt. Xem [prototype](CC-22_D16_Prototype_v1.1.html) và [ma trận 69 dòng](CC-22_D16_Trace_Matrix_v1.0.csv). D16 chốt 5 vai trò, 21 màn hình, 25 UC, Q1-A đến Q7-A. Bản mẫu chưa tích hợp backend, AI hay bộ chấm. [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-14](https://haixuan.atlassian.net/browse/CC-14). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
+**Phạm vi áp dụng theo [D34 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8258200) · [CC-40](https://haixuan.atlassian.net/browse/CC-40).** Chủ đề tài không chọn giao diện của prototype D16 để triển khai. Chỉ dùng hình minh họa để hiểu luồng nghiệp vụ và trạng thái. Không lấy bố cục, màu sắc, vị trí, tên nút hoặc mã mô phỏng làm chuẩn cho UI sản phẩm. Các gợi ý và prompt dưới đây là tài liệu tham khảo lịch sử.
+
+[D16 v1.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290309) là đặc tả UI đã duyệt ngày 24/12/2026. Xem [prototype](CC-22_D16_Prototype_v1.1.html) và [ma trận 69 dòng](CC-22_D16_Trace_Matrix_v1.0.csv). D16 chốt 5 vai trò, 21 màn hình, 25 UC, Q1-A đến Q7-A. Bản mẫu chưa tích hợp backend, AI hay bộ chấm. [Đề cương V6](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) và [CC-22](https://haixuan.atlassian.net/browse/CC-22) là căn cứ để thiết kế màn hình theo [CC-14](https://haixuan.atlassian.net/browse/CC-14). Những ví dụ tạo mẫu ở cuối tài liệu chỉ bao phủ một phần giao diện.
 
 Người dùng có thể:
 - Luyện bài tập lập trình.
@@ -44,7 +46,7 @@ Giao diện cần mang cảm giác:
 - Không giống game
 - Không giống landing page bán hàng đơn thuần
 
-Hướng màu của D16:
+Hướng màu từng đề xuất trong D16:
 
 - Nền trung tính
 - Surface nhẹ
@@ -1180,7 +1182,7 @@ Trước khi hoàn thành thiết kế, kiểm tra:
 - Public layout, Client layout, Admin layout tách biệt rõ.
 - Navbar, sidebar, footer đồng bộ.
 - Light mode và dark mode dùng chung design token.
-- Màu sắc trung tính, calm, theo D16.
+- Màu trung tính từng được đề xuất trong D16.
 - Admin pages data-dense và management-focused.
 - Client pages coding-focused và dễ dùng.
 - Mobile layout dùng drawer, tabs, cards.
@@ -1198,7 +1200,7 @@ Trước khi hoàn thành thiết kế, kiểm tra:
 
 ## 18. Prompt for Google Stitch (tham khảo lịch sử)
 
-Prompt lịch sử trước D16; không dùng nguyên văn để tạo UI MVP. Áp dụng D16 trước khi dùng.
+Prompt lịch sử trước D16; không dùng nguyên văn để tạo UI MVP. Chỉ đối chiếu luồng nghiệp vụ với D16.
 
 ```text
 Create a complete, production-ready UI/UX design system for a Vietnamese web application named “CodeChallenging”.
@@ -1265,7 +1267,7 @@ The final design must feel cohesive, realistic, production-ready, and suitable f
 
 ## 19. Refinement Prompt for Google Stitch
 
-Prompt tinh chỉnh lịch sử; đối chiếu D16 trước khi sử dụng.
+Prompt tinh chỉnh lịch sử; chưa có thiết kế giao diện sản phẩm được chọn theo D34.
 
 ```text
 Refine the entire design for consistency.
