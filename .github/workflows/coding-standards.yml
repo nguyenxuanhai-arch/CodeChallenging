@@ -1,0 +1,34 @@
+name: Coding standards examples
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/coding-standards.yml'
+      - 'scripts/check-quality.py'
+      - 'backend/quality/**'
+      - 'frontend/.prettierrc.json'
+      - 'frontend/src/pages/ExerciseList.test.js'
+permissions:
+  contents: read
+jobs:
+  examples:
+    # Optional self-test of CC-161 tooling. CC-124 owns required PR checks.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify Java rules with valid and invalid examples
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          python3 scripts/check-quality.py java
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: npm ci --prefix frontend --ignore-scripts
+      - run: python3 scripts/check-quality.py web
+      - run: npm --prefix frontend test -- --watchAll=false --runInBand
+      - run: npm --prefix frontend run build
