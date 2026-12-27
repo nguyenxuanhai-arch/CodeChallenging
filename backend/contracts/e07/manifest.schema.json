@@ -95,7 +95,7 @@
         "properties": {
           "openapiFile": { "$ref": "#/$defs/identifier" },
           "openapiArtifactDigest": { "$ref": "#/$defs/digest" },
-          "eventSchemas": { "type": "object" }
+          "eventSchemas": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } }
         }
       },
       "fixture": {

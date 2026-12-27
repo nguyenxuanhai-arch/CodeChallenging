@@ -141,7 +141,13 @@ test("Manifest đánh dấu sẵn sàng phải khóa phiên bản test và đầ
 const eventCatalog = contractCatalog.events;
 const eventSchema = readJson(eventCatalog.file);
 const eventFixtures = readJson("fixtures/events-v1.json");
-const validateEvent = ajv.compile(eventSchema);
+const validateEventShape = ajv.compile(eventSchema);
+
+function validateEvent(event) {
+  return validateEventShape(event) && (
+    event.eventType !== "LabGradeSourceChanged" || event.aggregateRevision === event.payload.sourceSeq
+  );
+}
 
 test("Danh mục D22 và fixture bao phủ đủ loại sự kiện v1", () => {
   const types = Object.keys(eventCatalog.events).sort();
@@ -154,7 +160,9 @@ for (const fixture of eventFixtures) {
   test(`Sự kiện D22 ${fixture.eventType} đúng producer, phiên bản và payload`, () => {
     assert.equal(fixture.producer, eventCatalog.events[fixture.eventType].producer);
     assert.equal(fixture.schemaVersion, eventCatalog.schemaVersion);
-    assert.ok(validateEvent(fixture), ajv.errorsText(validateEvent.errors));
+    assert.ok(validateEvent(fixture), validateEventShape.errors
+      ? ajv.errorsText(validateEventShape.errors)
+      : "LabGradeSourceChanged: aggregateRevision phải bằng payload.sourceSeq");
     assert.equal(validateEvent({ ...fixture, schemaVersion: 2 }), false);
     const otherProducer = fixture.producer === "learning" ? "submission" : "learning";
     assert.equal(validateEvent({ ...fixture, producer: otherProducer }), false);
@@ -168,7 +176,50 @@ test("Kết quả Lab cần định danh đối soát và verdict phải khớp 
   event.payload.solved = true;
   assert.equal(validateEvent(event), false);
   event.payload.verdict = "AC";
-  assert.ok(validateEvent(event), ajv.errorsText(validateEvent.errors));
+  assert.ok(validateEvent(event), ajv.errorsText(validateEventShape.errors));
   event.payload.score = 9;
   assert.equal(validateEvent(event), false);
+});
+
+test("Mỗi phiên bản sự kiện trong manifest E07 ready là số nguyên dương", () => {
+  const manifest = readJson("e07/manifest.example.json");
+  const digest = "a".repeat(64);
+  Object.assign(manifest, { status: "ready", commitSha: "a".repeat(40) });
+  Object.assign(manifest.contract, {
+    openapiFile: "http/v1/locked.openapi.json",
+    openapiArtifactDigest: digest,
+    eventSchemas: { JudgingRunRequested: 1, GradebookPublished: 1 },
+  });
+  Object.assign(manifest.fixture, {
+    datasetDigest: digest,
+    problemVersionId: "fixture-problem-v1",
+    testSuiteVersionId: "fixture-tests-v1",
+  });
+  for (const section of [manifest.configuration, manifest.dependencyLocks]) {
+    for (const file of Object.keys(section)) section[file] = digest;
+  }
+  for (const language of Object.keys(manifest.runtimeArtifacts)) {
+    manifest.runtimeArtifacts[language] = "fixture-runtime-v1";
+  }
+  Object.assign(manifest.ai, {
+    adapterRevision: "fixture-adapter-v1",
+    modelVersion: "fixture-model-v1",
+    promptVersion: "fixture-prompt-v1",
+  });
+  const validate = ajv.compile(readJson("e07/manifest.schema.json"));
+  assert.ok(validate(manifest), ajv.errorsText(validate.errors));
+  for (const invalid of [null, 0, "1"]) {
+    manifest.contract.eventSchemas.JudgingRunRequested = invalid;
+    assert.equal(validate(manifest), false);
+    assert.ok(validate.errors.some(({ instancePath }) =>
+      instancePath === "/contract/eventSchemas/JudgingRunRequested"));
+  }
+});
+
+test("Revision đối soát của LabGradeSourceChanged phải bằng sourceSeq", () => {
+  const event = structuredClone(eventFixtures.find(({ eventType }) => eventType === "LabGradeSourceChanged"));
+  event.payload.sourceSeq = 1;
+  assert.ok(validateEvent(event), "Cặp revision/sourceSeq 1/1 phải hợp lệ");
+  event.payload.sourceSeq = 0;
+  assert.equal(validateEvent(event), false, "Cặp revision/sourceSeq 1/0 phải bị từ chối");
 });
