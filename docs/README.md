@@ -2,6 +2,7 @@
 
 Repo lưu tài liệu phục vụ mã nguồn và công cụ. Yêu cầu, kế hoạch, quyết định và bằng chứng review quản lý tại [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview); trạng thái công việc quản lý tại [Jira CC](https://haixuan.atlassian.net/jira/software/c/projects/CC/boards/34/backlog).
 
+- [D35 v1.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7669255) · [CC-41](https://haixuan.atlassian.net/browse/CC-41). Tra ADR và phiên bản hợp đồng tại §1–2, hướng dẫn dựng môi trường và runbook dự thảo tại §3–4, mẫu bàn giao tại §5. Chưa diễn tập phục hồi hoặc xác nhận hai lần dựng sạch.
 - [D34 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8258200) · [CC-40](https://haixuan.atlassian.net/browse/CC-40). Hướng dẫn dự thảo cho khách, người học, giảng viên, trợ giảng và quản trị viên. Bảy hình từ D16 chỉ minh họa luồng nghiệp vụ bằng dữ liệu giả. Giao diện sản phẩm chưa được thiết kế, lập trình hoặc kiểm chứng tại thời điểm công bố D34. Xem 17 mục cần kiểm tra ở phụ lục C.
 - [D33 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7669203) · [CC-39](https://haixuan.atlassian.net/browse/CC-39). Mô tả sản phẩm và phạm vi MVP 1.0, gồm bộ chấm, bốn chức năng AI và tiêu chí đánh giá. Các mục tiêu đánh giá chưa phải kết quả kiểm thử.
 - [D32 v1.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8324101) · [CC-38](https://haixuan.atlassian.net/browse/CC-38). Tra sáu nhóm hồ sơ, nguồn chuẩn, phiên bản và trách nhiệm cập nhật. Khi thay đổi tài liệu, áp dụng quy trình tại D32 §4 và đối chiếu lại ở D36 và T42.
