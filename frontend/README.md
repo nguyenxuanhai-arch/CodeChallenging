@@ -11,6 +11,8 @@
 
 ## Các lệnh trong package.json
 
+Chép [file mẫu môi trường](.env.development.local.example) thành `.env.development.local` để đặt host, cổng và tùy chọn mở trình duyệt của dev server. Preview hiện đọc dữ liệu mẫu trong frontend.
+
 Chạy trong thư mục `frontend`:
 
 ```bash
