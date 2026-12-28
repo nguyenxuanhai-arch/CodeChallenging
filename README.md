@@ -135,6 +135,10 @@ Các artifact `tests-*` chỉ chứa tên service, SHA thử và số ca. Thiế
 
 Đối soát hai lần dựng sạch bằng `node .github/tooling/e07.mjs A.json B.json` trong thư mục gốc. Mỗi hồ sơ có `environment` riêng, cùng [manifest](backend/contracts/e07/manifest.schema.json) ở trạng thái `ready`, `results` cho T1–T6 gồm `receipt`, `score`, `verdict` và đánh giá AI `rubric`, `permissions`, `variation` trong `ai`. Lưu hai log, manifest và `diff-report.json` cho CC-126. Thiếu phiên bản test hoặc lệch điểm phải dừng xác nhận. Ca giả trong [test E07](.github/tooling/e07.test.mjs) chỉ kiểm bộ đối soát. Chưa xác nhận tái lập MVP khi thiếu runtime Judge, dữ liệu hoặc đánh giá AI thực tế.
 
+CI lưu cache Maven Wrapper và dependency theo module, job và cấu hình Maven. Khi Wrapper báo lỗi tải bản phân phối, bước chuẩn bị thử tối đa ba lần, chờ 5 rồi 10 giây. Lỗi checksum, build và test dừng ngay. Kiểm tra bằng `bash .github/tooling/test-maven-bootstrap.sh` trên Linux.
+
+OpenAPI, AsyncAPI và schema JSON/YAML mới phải có kiểm tra tương ứng trong [bộ kiểm tra hợp đồng](.github/tooling/check-contracts.test.mjs). CI nhận diện theo đường dẫn và các khóa cấp gốc `openapi`, `asyncapi`, `swagger`, `$schema` kể cả khi tên tệp không mô tả hợp đồng. E07 từ chối định danh chỉ chứa khoảng trắng.
+
 ## Nguồn và cách công bố kết quả
 
 Bộ yêu cầu nội bộ nằm trên Confluence CC, do chủ đề tài định hướng; phiên bản được duyệt và bằng chứng review ghi trên tài liệu tương ứng. Mỗi PR nêu lệnh đã chạy, kết quả và giới hạn; việc có mã nguồn hoặc pipeline không thay cho nghiệm thu.

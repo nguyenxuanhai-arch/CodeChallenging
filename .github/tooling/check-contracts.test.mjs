@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { checkoutContents, contractFile, plan } from "./ci.mjs";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 const contracts = new URL("../../backend/contracts/", import.meta.url);
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, contracts), "utf8"));
@@ -143,6 +146,75 @@ test("Manifest đánh dấu sẵn sàng phải khóa phiên bản test và đầ
 const eventCatalog = contractCatalog.events;
 const eventSchema = readJson(eventCatalog.file);
 const eventFixtures = readJson("fixtures/events-v1.json");
+
+// Each entry has a parser or validator below. A new contract needs its own checks.
+const covered = new Set(["catalog.json", catalog.file, eventCatalog.file,
+  "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
+  "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+function checkCoverage(files, contents = path => checkoutContents(resolve(root, path))) {
+  const missing = files.filter(path => !covered.has(path) && contractFile(path, contents));
+  assert.deepEqual(missing, [], "Unvalidated contract(s): " + missing.join(", "));
+}
+
+test("Every contract in the checkout has a registered check", () => {
+  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    { cwd: root, encoding: "utf8" });
+  checkCoverage(files.split("\0"));
+});
+
+test("Reject unregistered schemas and API documents outside the catalog", () => {
+  for (const path of ["docs/design/cc124.schema.json", "docs/OpenAPI.yaml", "frontend/asyncapi.yml",
+    "backend/auth-service/src/main/resources/events/new.json", "docs/schemas/example.json"]) {
+    assert.throws(() => checkCoverage([path]), /Unvalidated contract/);
+  }
+  checkCoverage(["docs/design/frontend.md", "frontend/package.json", ...covered]);
+});
+
+for (const [file, source] of [
+  ["grades.yaml", "openapi: 3.1.0\ninfo: {title: Grades}\n"],
+  ["grades.yml", "# comment\n'asyncapi': 3.0.0"],
+  ["grades.YAML", "title: grades\n---\n{$schema: example}"],
+  ["grades.json", '\uFEFF{"openapi":"3.1.0"}'],
+  ["events-list.json", '{"asyncapi":"3.0.0"}'],
+  ["model.json", '{"$schema":"example"}'],
+  ["legacy.yml", "swagger: '2.0'"],
+]) {
+  test("Select and reject unregistered root contract in " + file, () => {
+    const path = "docs/design/" + file;
+    const contents = () => [source];
+    const { jobs } = plan([path], contents);
+    assert.ok(jobs.includes("contracts"));
+    assert.ok(jobs.includes("prototype"));
+    assert.throws(() => checkCoverage([path], contents), /Unvalidated contract/);
+  });
+}
+
+test("Ignore nested keys, strings, comments and non-map roots", () => {
+  for (const [file, source] of [
+    ["grades.yaml", "# openapi: 3.1.0\ninfo: {asyncapi: example}\ntext: 'openapi: 3'"],
+    ["grades.yml", "- openapi: 3.1.0"],
+    ["grades.json", '{"info":{"$schema":"example"},"openapiVersion":"3"}'],
+    ["grades.json", "null"],
+  ]) {
+    const path = "docs/design/" + file;
+    const contents = () => [source];
+    assert.deepEqual(plan([path], contents).jobs, ["prototype"]);
+    checkCoverage([path], contents);
+  }
+});
+
+test("Malformed candidate files cannot silently pass coverage", () => {
+  for (const path of ["docs/design/grades.yaml", "docs/design/grades.json"]) {
+    const contents = () => ["{"];
+    assert.throws(() => checkCoverage([path], contents), /Invalid (JSON|YAML)/);
+    assert.ok(plan([path], contents).jobs.includes("contracts"));
+    assert.ok(plan([path], () => ["{}", "{"]).jobs.includes("contracts"));
+    checkCoverage([path], () => ["{}"]);
+  }
+});
+
 // Replay the supported baseline through the current schemas as well.
 function previous(file) {
   const base = process.env.CONTRACT_BASE;

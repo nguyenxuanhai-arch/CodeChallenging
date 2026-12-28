@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, lstatSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 export const services = ["api-gateway", "auth-service", "user-service", "problem-service",
   "submission-service", "judging-service", "discovery-server"];
@@ -7,7 +8,37 @@ export const groups = ["backend", "frontend", "contracts", "migration", "infrast
 const identity = services.slice(0, 3);
 const grading = services.slice(3, 6);
 
-export function plan(files) {
+const require = createRequire(import.meta.url);
+const markers = ["openapi", "asyncapi", "$schema", "swagger"];
+
+export function checkoutContents(path) {
+  if (!lstatSync(path).isFile()) throw Error("Expected a regular file: " + path);
+  return [readFileSync(path, "utf8")];
+}
+
+export function contractFile(path, contents = checkoutContents) {
+  if (!/\.(json|ya?ml)$/i.test(path)) return false;
+  if (/(^|\/)(contracts?|events?|schemas?)\/|openapi|asyncapi|\.schema\.|(^|\/)schema\./i.test(path))
+    return true;
+  return contents(path).some(source => {
+    if (/\.json$/i.test(path)) {
+      let root;
+      try {
+        root = JSON.parse(source.replace(/^\uFEFF/, ""));
+      } catch {
+        throw new SyntaxError("Invalid JSON: " + path);
+      }
+      return root !== null && markers.some(key => Object.hasOwn(root, key));
+    }
+    // ci-summary also imports this module but does not install tooling dependencies.
+    const { parseAllDocuments, isMap } = require("yaml");
+    const docs = parseAllDocuments(source);
+    if (docs.some(doc => doc.errors.length)) throw new SyntaxError("Invalid YAML: " + path);
+    return docs.some(doc => isMap(doc.contents) && markers.some(key => doc.has(key)));
+  });
+}
+
+export function plan(files, contents = checkoutContents) {
   const jobs = new Set(), modules = new Set(), reasons = new Set();
   function select(reason, ...names) {
     reasons.add(reason);
@@ -27,7 +58,15 @@ export function plan(files) {
       reasons.add("Documentation");
       continue;
     }
-    if (/^backend\/contracts\/|openapi|asyncapi|\.schema\.|\/events?\//i.test(path)) {
+    let contract;
+    try {
+      contract = contractFile(path, contents);
+    } catch (error) {
+      // An invalid base must not block repairs. Coverage validates the current checkout.
+      if (!(error instanceof SyntaxError)) throw error;
+      contract = true;
+    }
+    if (contract || /^backend\/contracts\/|openapi|asyncapi|\.schema\.|\/events?\//i.test(path)) {
       select("Shared contract", "contracts", "frontend");
       backend(services);
       if (path.startsWith("backend/contracts/")) continue;
@@ -60,17 +99,24 @@ export function plan(files) {
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trimEnd();
 export function detect(event, before, head) {
   let base = "";
-  let files;
+  const versions = new Map();
   if (event !== "workflow_dispatch" && [before, head].every(x => /^[a-f0-9]{40}$/.test(x))) {
     try {
       base = event === "pull_request" ? git("merge-base", before, head) : git("rev-parse", "--verify", before + "^{commit}");
       // --no-renames reports both endpoints as delete + add, even across modules.
-      files = git("diff", "--name-only", "-z", "--no-renames", base, head, "--").split("\0").filter(Boolean);
+      const entries = git("diff", "--name-status", "-z", "--no-renames", base, head, "--").split("\0");
+      for (let i = 0; i < entries.length - 1; i += 2) {
+        const status = entries[i];
+        versions.set(entries[i + 1], status === "A" ? [head] : status === "D" ? [base] : [head, base]);
+      }
     } catch {
       base = "";
+      versions.clear();
     }
   }
-  return { base, head, ...plan(files) };
+  const contents = path => versions.get(path).map(ref =>
+    execFileSync("git", ["cat-file", "blob", ref + ":" + path], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }));
+  return { base, head, ...plan([...versions.keys()], contents) };
 }
 
 export function summary(expected, needs) {

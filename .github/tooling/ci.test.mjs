@@ -34,6 +34,28 @@ test("real Git ranges keep earlier PR changes, both rename paths and deletions",
     unlinkSync("backend/auth-service/new.java");
     assert.ok(detect("push", docs, commit()).modules.includes("auth-service"));
     assert.deepEqual(detect("workflow_dispatch", base, docs).jobs, groups);
+
+    mkdirSync("docs/design", { recursive: true });
+    const path = "docs/design/grades.yaml";
+    const api = "openapi: 3.1.0\n";
+    const start = git("rev-parse", "HEAD");
+    writeFileSync(path, api);
+    const added = commit();
+    writeFileSync(path, "title: grades\n");
+    assert.ok(detect("pull_request", start, added).jobs.includes("contracts"));
+    const removed = commit();
+    assert.ok(detect("push", added, removed).jobs.includes("contracts"));
+    writeFileSync(path, api);
+    const restored = commit();
+    assert.ok(detect("push", removed, restored).jobs.includes("contracts"));
+    renameSync(path, "docs/design/grades.txt");
+    const renamed = commit();
+    assert.ok(detect("push", restored, renamed).jobs.includes("contracts"));
+    renameSync("docs/design/grades.txt", path);
+    const back = commit();
+    assert.ok(detect("push", renamed, back).jobs.includes("contracts"));
+    unlinkSync(path);
+    assert.ok(detect("push", back, commit()).jobs.includes("contracts"));
   } finally {
     process.chdir(cwd);
     rmSync(repo, { recursive: true, force: true });
@@ -66,7 +88,7 @@ test("both sides of move, deletion, shared contract and fallback", () => {
   assert.ok(plan([old, "frontend/new.js"]).jobs.includes("frontend"));
   assert.deepEqual(plan(["backend/contracts/events/v1/events.schema.json"]).modules, services);
   for (const paths of [undefined, [], ["unknown"], [".github/workflows/ci.yml"]])
-    assert.deepEqual(plan(paths).jobs, groups);
+    assert.deepEqual(plan(paths, () => ["{}"]).jobs, groups);
 });
 test("summary rejects missing, skipped, cancelled or failed required jobs", () => {
   const needs = Object.fromEntries(groups.map(g => [g, { result: "skipped" }]));

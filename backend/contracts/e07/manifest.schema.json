@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["status", "productRelease", "commitSha", "contract", "fixture", "configuration", "dependencyLocks", "runtimeArtifacts", "ai", "evidence"],
   "$defs": {
-    "identifier": { "type": "string", "minLength": 1 },
+    "identifier": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "unlockedIdentifier": { "oneOf": [{ "$ref": "#/$defs/identifier" }, { "type": "null" }] },
     "digest": { "type": "string", "pattern": "^(sha256:)?[0-9a-f]{64}$" },
     "unlockedDigest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] }

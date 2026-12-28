@@ -1,0 +1,20 @@
+name: Prepare Maven
+description: Restore Maven dependencies and retry only wrapper downloads
+inputs:
+  module:
+    description: Backend module containing the Maven Wrapper
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          ~/.m2/wrapper/dists
+          ~/.m2/repository
+        key: maven-${{ runner.os }}-${{ runner.arch }}-jdk21-${{ github.job }}-${{ inputs.module }}-${{ hashFiles('backend/*/pom.xml', 'backend/*/.mvn/wrapper/maven-wrapper.properties', 'tools/java-quality/pom.xml') }}
+    - shell: bash
+      working-directory: backend/${{ inputs.module }}
+      run: |
+        export JAVA_HOME="$JAVA_HOME_21_X64"
+        bash "$GITHUB_ACTION_PATH/bootstrap.sh"
