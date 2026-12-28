@@ -129,6 +129,10 @@ Trong từng module backend dùng Temurin 21.0.13.1+2, Maven Wrapper 3.9.11 và 
 
 Job [migration](.github/tooling/migration.sh) dùng Flyway của từng service để cài mới và nâng cấp Auth, User trên PostgreSQL tạm. Nhánh nâng cấp lấy SQL từ `MIGRATION_BASE` do `detect-changes` xác định (merge-base của PR hoặc commit trước push). Khi thiếu mốc, dùng bản [38ad7ce](https://github.com/nguyenxuanhai-arch/CodeChallenging/commit/38ad7ce36d08a55c252066c37dd2567681448ee1). Job thêm dữ liệu giả trước khi chạy migration hiện tại và kiểm lại sau nâng cấp, sao lưu và phục hồi. Trên bản phục hồi, sửa V1 phải gây lỗi checksum, thêm migration thử hợp lệ phải tạo được bảng và giữ dữ liệu. Hai ca thử này không thay đổi SQL của ứng dụng.
 
+Với lần phát hành đầu, CI kiểm tra cây Git tại mốc so sánh. Nếu chưa có `backend/contracts`, job vẫn kiểm tra toàn bộ hợp đồng hiện tại và ghi rõ chưa có phiên bản cũ để đối chiếu. Với từng service chưa có thư mục Flyway, job cài mới, thêm dữ liệu giả và chạy lại Flyway trên cùng DB, sau đó vẫn kiểm tra phục hồi, checksum và migration bổ sung. Kết quả này không tính là nâng cấp. Mốc Git không hợp lệ, thiếu fixture trong bộ hợp đồng đã có hoặc thiếu V1 trong thư mục migration đã có đều làm job thất bại.
+
+[Hồi quy baseline](.github/tooling/test-baselines.sh) dùng lịch sử Git đầy đủ. Chạy `bash .github/tooling/test-baselines.sh contracts` sau khi cài tooling. Job migration kiểm tra thêm mốc đối chứng trên PostgreSQL tạm khi đổi script hoặc workflow. Không chạy trên DB đang sử dụng.
+
 Job hạ tầng kiểm tra [Compose platform](infrastructure/docker/platform/compose.yml) trên runner riêng. Kiểm tra khởi động service chưa chứng minh nghiệp vụ Judge. Khi thêm module AI hoặc migration của service mới, bổ sung runner và fixture tương ứng trước khi tích hợp.
 
 Các artifact `tests-*` chỉ chứa tên service, SHA thử và số ca. Thiếu kết quả của một service đã chọn sẽ làm tổng hợp bị lỗi. Artifact `e07-inputs-*` lưu thông tin đầu vào trong 7 ngày. Dùng `node .github/tooling/e07.mjs` để xem manifest tạm của checkout sạch. Digest POM và Wrapper chỉ định danh đầu vào build.
