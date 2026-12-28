@@ -1,5 +1,20 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import ExerciseList from './pages/ExerciseList';
+import LearningPreviewLayout from './layouts/LearningPreviewLayout';
+import PracticePreviewPage from './pages/PracticePreviewPage';
+import ClassesPreviewPage from './pages/ClassesPreviewPage';
 
 export default function App() {
-  return <ExerciseList />;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/preview/cc-58" element={<LearningPreviewLayout />}>
+          <Route index element={<PracticePreviewPage />} />
+          <Route path="classes" element={<ClassesPreviewPage />} />
+        </Route>
+        <Route path="/" element={<ExerciseList />} />
+        <Route path="/practice" element={<ExerciseList />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
