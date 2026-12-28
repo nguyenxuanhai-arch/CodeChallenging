@@ -22,9 +22,11 @@ Package gốc là com.codechallenge.auth. Phiên bản HTTP nằm ở đường 
 
 ## Cấu hình và kiểm chứng
 
+[Báo cáo triển khai và log CC-57](../../docs/evidence/CC-57/README.md) ghi kết quả theo AC, ma trận 14 thao tác HTTP và giới hạn tích hợp.
+
 JDK 21, PostgreSQL 17. Chỉ chạy test với DB riêng tên `auth_test`, người dùng DB có quyền tạo schema và bảng. Đặt `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` và `EUREKA_CLIENT_ENABLED=false`. Chạy `mvnw.cmd -B -ntp -DfailIfNoTests=true verify` trong module. Test ghi dữ liệu giả, dùng mail giả và không cần thông tin nhà cung cấp thật.
 
-Khi chạy thủ công, đặt `auth.origin` là origin HTTPS của web cùng API, không kèm dấu gạch cuối. Cấu hình `spring.mail.host`, cổng và thông tin xác thực SMTP qua cấu hình riêng. SMTP yêu cầu STARTTLS. Với mỗi provider google hoặc github, đặt `auth.<provider>.client-id`, `auth.<provider>.client-secret` và đăng ký chính xác `{origin}/api/v1/auth/oauth/{provider}/callback`. Không ghi URL callback có query, cookie, header Authorization hoặc nội dung thư vào log.
+[Launcher local](../../infrastructure/docker/platform/README.md) mặc định dùng Mailpit để nhận thư thử trên loopback. Khi chạy SMTP ngoài Mailpit, cấu hình host, cổng, thông tin xác thực và STARTTLS qua [.env.local](.env.local.example) khi chạy riêng hoặc [.env của stack](../../infrastructure/docker/platform/.env.example) khi chạy tích hợp. Đặt `AUTH_ORIGIN` là origin HTTPS của web cùng API, không kèm dấu gạch cuối. Với mỗi provider google hoặc github, đặt `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET` hoặc cặp biến tương ứng cho GitHub và đăng ký chính xác `{origin}/api/v1/auth/oauth/{provider}/callback`. Không ghi URL callback có query, cookie, header Authorization hoặc nội dung thư vào log.
 
 | AC | Bằng chứng kiểm thử | Giới hạn |
 | --- | --- | --- |

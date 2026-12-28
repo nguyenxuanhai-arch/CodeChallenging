@@ -1,0 +1,42 @@
+
+> codechallenging-repository-tooling@1.0.0 check:contracts
+> node --test check-contracts.test.mjs && redocly lint --config redocly.yaml
+
+✔ Bundle public khớp danh mục, nhóm đối tượng và các phiên bản D21 (3.4899ms)
+✔ Phát hiện route ngoài danh mục và thao tác thiếu (8.0572ms)
+✔ Phát hiện tham chiếu ra ngoài bundle trước khi lint (0.3138ms)
+✔ Đăng ký với email giả và mật khẩu mẫu (3.3977ms)
+✔ Đăng ký thiếu mật khẩu (4.0744ms)
+✔ Đăng ký dùng email sai định dạng (3.8424ms)
+✔ Đăng ký trả xác nhận 202 theo D21 (4.4299ms)
+✔ Danh sách đề có cursor null ở trang cuối (10.2666ms)
+✔ Danh sách đề thiếu cursor (9.2639ms)
+✔ Chi tiết đề chỉ có ví dụ công khai (13.9296ms)
+✔ Chi tiết đề không nhận trường dữ liệu bộ test nội bộ (9.4335ms)
+✔ Mẫu E07 hợp lệ và trỏ đến đúng hợp đồng của đợt này (45.8737ms)
+✔ Manifest đánh dấu sẵn sàng phải khóa phiên bản test và đầu vào E07 (30.9997ms)
+✔ Danh mục D22 và fixture bao phủ đủ loại sự kiện v1 (2.0774ms)
+✔ Sự kiện D22 JudgingRunRequested đúng producer, phiên bản và payload (9.983ms)
+✔ Sự kiện D22 LabSubmissionReceived đúng producer, phiên bản và payload (1.502ms)
+✔ Sự kiện D22 SubmissionResultEffective đúng producer, phiên bản và payload (1.3522ms)
+✔ Sự kiện D22 LabGradeSourceChanged đúng producer, phiên bản và payload (0.5546ms)
+✔ Sự kiện D22 LabAssigned đúng producer, phiên bản và payload (0.401ms)
+✔ Sự kiện D22 LabDeadlineChanged đúng producer, phiên bản và payload (0.2864ms)
+✔ Sự kiện D22 LabAccessRevoked đúng producer, phiên bản và payload (0.1588ms)
+✔ Sự kiện D22 LabDeadlineReminderDue đúng producer, phiên bản và payload (0.2695ms)
+✔ Sự kiện D22 GradebookPublished đúng producer, phiên bản và payload (0.5374ms)
+✔ Kết quả Lab cần định danh đối soát và verdict phải khớp solved (1.2239ms)
+✔ Mỗi phiên bản sự kiện trong manifest E07 ready là số nguyên dương (45.5496ms)
+✔ Revision đối soát của LabGradeSourceChanged phải bằng sourceSeq (0.4388ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 846.5751
+validating ..\..\backend\contracts\http\v1\public.openapi.json using lint rules for api 'public@v1'...
+..\..\backend\contracts\http\v1\public.openapi.json: validated in 104ms
+
+Woohoo! Your API description is valid. 🎉
