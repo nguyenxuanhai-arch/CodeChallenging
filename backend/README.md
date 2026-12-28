@@ -26,4 +26,4 @@ Tên và cổng được đối chiếu với cấu hình trong repo; bảng kh�
 
 [Bộ hợp đồng dùng chung](contracts/README.md) dẫn tới OpenAPI D21 cho Auth và Problem dành cho client. Xem [Auth v1](auth-service/README.md). User và Problem chỉ giữ khung dịch vụ CC-56, kết nối DB, health và đăng ký Eureka. Các API hồ sơ, bài tập và test case cũ đã được gỡ. Đối chiếu bộ D21 với controller, Gateway và quyền thực tế khi triển khai các luồng liên quan.
 
-Profile local kiểm tra routing qua Eureka bằng health của Problem. Các API v1 chờ service triển khai đúng hợp đồng và điều kiện G07 trong [catalog](contracts/catalog.json). CC-124 phụ trách CI ứng dụng và E07.
+Profile local kiểm tra routing qua Eureka bằng health của Problem. Gateway chuyển các đường dẫn Auth v1 tới Auth qua Eureka. Tích hợp kiểm quyền liên dịch vụ chờ G07 trong [catalog](contracts/catalog.json). CC-124 phụ trách CI ứng dụng và E07.
