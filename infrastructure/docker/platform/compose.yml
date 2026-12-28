@@ -1,0 +1,41 @@
+name: ${COMPOSE_PROJECT_NAME:?}
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER_USERNAME:?}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+    ports:
+      - "${POSTGRES_HOST:?}:${POSTGRES_PORT:?}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_SUPERUSER_USERNAME:?}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:3.13.7-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_ADMIN_USERNAME:?}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_ADMIN_PASSWORD:?}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:?}
+    ports:
+      - "${RABBITMQ_HOST:?}:${RABBITMQ_AMQP_PORT:?}:5672"
+      - "${RABBITMQ_HOST:?}:${RABBITMQ_MANAGEMENT_PORT:?}:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_ALLOWED_HOSTS: "127.0.0.1,localhost"
+    ports:
+      - "${MAILPIT_HOST:?}:${MAILPIT_SMTP_PORT:?}:1025"
+      - "${MAILPIT_HOST:?}:${MAILPIT_WEB_PORT:?}:8025"
+
+volumes:
+  postgres-data:

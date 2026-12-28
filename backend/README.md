@@ -17,12 +17,13 @@ Tên và cổng được đối chiếu với cấu hình trong repo; bảng kh�
 ## Cấu hình và công cụ
 
 - Dùng Maven Wrapper có sẵn trong từng service: `./mvnw` trên Linux/macOS, `mvnw.cmd` trên Windows.
-- [Quy trình local CC-56](../infrastructure/local/README.md) dựng PostgreSQL, RabbitMQ, chạy Maven Wrapper và truyền biến riêng cho từng JVM. Cấu hình Compose không tự đi vào Spring.
-- Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning và AI Tutor mới có DB dự phòng. Chỉ dùng dữ liệu giả với Hibernate update.
+- Chạy riêng từng service từ IDE với file `.env.local` trong thư mục service. Sao chép file mẫu của module và điền thông tin kết nối. Trong IntelliJ hoặc VS Code, chọn cấu hình `<service> (local)` để nạp file env và profile `local`. Ví dụ Auth kết nối PostgreSQL tại `127.0.0.1:15432` theo cấu hình Docker mặc định. [Cấu hình IntelliJ cho Auth](../.run/auth-service-local.run.xml) · [Cấu hình VS Code](../.vscode/launch.json)
+- [Hạ tầng Docker](../infrastructure/docker/platform/README.md) gồm PostgreSQL, RabbitMQ và Mailpit. Stack tích hợp dùng file .env riêng đặt cạnh Compose.
+- Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning và AI Tutor mới có DB dự phòng. Auth dùng Flyway trên schema auth_v1. Chỉ dùng dữ liệu giả.
 - [SQL tham khảo](../infrastructure/database/reference-schema.sql) là lược đồ cũ giữ để đối chiếu, không phải migration và không được Compose tự nạp.
 
 ## Hợp đồng và kiểm chứng
 
-[Bộ hợp đồng dùng chung](contracts/README.md) dẫn tới OpenAPI D21 cho Auth và Problem dành cho client. Các YAML [Auth](auth-service/src/main/resources/openapi-auth-service.yaml) và [User](user-service/src/main/resources/openapi-user-service.yaml) đi kèm bộ khung hiện tại. Đối chiếu bộ D21 với controller, Gateway và quyền thực tế khi triển khai các luồng liên quan.
+[Bộ hợp đồng dùng chung](contracts/README.md) dẫn tới OpenAPI D21 cho Auth và Problem dành cho client. Xem [Auth v1](auth-service/README.md). Problem giữ khung dịch vụ CC-56. User bổ sung tạo và đọc hồ sơ chính chủ trong [cấu hình tích hợp danh tính](user-service/README.md). Các API hồ sơ, bài tập và test case cũ đã được gỡ. Đối chiếu bộ D21 với controller, Gateway và quyền thực tế khi triển khai các luồng liên quan.
 
-Profile local kiểm tra routing qua Eureka bằng health của Problem. Các API v1 chờ service triển khai đúng hợp đồng và điều kiện G07 trong [catalog](contracts/catalog.json). CC-124 phụ trách CI ứng dụng và E07.
+Profile local kiểm tra routing qua Eureka bằng health của Problem. Gateway chuyển các đường dẫn Auth v1 tới Auth qua Eureka. Cấu hình identity chạy riêng qua HTTPS. Việc mở cho môi trường dùng chung chờ G07 trong [catalog](contracts/catalog.json). CC-124 phụ trách CI ứng dụng và E07.

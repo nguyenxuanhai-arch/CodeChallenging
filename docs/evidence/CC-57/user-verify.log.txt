@@ -1,0 +1,9 @@
+[INFO] Building user-service 0.0.1-SNAPSHOT
+[INFO] Compiling 4 source files with javac [debug parameters release 21] to target\classes
+[INFO] Compiling 1 source file with javac [debug parameters release 21] to target\test-classes
+[INFO] Running com.codechallenge.user.user_service.UserServiceApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.82 s -- in com.codechallenge.user.user_service.UserServiceApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  23.764 s
+[INFO] Finished at: 2026-12-28T16:24:43+07:00

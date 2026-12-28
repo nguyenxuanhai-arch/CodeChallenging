@@ -1,0 +1,27 @@
+2026-12-28T08:38:12.151889+00:00 CC-57 HTTP smoke; running local Auth + PostgreSQL + Mailpit; isolated synthetic account
+Inputs: unique synthetic email, generated passwords, new inbox proofs, two owned sessions. Credentials, tokens and proofs omitted.
+GET Auth health | expected 200 | actual 200
+POST registrations | expected 202 | actual 202
+POST sessions (before verification) | expected 401 | actual 401
+GET Mailpit inbox | expected 200 | actual 200
+GET Mailpit message VERIFY | expected 200 | actual 200
+POST email-verifications | expected 204 | actual 204
+POST email-verifications (replay) | expected 422 | actual 422
+POST sessions (first login) | expected 201 | actual 201
+Refresh cookie attributes secure and HttpOnly; refresh token absent from JSON
+POST sessions (second login) | expected 201 | actual 201
+DELETE sessions/{sessionId} (revoke second) | expected 204 | actual 204
+GET sessions (revoked bearer) | expected 401 | actual 401
+GET sessions (active bearer) | expected 200 | actual 200
+GET methods | expected 200 | actual 200
+POST password-resets | expected 202 | actual 202
+GET Mailpit inbox | expected 200 | actual 200
+GET Mailpit inbox | expected 200 | actual 200
+GET Mailpit message RESET | expected 200 | actual 200
+POST password-reset-confirmations | expected 204 | actual 204
+POST password-reset-confirmations (replay) | expected 422 | actual 422
+GET sessions (bearer before reset) | expected 401 | actual 401
+POST sessions (old password) | expected 401 | actual 401
+POST sessions (new password) | expected 201 | actual 201
+DELETE sessions/{sessionId} (clean up fixture session) | expected 204 | actual 204
+PASS HTTP and Mailpit smoke
