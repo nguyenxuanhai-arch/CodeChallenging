@@ -5,12 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -213,7 +215,27 @@ class AuthApiTests {
         accounts.reset(email);
         db.update("update auth_v1.proof set expires_at=now() where verifier=?", Tokens.hash(proof("RESET")));
         send("password-reset-confirmations", Map.of("proof", proof("RESET"), "newPassword", Tokens.issue()))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.code").value("INVALID_PROOF"))
+                .andExpect(jsonPath("$.traceId").isNotEmpty());
+    }
+
+    @Test
+    void resetForUnknownAddressHasSamePublicResponse() throws Exception {
+        active();
+        var known = send("password-resets", Map.of("email", email))
+                .andExpect(status().isAccepted())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var unknownEmail = UUID.randomUUID() + "@example.invalid";
+        send("password-resets", Map.of("email", unknownEmail))
+                .andExpect(status().isAccepted())
+                .andExpect(content().json(known));
+        queue.deliver();
+        verify(mail).send(eq(email), eq("RESET"), anyString());
+        verify(mail, org.mockito.Mockito.never()).send(eq(unknownEmail), eq("RESET"), anyString());
     }
 
     @Test
@@ -283,16 +305,47 @@ class AuthApiTests {
     }
 
     @Test
-    void profileRecovery() throws Exception {
+    void accessExpiryAndRoleRemovalInvalidateAuthorization() throws Exception {
         active();
-        var seen = new java.util.HashSet<UUID>();
+        var expired = accounts.login(email, password);
+        var user = expired.session().userId();
+        db.update(
+                "update auth_v1.auth_session set access_until=now() where session_id=?",
+                expired.session().sessionId());
+        mvc.perform(get(BASE + "methods")
+                        .header("Authorization", "Bearer " + expired.session().accessToken()))
+                .andExpect(status().isUnauthorized());
+        assertEquals(user, sessions.refresh(expired.refresh()).session().userId());
+        db.update("insert into auth_v1.account_role(user_id,system_role,granted_by) values(?,'TEST',?)", user, user);
+        var privileged = accounts.login(email, password);
+        db.update("update auth_v1.account_role set revoked_at=now() where user_id=? and system_role='TEST'", user);
+        assertThrows(AuthError.class, () -> sessions.refresh(privileged.refresh()));
+        mvc.perform(get(BASE + "sessions")
+                        .header(
+                                "Authorization",
+                                "Bearer " + privileged.session().accessToken()))
+                .andExpect(status().isUnauthorized());
+        var current = accounts.login(email, password);
+        assertFalse(sessions.authenticate("Bearer " + current.session().accessToken())
+                .roles()
+                .contains("TEST"));
+    }
+
+    @Test
+    void profileRecovery() throws Exception {
+        while (outbox.deliverNext(ignored -> {})) {
+            // Clear messages left by the other tests in this disposable database.
+        }
+        active();
+        var user = accounts.login(email, password).session().userId();
         assertThrows(
                 IllegalStateException.class,
                 () -> outbox.deliverNext(id -> {
-                    seen.add(id);
+                    assertEquals(user, id);
                     throw new IllegalStateException();
                 }));
-        assertTrue(outbox.deliverNext(id -> assertTrue(seen.contains(id))));
+        assertTrue(outbox.deliverNext(id -> assertEquals(user, id)));
+        assertFalse(outbox.deliverNext(id -> org.junit.jupiter.api.Assertions.fail("Already delivered")));
     }
 
     @Test
@@ -382,6 +435,87 @@ class AuthApiTests {
         flows.finish(new OAuthService.Flow("github", b.session().sessionId(), "", "", null), identity);
         assertEquals(
                 a.session().userId(), flows.finish(signin, identity).session().userId());
+    }
+
+    @Test
+    void githubLinkSignInAndUnlinkThroughHttp() throws Exception {
+        active();
+        var original = accounts.login(email, password);
+        var user = original.session().userId();
+        var fresh = accounts.login(email, password, original.refresh());
+        String bearer = "Bearer " + fresh.session().accessToken();
+        var link = mvc.perform(post(BASE + "oauth/github/link-requests").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        var linkUrl = UriComponentsBuilder.fromUriString(json.readTree(link.getContentAsString())
+                        .get("authorizationUrl")
+                        .asText())
+                .build();
+        assertEquals("github.com", linkUrl.getHost());
+        assertEquals("S256", linkUrl.getQueryParams().getFirst("code_challenge_method"));
+        String challenge = linkUrl.getQueryParams().getFirst("code_challenge");
+        var identity = new OAuthProviders.Identity(Tokens.issue(), email);
+        doReturn(identity)
+                .when(providers)
+                .exchange(
+                        eq("github"),
+                        eq("link-code"),
+                        argThat(value -> Tokens.hash(value).equals(challenge)),
+                        anyString());
+        var callback = mvc.perform(get(BASE + "oauth/github/callback")
+                        .param("state", linkUrl.getQueryParams().getFirst("state"))
+                        .param("code", "link-code")
+                        .cookie(link.getCookie("cc_flow")))
+                .andExpect(status().isSeeOther())
+                .andReturn()
+                .getResponse();
+        assertEquals(ORIGIN + "/", callback.getRedirectedUrl());
+        assertEquals(null, callback.getCookie("cc_refresh"));
+
+        var methods = mvc.perform(get(BASE + "methods").header("Authorization", bearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andReturn()
+                .getResponse();
+        String github = null;
+        for (var method : json.readTree(methods.getContentAsString()).get("items")) {
+            if ("GITHUB".equals(method.get("provider").asText())) {
+                github = method.get("methodId").asText();
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertNotNull(github);
+        mvc.perform(get(BASE + "methods").header("Authorization", bearer).param("limit", "101"))
+                .andExpect(status().isBadRequest());
+
+        var authorize = mvc.perform(get(BASE + "oauth/github/authorize"))
+                .andExpect(status().isSeeOther())
+                .andReturn()
+                .getResponse();
+        var state = UriComponentsBuilder.fromUriString(authorize.getRedirectedUrl())
+                .build()
+                .getQueryParams()
+                .getFirst("state");
+        doReturn(identity).when(providers).exchange(eq("github"), eq("signin-code"), anyString(), anyString());
+        var signedIn = mvc.perform(get(BASE + "oauth/github/callback")
+                        .param("state", state)
+                        .param("code", "signin-code")
+                        .cookie(authorize.getCookie("cc_flow")))
+                .andExpect(status().isSeeOther())
+                .andReturn()
+                .getResponse();
+        var oauth = sessions.refresh(signedIn.getCookie("cc_refresh").getValue());
+        assertEquals(user, oauth.session().userId());
+
+        mvc.perform(delete(BASE + "methods/" + github).header("Authorization", bearer))
+                .andExpect(status().isNoContent());
+        assertThrows(AuthError.class, () -> sessions.refresh(oauth.refresh()));
+        var after = accounts.login(email, password);
+        mvc.perform(get(BASE + "methods")
+                        .header("Authorization", "Bearer " + after.session().accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].provider").value("EMAIL"));
     }
 
     @Test
