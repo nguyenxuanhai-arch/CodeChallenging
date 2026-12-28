@@ -85,6 +85,7 @@ jobs:
         with:
           node-version: '24.14.0'
       - run: node -v && npm -v
+      - run: npm ci --prefix .github/tooling --ignore-scripts
       - id: plan
         env:
           BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}

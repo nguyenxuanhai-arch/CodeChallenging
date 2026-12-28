@@ -137,7 +137,7 @@ Các artifact `tests-*` chỉ chứa tên service, SHA thử và số ca. Thiế
 
 CI lưu cache Maven Wrapper và dependency theo module, job và cấu hình Maven. Khi Wrapper báo lỗi tải bản phân phối, bước chuẩn bị thử tối đa ba lần, chờ 5 rồi 10 giây. Lỗi checksum, build và test dừng ngay. Kiểm tra bằng `bash .github/tooling/test-maven-bootstrap.sh` trên Linux.
 
-OpenAPI, AsyncAPI và schema JSON/YAML mới phải có kiểm tra tương ứng trong [bộ kiểm tra hợp đồng](.github/tooling/check-contracts.test.mjs). E07 từ chối định danh chỉ chứa khoảng trắng.
+OpenAPI, AsyncAPI và schema JSON/YAML mới phải có kiểm tra tương ứng trong [bộ kiểm tra hợp đồng](.github/tooling/check-contracts.test.mjs). CI nhận diện theo đường dẫn và các khóa cấp gốc `openapi`, `asyncapi`, `swagger`, `$schema` kể cả khi tên tệp không mô tả hợp đồng. E07 từ chối định danh chỉ chứa khoảng trắng.
 
 ## Nguồn và cách công bố kết quả
 
