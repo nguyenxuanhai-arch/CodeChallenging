@@ -8,6 +8,29 @@ Prometheus và Grafana dùng chung [Compose của platform](../platform/compose.
 
 Chọn một trong hai cách khởi động backend dưới đây. Cả hai dùng cổng HTTP mặc định trong [prometheus.yml](prometheus.yml). Nếu đổi cổng, cập nhật target tương ứng. Các lệnh kiểm chứng tự động dùng cổng mặc định.
 
+### Tài khoản Grafana
+
+Từ gốc repo, chạy lệnh sau khi nâng cấp hoặc chuẩn bị file cấu hình lần đầu. Nếu đã chạy `setup` với phiên bản này thì bỏ qua. Lệnh chỉ cập nhật file cấu hình local `infrastructure/docker/platform/.env` từ [file mẫu](../platform/.env.example), giữ mật khẩu hiện có và không khởi động Docker.
+
+```powershell
+python infrastructure/docker/platform/platform_stack.py init-env
+```
+
+Mở `infrastructure/docker/platform/.env` trên máy bằng trình soạn thảo. Dùng hai giá trị đầu trong bảng để đăng nhập. Giữ file này ngoài Git. Nếu đã đặt biến cùng tên trong PowerShell, mở phiên mới để Compose đọc đúng file như script kiểm tra.
+
+| Biến | Mặc định và cách dùng |
+| --- | --- |
+| `GRAFANA_ADMIN_USERNAME` | `admin`. Có thể đổi trước lần chạy đầu, ví dụ `monitor_admin`. Dùng chữ ASCII, số, dấu chấm, gạch dưới và gạch ngang, bắt đầu bằng chữ hoặc số. |
+| `GRAFANA_ADMIN_PASSWORD` | `init-env` và `setup` sinh 48 ký tự hex ngẫu nhiên nếu thiếu hoặc trống. Nếu tự đặt, dùng 16–128 ký tự gồm chữ ASCII, số và `._@!%+=-`. Không dùng lại mật khẩu DB hoặc RabbitMQ. |
+| `GRAFANA_PORT` | `13000`, cổng giao diện và API Grafana trên loopback. |
+| `PROMETHEUS_PORT` | `19090`, cổng Prometheus trên loopback. Tài khoản Grafana chỉ áp dụng cho Grafana. |
+
+Ghi mỗi dòng theo dạng `TEN_BIEN=gia_tri`, không thêm dấu nháy. Sau khi chỉnh, chạy lại `init-env` để kiểm tra. Khi đổi cổng, thay số cổng trong các liên kết bên dưới. `verify.py --monitoring` tự đọc cả bốn biến.
+
+**Lần đầu và nâng cấp từ chế độ ẩn danh.** Chạy lệnh Compose bên dưới để tạo lại container với cấu hình mới. Mở Grafana, nhập username và password trong file. Grafana lưu tài khoản trong volume `grafana-data`. Các biến quản trị chỉ khởi tạo tài khoản khi cơ sở dữ liệu Grafana còn mới.
+
+**Đổi mật khẩu khi đã có tài khoản.** Đăng nhập Grafana, vào hồ sơ cá nhân để đổi mật khẩu, sau đó cập nhật `GRAFANA_ADMIN_PASSWORD` tương ứng trong file để script kiểm tra tiếp tục đăng nhập được. Nếu gặp 401, đối chiếu tài khoản đang lưu trong Grafana và các biến PowerShell. Giữ volume để bảo toàn dữ liệu.
+
 ### Backend chạy bằng IntelliJ
 
 1. Bật Docker Desktop. Nếu chưa chuẩn bị PostgreSQL, RabbitMQ, Mailpit và file môi trường, làm theo [hướng dẫn platform](../platform/README.md) đến bước `setup` và `init-service-env`.
@@ -18,19 +41,19 @@ Chọn một trong hai cách khởi động backend dưới đây. Cả hai dùn
 Từ gốc repository:
 
 ```powershell
-docker compose --env-file infrastructure/docker/platform/.env -f infrastructure/docker/platform/compose.yml --profile monitoring up -d --no-recreate prometheus grafana
+docker compose --env-file infrastructure/docker/platform/.env -f infrastructure/docker/platform/compose.yml --profile monitoring up -d prometheus grafana
 ```
 
 Từ `infrastructure/docker/observability`:
 
 ```powershell
-docker compose --env-file ../platform/.env -f ../platform/compose.yml --profile monitoring up -d --no-recreate prometheus grafana
+docker compose --env-file ../platform/.env -f ../platform/compose.yml --profile monitoring up -d prometheus grafana
 ```
 
 Từ `infrastructure/docker/platform`:
 
 ```powershell
-docker compose --env-file .env --profile monitoring up -d --no-recreate prometheus grafana
+docker compose --env-file .env --profile monitoring up -d prometheus grafana
 ```
 
 **Nếu đang chạy [Identity qua HTTPS](../../../backend/user-service/README.md)**, giữ cấu hình chứng thư và quyền hiện có. Thêm `observe` vào `local,identity` chỉ bật endpoint. Ba target Gateway, Auth và User cần cấu hình scrape HTTPS với chứng thư tin cậy tương ứng. Cấu hình HTTP đi kèm chưa hỗ trợ trường hợp này. Không tắt xác minh TLS.
@@ -46,7 +69,7 @@ $py = ".\build\venv\Scripts\python.exe"
 & $py platform_stack.py build
 $env:CC_OBSERVE = '1'
 & $py platform_stack.py start
-docker compose --env-file .env --profile monitoring up -d --no-recreate prometheus grafana
+docker compose --env-file .env --profile monitoring up -d prometheus grafana
 & $py platform_stack.py smoke
 & $py ../observability/verify.py
 & $py ../observability/test_contract.py
@@ -55,7 +78,7 @@ docker compose --env-file .env --profile monitoring up -d --no-recreate promethe
 
 ### Kiểm tra và dừng giám sát
 
-Chờ ít nhất 20 giây. Mở [Grafana](http://127.0.0.1:13000/d/service-monitoring) và [Prometheus targets](http://127.0.0.1:19090/targets). Với bảy ứng dụng HTTP ở cổng mặc định, kiểm tra cả bảy target đều UP. Grafana chỉ cho xem ẩn danh trên loopback. Không đưa hai cổng này qua reverse proxy. Biểu đồ chưa có số đo sẽ để trống.
+Chờ ít nhất 20 giây. Mở [Grafana](http://127.0.0.1:13000/d/service-monitoring) và [Prometheus targets](http://127.0.0.1:19090/targets). Với bảy ứng dụng HTTP ở cổng mặc định, kiểm tra cả bảy target đều UP. Grafana yêu cầu đăng nhập. Không đưa hai cổng này qua reverse proxy. Biểu đồ chưa có số đo sẽ để trống.
 
 Từ `infrastructure/docker/platform`, chạy `python ../observability/verify.py --monitoring` để kiểm tra tự động. Để dừng riêng giám sát, chạy `docker compose --env-file .env --profile monitoring stop grafana prometheus`. Nếu đã dùng launcher, dừng Java bằng `& $py platform_stack.py stop` khi cần và xóa biến của phiên bằng `Remove-Item Env:CC_OBSERVE`. Nếu dùng IntelliJ, dừng ứng dụng trong IDE.
 

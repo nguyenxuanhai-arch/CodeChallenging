@@ -1,5 +1,6 @@
 """NFR-05 E05: only synthetic inputs, no request payloads in evidence."""
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -14,8 +15,8 @@ base = 'http://127.0.0.1:'
 marker = 'log-probe-' + secrets.token_hex(16)
 
 
-def read(port, path):
-    with client.open(base + str(port) + path, timeout=8) as response:
+def read(port, path, headers=None):
+    with client.open(Request(base + str(port) + path, headers=headers or {}), timeout=8) as response:
         return json.load(response)
 
 
@@ -76,14 +77,30 @@ def verify(folder):
 
 
 def monitoring():
-    targets = read(19090, '/api/v1/targets')['data']['activeTargets']
+    env = Path(__file__).resolve().parents[1] / 'platform/.env'
+    settings = dict(line.split('=', 1) for line in env.read_text(encoding='utf-8-sig').splitlines()
+                    if '=' in line and not line.lstrip().startswith('#'))
+    grafana = int(settings['GRAFANA_PORT'])
+    targets = read(int(settings['PROMETHEUS_PORT']), '/api/v1/targets')['data']['activeTargets']
     failed = [t['labels']['application'] for t in targets if t['health'] != 'up']
     if len(targets) != 7 or failed:
         raise AssertionError(('Prometheus targets', len(targets), failed))
-    dashboard = read(13000, '/api/dashboards/uid/service-monitoring')['dashboard']
+    path = '/api/dashboards/uid/service-monitoring'
+    try:
+        read(grafana, path)
+    except HTTPError as error:
+        if error.code != 401:
+            raise
+    else:
+        raise AssertionError('Grafana dashboard accessible without authentication')
+    username = settings['GRAFANA_ADMIN_USERNAME']
+    password = settings['GRAFANA_ADMIN_PASSWORD']
+    credentials = base64.b64encode(f'{username}:{password}'.encode()).decode()
+    headers = {'Authorization': f'Basic {credentials}'}
+    dashboard = read(grafana, path, headers)['dashboard']
     if len(dashboard['panels']) != 8:
         raise AssertionError('Grafana dashboard missing')
-    result = read(13000, '/api/datasources/proxy/uid/platform-metrics/api/v1/query?query=up')
+    result = read(grafana, '/api/datasources/proxy/uid/platform-metrics/api/v1/query?query=up', headers)
     if sum(float(row['value'][1]) for row in result['data']['result']) != 7:
         raise AssertionError('Grafana data source is unavailable')
     print('Prometheus 7/7 UP, Grafana eight panels with working datasource')
