@@ -9,6 +9,20 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 class AuthSecurity {
     @Bean
+    @org.springframework.context.annotation.Profile("identity")
+    @org.springframework.core.annotation.Order(1)
+    SecurityFilterChain workloads(HttpSecurity http) throws Exception {
+        return http.securityMatcher("/internal/v1/token", "/internal/v1/introspect", "/internal/v1/jwks")
+                .csrf(c -> c.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a.anyRequest()
+                        .access((authentication, context) ->
+                                new org.springframework.security.authorization.AuthorizationDecision(
+                                        context.getRequest().isSecure())))
+                .build();
+    }
+
+    @Bean
     SecurityFilterChain authV1(HttpSecurity http) throws Exception {
         // Bearer credentials are checked in the service. Refresh requires an exact Origin.
         return http.cors(c -> c.disable())
