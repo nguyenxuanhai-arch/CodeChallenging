@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('renders the Vietnamese home page and practice route', () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Nền tảng luyện lập trình cho người Việt' })).toBeInTheDocument();
+  const navigation = within(screen.getByRole('navigation'));
+  expect(navigation.getByRole('link', { name: 'Luyện tập' })).toHaveAttribute('href', '/practice');
 });
