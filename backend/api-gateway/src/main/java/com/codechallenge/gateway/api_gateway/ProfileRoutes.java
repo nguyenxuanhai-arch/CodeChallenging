@@ -29,6 +29,7 @@ class ProfileRoutes {
     @Bean
     RouteLocator ownProfile(
             RouteLocatorBuilder builder,
+            WebClient.Builder clients,
             SslBundles bundles,
             @Value("${identity.auth-url}") URI authUrl,
             @Value("${identity.user-url}") URI userUrl,
@@ -39,8 +40,7 @@ class ProfileRoutes {
                 .sslContext(bundles.getBundle("peer").createSslContext())
                 .connectTimeout(Duration.ofSeconds(2))
                 .build();
-        var auth = WebClient.builder()
-                .baseUrl(authUrl + "/internal/v1")
+        var auth = clients.baseUrl(authUrl + "/internal/v1")
                 .clientConnector(new JdkClientHttpConnector(http))
                 .build();
         return builder.routes()
@@ -54,7 +54,7 @@ class ProfileRoutes {
                                     || !value.startsWith("Bearer ")
                                     || headers.get("Authorization").size() != 1)
                                 return reject(exchange, HttpStatus.UNAUTHORIZED);
-                            return inspect(auth, secret, value.substring(7))
+                            return inspect(auth, secret, value.substring(7), headers.getFirst("X-Request-ID"))
                                     .timeout(Duration.ofSeconds(5))
                                     .map(active -> active ? HttpStatus.OK : HttpStatus.UNAUTHORIZED)
                                     .defaultIfEmpty(HttpStatus.SERVICE_UNAVAILABLE)
@@ -67,9 +67,10 @@ class ProfileRoutes {
                 .build();
     }
 
-    private Mono<Boolean> inspect(WebClient auth, String secret, String token) {
+    private Mono<Boolean> inspect(WebClient auth, String secret, String token, String requestId) {
         return auth.post()
                 .uri("/token")
+                .header("X-Request-ID", requestId)
                 .headers(h -> h.setBasicAuth("api-gateway", secret))
                 .body(BodyInserters.fromFormData("grant_type", "client_credentials")
                         .with("scope", "session:inspect"))
@@ -77,6 +78,7 @@ class ProfileRoutes {
                 .bodyToMono(Grant.class)
                 .flatMap(grant -> auth.post()
                         .uri("/introspect")
+                        .header("X-Request-ID", requestId)
                         .headers(h -> h.setBearerAuth(grant.token()))
                         .body(BodyInserters.fromFormData("token", token))
                         .retrieve()

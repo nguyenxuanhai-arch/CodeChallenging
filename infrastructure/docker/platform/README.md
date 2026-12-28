@@ -8,6 +8,10 @@ Từ thư mục này, chạy `python platform_stack.py setup` để bật Postgr
 
 Chạy Java riêng theo [hướng dẫn backend](../../../backend/README.md), với `.env.local` nằm trong từng module.
 
+## Giám sát tùy chọn
+
+Prometheus và Grafana nằm trong cùng project `codechallenging-local`. Chạy `python platform_stack.py init-env` để bổ sung tài khoản và cổng vào `.env` hiện có. Xem [hướng dẫn giám sát](../observability/README.md), rồi chạy `docker compose --env-file .env --profile monitoring up -d prometheus grafana` từ thư mục này. Khi chạy Java qua launcher, đặt `$env:CC_OBSERVE = '1'` trước bước `start`. Nếu dùng IntelliJ, xem cách bật profile trong hướng dẫn giám sát. Không chạy cả hai cách trên cùng cổng.
+
 ## Kiểm thử tích hợp trên máy phát triển
 
 Từ thư mục gốc, chạy trong PowerShell:
@@ -27,7 +31,7 @@ $py = ".\build\venv\Scripts\python.exe"
 
 Trên Linux dùng `python3 -m venv build/venv` và thay `& $py` bằng `build/venv/bin/python`. Pika chỉ dùng cho phép thử AMQP. Sau khi dừng, dùng lại `start`, không cần chạy lại build nếu source chưa đổi. Chạy `stop` trước khi build lại. Chỉ dùng một bản chạy trên cùng máy.
 
-- `setup` tạo `.env` từ [file mẫu](.env.example), điền cấu hình kết nối mặc định và sinh 10 mật khẩu riêng khi chạy lần đầu. Với file đang dùng, setup bổ sung biến còn thiếu và giữ nguyên mật khẩu. Giữ file `.env` thật cùng volume local.
+- `setup` tạo `.env` từ [file mẫu](.env.example), điền cấu hình kết nối mặc định và sinh 11 mật khẩu riêng (gồm Grafana) khi chạy lần đầu. Với file đang dùng, setup bổ sung biến còn thiếu và giữ nguyên mật khẩu. Giữ file `.env` thật cùng volume local.
 - `setup` cũng là bước seed có thể chạy lại. Tạo sáu DB, role và tài nguyên kiểm tra AMQP. Không nạp SQL tham khảo. Auth chạy migration Flyway khi khởi động. Chỉ dùng DB thử và dữ liệu giả.
 - `build` chạy clean verify, cần DB đã setup. Riêng Auth dùng container PostgreSQL 16 tạm với DB auth_test trên cổng loopback ngẫu nhiên, tự dừng và xóa sau kiểm thử. `start` chỉ mở JVM, đợi health từng ứng dụng, 6 client Eureka và probe Gateway. `stop` chỉ dừng JVM do script tạo. Dùng `docker compose --env-file .env stop` khi muốn dừng hạ tầng Docker.
 - `smoke` cần bảy health UP, đúng service và port, GET `/local/problem-health` qua Gateway trả UP, route ngoài danh sách trả 404. Ghi một dòng giả trên từng DB rồi rollback. Kiểm 30 kết nối chéo bị từ chối. Phát message ngẫu nhiên, kiểm confirm, consume, ACK và bốn lỗi ACL 403.

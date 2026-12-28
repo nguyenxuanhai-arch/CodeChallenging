@@ -81,6 +81,22 @@ class CredentialConfigTest(unittest.TestCase):
             self.assertEqual(auth['SERVER_PORT'], '18081')
             self.assertEqual(auth['EUREKA_URL'], 'http://127.0.0.1:18761/eureka/')
 
+    def test_grafana_credentials(self):
+        with TemporaryDirectory() as directory:
+            env = Path(directory) / '.env'
+            env.with_name('.env.example').write_bytes(local.ENV.with_name('.env.example').read_bytes())
+            with patch.object(local, 'ENV', env):
+                first = local.config(True)
+                self.assertEqual(len(first['GRAFANA_ADMIN_PASSWORD']), 48)
+                self.assertEqual(first, local.config(True))
+                first['GRAFANA_ADMIN_USERNAME'] = 'monitor'
+                local.write_config(first)
+                self.assertEqual(local.config(False), first)
+                first['GRAFANA_ADMIN_PASSWORD'] = 'short'
+                local.write_config(first)
+                with self.assertRaises(SystemExit):
+                    local.config(True)
+
     def test_setup_migrates_existing_passwords(self):
         with TemporaryDirectory() as directory:
             env = Path(directory) / '.env'

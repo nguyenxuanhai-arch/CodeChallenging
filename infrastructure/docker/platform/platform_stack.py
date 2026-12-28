@@ -78,6 +78,10 @@ def config(create):
         if old in values and current not in values:
             values[current] = values.pop(old)
     values = {**{key: value for key, value in template.items() if key not in KEYS}, **values}
+    if 'GRAFANA_ADMIN_PASSWORD' in template and not values['GRAFANA_ADMIN_PASSWORD']:
+        if not create:
+            raise SystemExit('Run python platform_stack.py init-env first')
+        values['GRAFANA_ADMIN_PASSWORD'] = secrets.token_hex(24)
     passwords = [values.get(key, '') for key in KEYS]
     if (set(values) != set(template) or len(set(passwords)) != len(KEYS)
             or not all(re.fullmatch('[a-f0-9]{96}', value) for value in passwords)):
@@ -86,7 +90,10 @@ def config(create):
     for key, value in values.items():
         if key in OPTIONAL_AUTH_SETTINGS:
             continue
-        if key.endswith('_PORT'):
+        if key == 'GRAFANA_ADMIN_PASSWORD':
+            if not re.fullmatch(r'[A-Za-z0-9._@!%+=-]{16,128}', value) or value in passwords:
+                raise SystemExit('Invalid or reused Grafana password. See observability/README.md')
+        elif key.endswith('_PORT'):
             if not value.isascii() or not value.isdecimal() or not 1 <= int(value) <= 65535:
                 raise SystemExit(f'Invalid local port: {key}')
             if key != 'AUTH_EXTERNAL_SMTP_PORT':
@@ -188,6 +195,8 @@ def service_settings(name):
     host = cfg['LOCAL_BIND_ADDRESS']
     ports = service_ports()
     env = dict(SPRING_PROFILES_ACTIVE='local', SERVER_ADDRESS=host, SERVER_PORT=str(ports[name]))
+    if os.environ.get('CC_OBSERVE') == '1':
+        env['SPRING_PROFILES_ACTIVE'] = 'local,observe'
     if name != 'discovery-server':
         env['EUREKA_URL'] = f"http://{host}:{ports['discovery-server']}/eureka/"
     if owner in OWNERS:
@@ -205,7 +214,7 @@ def service_settings(name):
 
 def service_env(name):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
-        ('CC_', 'AUTH_', 'SPRING_', 'JWT_', 'DB_', 'AMQP_', 'EUREKA_', 'SERVER_', 'MANAGEMENT_'))}
+        ('CC_', 'AUTH_', 'SPRING_', 'JWT_', 'DB_', 'AMQP_', 'EUREKA_', 'SERVER_', 'MANAGEMENT_', 'GRAFANA_', 'GF_'))}
     return {**env, **service_settings(name)}
 
 
@@ -429,11 +438,13 @@ ROLLBACK;
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['setup', 'init-service-env', 'build', 'start', 'status', 'smoke', 'stop'])
+    parser.add_argument('action', choices=['setup', 'init-env', 'init-service-env', 'build', 'start', 'status', 'smoke', 'stop'])
     args = parser.parse_args()
     BUILD.mkdir(exist_ok=True)
-    cfg = config(args.action == 'setup')
-    if args.action == 'setup':
+    cfg = config(args.action in ('setup', 'init-env'))
+    if args.action == 'init-env':
+        print('Platform .env ready')
+    elif args.action == 'setup':
         setup()
     elif args.action == 'init-service-env':
         init_service_env_files()

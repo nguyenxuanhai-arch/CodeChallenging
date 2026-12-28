@@ -14,7 +14,7 @@ class ProfileSecurity {
     SecurityFilterChain profiles(HttpSecurity http) throws Exception {
         return http.csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health")
+                .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health", "/actuator/prometheus")
                         .permitAll()
                         .requestMatchers("/internal/v1/profiles/*", "/api/v1/me/profile")
                         .access((authentication, context) ->

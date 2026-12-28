@@ -36,6 +36,7 @@ class ProfileIdentity {
     ProfileIdentity(
             @Value("${identity.auth-url}") URI url,
             @Value("${identity.user-secret}") String secret,
+            RestClient.Builder clients,
             SslBundles bundles) {
         if (!"https".equals(url.getScheme())) throw new IllegalArgumentException("Auth HTTPS required");
         this.secret = secret;
@@ -45,8 +46,12 @@ class ProfileIdentity {
                 .build();
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(4));
-        auth = RestClient.builder()
-                .baseUrl(url + "/internal/v1")
+        auth = clients.baseUrl(url + "/internal/v1")
+                .requestInterceptor((req, body, next) -> {
+                    String id = org.slf4j.MDC.get("requestId");
+                    if (id != null) req.getHeaders().set("X-Request-ID", id);
+                    return next.execute(req, body);
+                })
                 .requestFactory(factory)
                 .build();
         decoder = NimbusJwtDecoder.withJwkSetUri(url + "/internal/v1/jwks")

@@ -16,3 +16,4 @@ node_modules/
 Thumbs.db
 __pycache__/
 .vscode
+/.codegraph

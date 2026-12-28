@@ -42,6 +42,7 @@ class AuthProblems {
                         "code",
                         e.getMessage(),
                         "traceId",
-                        UUID.randomUUID()));
+                        java.util.Optional.ofNullable(org.slf4j.MDC.get("traceId"))
+                                .orElseGet(() -> UUID.randomUUID().toString().replace("-", ""))));
     }
 }

@@ -31,21 +31,36 @@ def check_amqp(cfg):
     routing_key = cfg['RABBITMQ_DIAGNOSTIC_ROUTING_KEY']
     with closing(connect(cfg, 'RABBITMQ_SUBMISSION_PUBLISHER')) as producer, \
             closing(connect(cfg, 'RABBITMQ_JUDGING_CONSUMER')) as consumer:
-        message = token_hex(16).encode()
+        import json
+        from pathlib import Path
+        import uuid
+        fixture = Path(__file__).resolve().parents[3] / 'backend/contracts/fixtures/events-v1.json'
+        event = json.loads(fixture.read_text(encoding='utf-8'))[0]
+        event['eventId'] = str(uuid.uuid4())
+        message = json.dumps(event).encode()
+        headers = {'traceparent': f'00-{token_hex(16)}-{token_hex(8)}-01', 'x-request-id': str(uuid.uuid4())}
+        props = pika.BasicProperties(headers=headers, content_type='application/json')
         publisher = producer.channel()
         publisher.confirm_delivery()
-        publisher.basic_publish(exchange, routing_key, message, mandatory=True)
+        publisher.basic_publish(exchange, routing_key, message, properties=props, mandatory=True)
         reader = consumer.channel()
         for _ in range(100):
-            method, _, payload = reader.basic_get(queue, auto_ack=False)
+            method, received, payload = reader.basic_get(queue, auto_ack=False)
             if not method:
                 raise RuntimeError('Missing probe message')
+            if payload != message:
+                reader.basic_nack(method.delivery_tag, requeue=True)
+                raise RuntimeError('Diagnostic queue not isolated')
+            if received.headers != headers:
+                raise RuntimeError('Tracing headers lost')
+            if not method.redelivered:
+                reader.basic_nack(method.delivery_tag, requeue=True)
+                continue
             reader.basic_ack(method.delivery_tag)
-            if payload == message:
-                break
+            break
         else:
             raise RuntimeError('Probe mismatch')
-        print('OK AMQP publisher confirm, consume, ack')
+        print('OK AMQP publisher confirm, trace headers, redelivery, ack')
 
         def publish(channel):
             channel.confirm_delivery()
