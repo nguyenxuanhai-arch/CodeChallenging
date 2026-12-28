@@ -113,4 +113,3 @@ function checkExtension(){
 function validateAssign(){if(points.some(v=>v<=0)||Math.abs(points.reduce((a,b)=>a+b,0)-10)>1e-8||(gradingModes[1]==='SUBTASK'&&(weights.some(v=>v<=0)||Math.abs(weights.reduce((a,b)=>a+b,0)-points[1])>1e-8))||gradingModes[0]==='SUBTASK'||gradingModes[2]==='SUBTASK'||!validHour()){msg('Chặn công bố: kiểm tra điểm tối đa, tổng nhóm B hoặc hạn.');return;}saveHour();msg('Lab giả lập đã kiểm cấu hình và công bố. Không gửi thông báo thật.');}
 $('role').onchange=e=>{role=e.target.value;cancelAI();state='normal';$('state').value='normal';page=menu[role][0][0];render(true)};$('state').onchange=e=>setState(e.target.value);$('theme').onclick=()=>{document.body.classList.toggle('dark');$('theme').textContent=document.body.classList.contains('dark')?'Giao diện sáng':'Giao diện tối'};$('reset').onclick=()=>location.reload();render();
 </script></body></html>
-<!-- CC-124 D30 prototype -->
