@@ -14,11 +14,21 @@ Package gốc là com.codechallenge.auth. Phiên bản HTTP nằm ở đường 
 
 14 thao tác dưới `/api/v1/auth` theo [OpenAPI](../contracts/http/v1/public.openapi.json). Các giá trị thời gian dưới đây là lựa chọn triển khai để thử nghiệm. Chưa dùng làm chính sách phát hành.
 
-- Đăng ký và yêu cầu reset trả 202. Auth ghi yêu cầu gửi thư vào DB. Worker tạo bằng chứng ngẫu nhiên, gửi qua SMTP, lưu giá trị băm và thử lại sau một phút nếu gửi lỗi. Khi chưa cấu hình SMTP, thư ở trạng thái chờ. Bằng chứng có hạn 15 phút. Đăng ký lại sau 15 phút có thể thay mật khẩu của tài khoản chưa xác minh và cấp lại bằng chứng. Mật khẩu dùng PBKDF2-HMAC-SHA256, 600.000 vòng, salt 16 byte.
+- Đăng ký và yêu cầu reset trả 202. Auth ghi yêu cầu gửi thư vào DB. Worker tạo mã ngẫu nhiên, gửi qua SMTP, lưu giá trị băm và thử lại sau một phút nếu gửi lỗi. Reset có hạn 15 phút kể từ khi tạo mã. Mật khẩu dùng PBKDF2-HMAC-SHA256, 600.000 vòng, salt 16 byte.
 - Access token opaque có hạn 15 phút. Cookie `cc_refresh` dùng Secure, HttpOnly, SameSite Strict. Refresh yêu cầu Origin khớp chính xác, đổi cả hai token, giữ hạn tối đa 30 ngày của phiên. Auth kiểm lại tài khoản, phiên, hạn và phiên bản quyền trên DB ở mỗi yêu cầu cần quyền. Đổi mật khẩu, gỡ phương thức, đổi trạng thái hoặc vai trò làm mất hiệu lực phiên cũ.
 - Để liên kết hoặc gỡ phương thức, đăng nhập lại trong cùng trình duyệt khi còn cookie hợp lệ của chính tài khoản đó. Dùng bearer mới trong 5 phút. Refresh không tính là xác thực lại. Callback kiểm lại phiên gốc, state dùng một lần và cookie `cc_flow`. Trang đích cố định là gốc web. Sau đăng nhập OAuth, web gọi refresh để nhận access token. Nếu trùng email, hướng người dùng đăng nhập bằng phương thức cũ rồi liên kết.
 - Flyway quản lý schema auth_v1. Các API JWT cũ đã được gỡ. Bảng cũ trong public được giữ nguyên nếu đã tồn tại. Chưa chuyển dữ liệu cũ sang v1.
 - Auth ghi UUID vào outbox cùng giao dịch kích hoạt bằng email hoặc OAuth. Với profile `identity`, worker gửi lại đến khi User xác nhận. Auth cấp JWT cho workload và xác minh phiên hiện hành ở từng lần introspection. Xem [hợp đồng nội bộ, biến môi trường và cách chạy](../user-service/README.md). [D26 G07](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904) còn mở cho triển khai dùng chung.
+
+## Xác minh đăng ký email
+
+1. Gửi POST `/api/v1/auth/registrations` qua HTTPS. Phản hồi 202 đặt cookie `__Host-cc_registration` với Secure, HttpOnly, SameSite=Strict, Path=/ và Max-Age=900. Phản hồi có cùng dạng khi email đã kích hoạt. Mỗi lần gửi thay cookie trước trong cùng trình duyệt.
+2. Trong cùng trình duyệt, nhập mã từ thư của lần đăng ký đó. Gửi POST `/api/v1/auth/email-verifications` với JSON chỉ chứa `proof` và cookie đã nhận. Thiếu cookie, mã khác lượt, dùng lại hoặc quá 15 phút từ lúc đăng ký trả 422. Nếu đổi thiết bị hoặc mất cookie, đăng ký lại trên trình duyệt muốn dùng.
+3. Khi xác minh thành công, Auth trả 204 và xóa cookie. Trong cùng giao dịch, Auth khóa tài khoản PENDING, lưu duy nhất hash mật khẩu của lượt đã xác minh, xóa các lượt còn lại, kích hoạt tài khoản và ghi outbox. Các lượt chờ lưu hash mật khẩu, cookie và mã thư dưới dạng băm trong pending_registration. Worker dọn lượt hết hạn.
+
+Cookie là điều kiện bổ sung cho client so với bản OpenAPI D21 trong repo. JSON giữ nguyên. Cần đồng bộ điều kiện cookie với chủ hợp đồng và [CC-59](https://haixuan.atlassian.net/browse/CC-59). Khi thử trên máy, dùng [cấu hình HTTPS](../user-service/README.md). Không đưa mã hoặc cookie vào URL hay log.
+
+Khi nâng cấp, dừng tiến trình Auth cũ trước khi chạy Flyway V6. Các lượt PENDING cũ thiếu ràng buộc trình duyệt phải đăng ký lại. V6 bỏ mật khẩu tạm, mã VERIFY và thư xác minh chờ của cơ chế cũ. Tài khoản đã kích hoạt và luồng RESET được giữ.
 
 ## Giới hạn tần suất
 

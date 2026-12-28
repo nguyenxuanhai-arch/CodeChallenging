@@ -37,19 +37,50 @@ public class AccountService {
         return email.toLowerCase(Locale.ROOT);
     }
 
-    public void register(String email, String password) {
+    public String register(String email, String password) {
         String hash = passwords.encode(password);
+        String browser = Tokens.issue();
         var ids = db.queryForList(
-                "insert into auth_v1.account(email_key,state) values(?,'PENDING') on conflict(lower(email_key)) where closed_at is null do update set created_at=now() where account.state='PENDING' and account.created_at<now()-interval '15 minutes' returning user_id",
+                "insert into auth_v1.account(email_key,state) values(?,'PENDING') on conflict(lower(email_key)) where closed_at is null do update set email_key=excluded.email_key where account.state='PENDING' returning user_id",
                 UUID.class,
                 key(email));
-        if (ids.isEmpty()) return;
-        UUID user = ids.getFirst();
+        if (!ids.isEmpty()) {
+            db.update(
+                    "insert into auth_v1.pending_registration(browser_verifier,user_id,password_hash) values(?,?,?)",
+                    Tokens.hash(browser),
+                    ids.getFirst(),
+                    hash);
+        }
+        return browser;
+    }
+
+    public void verifyEmail(String proof, String browser) {
+        if (browser == null || browser.isBlank()) throw badProof();
+        // Serialize competing confirmations on the account before consuming any candidate.
+        var candidate = db
+                .query(
+                        "select a.user_id,r.password_hash from auth_v1.account a join auth_v1.pending_registration r using(user_id) "
+                                + "where r.browser_verifier=? and r.proof_verifier=? and r.expires_at>clock_timestamp() "
+                                + "and a.state='PENDING' for update of a",
+                        (r, n) -> new Credential(r.getObject(1, UUID.class), r.getString(2)),
+                        Tokens.hash(browser),
+                        Tokens.hash(proof))
+                .stream()
+                .findFirst()
+                .orElseThrow(AccountService::badProof);
+        UUID user = candidate.user();
+        if (db.update(
+                        "delete from auth_v1.pending_registration where user_id=? and browser_verifier=? and expires_at>clock_timestamp()",
+                        user,
+                        Tokens.hash(browser))
+                != 1) throw badProof();
+        db.update("delete from auth_v1.pending_registration where user_id=?", user);
+        db.update("insert into auth_v1.auth_credential(user_id,password_hash) values(?,?)", user, candidate.hash());
+        db.update("update auth_v1.account set state='ACTIVE',email_verified_at=now() where user_id=?", user);
         db.update(
-                "insert into auth_v1.auth_credential(user_id,password_hash) values(?,?) on conflict(user_id) do update set password_hash=excluded.password_hash,changed_at=now()",
-                user,
-                hash);
-        mail.enqueue(user, "VERIFY");
+                "insert into auth_v1.auth_identity(user_id,provider,provider_subject) select user_id,'EMAIL',email_key from auth_v1.account where user_id=?",
+                user);
+        activate(user);
     }
 
     public void reset(String email) {
@@ -57,30 +88,19 @@ public class AccountService {
                         "select user_id from auth_v1.account where email_key=? and email_verified_at is not null and state='ACTIVE' for update",
                         UUID.class,
                         key(email))
-                .forEach(id -> mail.enqueue(id, "RESET"));
+                .forEach(id -> mail.enqueueReset(id));
     }
 
-    public void confirm(String proof, String password) {
-        boolean verify = password == null;
+    public void confirmReset(String proof, String password) {
         var user = db
-                .query(
-                        "delete from auth_v1.proof where verifier=? and purpose=? and expires_at>clock_timestamp() returning user_id",
-                        (r, n) -> r.getObject(1, UUID.class),
-                        Tokens.hash(proof),
-                        verify ? "VERIFY" : "RESET")
+                .queryForList(
+                        "delete from auth_v1.proof where verifier=? and purpose='RESET' and expires_at>clock_timestamp() returning user_id",
+                        UUID.class,
+                        Tokens.hash(proof))
                 .stream()
                 .findFirst()
                 .orElseThrow(AccountService::badProof);
-        if (verify) {
-            if (db.update(
-                            "update auth_v1.account set state='ACTIVE',email_verified_at=now() where user_id=? and state='PENDING'",
-                            user)
-                    != 1) throw badProof();
-            db.update(
-                    "insert into auth_v1.auth_identity(user_id,provider,provider_subject) select user_id,'EMAIL',email_key from auth_v1.account where user_id=?",
-                    user);
-            activate(user);
-        } else replace(user, password);
+        replace(user, password);
     }
 
     public static AuthError badProof() {

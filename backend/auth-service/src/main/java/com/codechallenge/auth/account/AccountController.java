@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Size;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -19,6 +22,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 class AccountController {
     private final AccountService accounts;
+    private static final String REGISTRATION = "__Host-cc_registration";
+
+    private String registrationCookie(String value, long seconds) {
+        return ResponseCookie.from(REGISTRATION, value)
+                .secure(true)
+                .httpOnly(true)
+                .sameSite("Strict")
+                .path("/")
+                .maxAge(seconds)
+                .build()
+                .toString();
+    }
 
     record EmailInput(@NotEmpty @Email @Size(max = 254) String email) {
         @Override
@@ -49,10 +64,11 @@ class AccountController {
     }
 
     @PostMapping("/registrations")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    Map<String, String> register(@Valid @RequestBody Credentials body) {
-        accounts.register(body.email(), body.password());
-        return Map.of("status", "ACCEPTED");
+    ResponseEntity<Map<String, String>> register(@Valid @RequestBody Credentials body) {
+        var browser = accounts.register(body.email(), body.password());
+        return ResponseEntity.accepted()
+                .header("Set-Cookie", registrationCookie(browser, 900))
+                .body(Map.of("status", "ACCEPTED"));
     }
 
     @PostMapping("/password-resets")
@@ -63,15 +79,18 @@ class AccountController {
     }
 
     @PostMapping("/email-verifications")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void verify(@Valid @RequestBody Verify body) {
-        accounts.confirm(body.proof(), null);
+    ResponseEntity<Void> verify(
+            @Valid @RequestBody Verify body, @CookieValue(value = REGISTRATION, required = false) String browser) {
+        accounts.verifyEmail(body.proof(), browser);
+        return ResponseEntity.noContent()
+                .header("Set-Cookie", registrationCookie("", 0))
+                .build();
     }
 
     @PostMapping("/password-reset-confirmations")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void confirm(@Valid @RequestBody Reset body) {
-        accounts.confirm(body.proof(), body.newPassword());
+        accounts.confirmReset(body.proof(), body.newPassword());
     }
 
     @PostMapping("/password-changes")

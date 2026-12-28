@@ -25,13 +25,46 @@ public class MailQueue {
         }
     }
 
-    public void enqueue(UUID user, String purpose) {
+    public void enqueueReset(UUID user) {
+        String purpose = "RESET";
         db.update("delete from auth_v1.proof where user_id=? and purpose=?", user, purpose);
         db.update("insert into auth_v1.mail_queue(user_id,purpose) values(?,?) on conflict do nothing", user, purpose);
     }
 
+    private void deliverRegistration() {
+        db.update("delete from auth_v1.pending_registration where expires_at<=clock_timestamp()");
+        var jobs = db.query(
+                "select email_key,browser_verifier from auth_v1.pending_registration r join auth_v1.account a using(user_id) "
+                        + "where a.state='PENDING' and proof_verifier is null and ready_at<=now() and expires_at>clock_timestamp() "
+                        + "order by ready_at limit 1 for update of r skip locked",
+                (r, n) -> new RegistrationMail(r.getString(1), r.getString(2)));
+        if (jobs.isEmpty()) return;
+        var job = jobs.getFirst();
+        String raw = Tokens.issue();
+        try {
+            mail.send(job.email(), "VERIFY", raw);
+        } catch (AuthError error) {
+            db.update(
+                    "update auth_v1.pending_registration set ready_at=now()+interval '1 minute' where browser_verifier=?",
+                    job.browser());
+            return;
+        }
+        db.update(
+                "update auth_v1.pending_registration set proof_verifier=? where browser_verifier=?",
+                Tokens.hash(raw),
+                job.browser());
+    }
+
+    private record RegistrationMail(String email, String browser) {
+        @Override
+        public String toString() {
+            return "RegistrationMail[redacted]";
+        }
+    }
+
     @Transactional
     public void deliver() {
+        deliverRegistration();
         var jobs = db.query(
                 "select user_id,email_key,purpose from auth_v1.mail_queue join auth_v1.account a using(user_id) where ready_at<=now() order by ready_at limit 1 for update skip locked",
                 (r, n) -> new Job(r.getObject(1, UUID.class), r.getString(2), r.getString(3)));

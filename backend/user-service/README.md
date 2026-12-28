@@ -9,7 +9,7 @@ Cấu hình `local,identity` chạy Auth, User và Gateway trên HTTPS loopback 
 1. Dùng JDK 21 có keytool. Chuẩn bị `.env.local` cho từng module theo [hướng dẫn backend](../README.md). Mỗi DB có schema riêng do role ứng dụng sở hữu. Nếu dùng PostgreSQL tự quản, tạo schema `user_v1` trong User DB cho role User và `auth_v1` trong Auth DB cho role Auth. Setup Docker tạo cả hai schema.
 2. Từ gốc chạy `python scripts/identity_env.py` một lần. Script tạo `.env.identity` riêng từng module từ cấu hình local, chứng thư 90 ngày và mật khẩu ngẫu nhiên. Các file riêng nằm ngoài Git. Không gửi file, không đưa vào log hoặc artifact. Khi đổi cấu hình, dừng ba JVM, chuyển ba file cũ ra nơi lưu riêng rồi sinh lại đồng bộ.
 3. IntelliJ → Run → Edit Configurations → chọn lần lượt AuthServiceApplication, UserServiceApplication, ApiGatewayApplication. Trong Environment variables chọn file `.env.identity` của chính module. Xóa giá trị Active profiles cũ nếu đang ghi đè biến trong file. Chạy cả ba, không cần Discovery ở chế độ này.
-4. Gọi Gateway tại `https://127.0.0.1:8080` nếu dùng cổng mẫu. Chỉ tin cậy chứng thư api-gateway.pem vừa tạo trong thư mục identity tương ứng dưới backend/build cho client thử. Không tắt xác minh TLS. Đăng ký và xác minh rồi đăng nhập. GET /api/v1/me/profile với bearer trả hồ sơ cùng userId sau khi đồng bộ.
+4. Gọi Gateway tại `https://127.0.0.1:8080` nếu dùng cổng mẫu. Chỉ tin cậy chứng thư api-gateway.pem vừa tạo trong thư mục identity tương ứng dưới backend/build cho client thử. Không tắt xác minh TLS. Đăng ký và [xác minh trong cùng trình duyệt](../auth-service/README.md#xác-minh-đăng-ký-email) rồi đăng nhập. GET /api/v1/me/profile với bearer trả hồ sơ cùng userId sau khi đồng bộ.
 
 | Biến trong file được sinh | Nơi dùng |
 | --- | --- |
