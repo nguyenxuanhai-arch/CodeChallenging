@@ -460,13 +460,23 @@ class AuthApiTests {
         while (outbox.deliverNext(ignored -> {})) {
             // Clear messages left by the other tests in this disposable database.
         }
-        active();
+        var browser = register(credentials());
+        String request = confirm(browser, proof("VERIFY"))
+                .andExpect(status().isNoContent())
+                .andReturn()
+                .getResponse()
+                .getHeader("X-Request-ID");
+        assertTrue(request != null && !request.isBlank());
         var user = accounts.login(email, password).session().userId();
+        String trace = db.queryForObject(
+                "select source_trace_id from auth_v1.profile_outbox where user_id=?", String.class, user);
+        assertTrue(trace != null && trace.matches("[a-f0-9]{32}"));
         var profiles = new java.util.HashSet<UUID>();
         assertThrows(
                 IllegalStateException.class,
                 () -> outbox.deliverNext(id -> {
                     assertEquals(user, id);
+                    assertEquals(request, org.slf4j.MDC.get("requestId"));
                     profiles.add(id);
                     throw new IllegalStateException("Acknowledgement lost");
                 }));
@@ -476,7 +486,20 @@ class AuthApiTests {
                         "select count(*) from auth_v1.profile_outbox where user_id=? and delivered_at is null",
                         Integer.class,
                         user));
-        assertTrue(outbox.deliverNext(id -> assertFalse(profiles.add(id))));
+        assertEquals(
+                trace,
+                db.queryForObject(
+                        "select source_trace_id from auth_v1.profile_outbox where user_id=?", String.class, user));
+        assertTrue(outbox.deliverNext(id -> {
+            assertEquals(request, org.slf4j.MDC.get("requestId"));
+            assertFalse(profiles.add(id));
+        }));
+        assertEquals(
+                0,
+                db.queryForObject(
+                        "select count(*) from auth_v1.profile_outbox where user_id=? and (source_trace_id is not null or request_id is not null)",
+                        Integer.class,
+                        user));
         assertEquals(java.util.Set.of(user), profiles);
         assertFalse(outbox.deliverNext(id -> org.junit.jupiter.api.Assertions.fail("Already delivered")));
     }

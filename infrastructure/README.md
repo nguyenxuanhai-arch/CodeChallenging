@@ -1,5 +1,7 @@
 # Hạ tầng cục bộ
 
+Xem [Truy vết và giám sát dịch vụ](docker/observability/README.md) để bật quan sát cho bảy module trên máy phát triển.
+
 Để chạy bảy module với DB và quyền riêng, dùng [hạ tầng Docker và kiểm thử tích hợp](docker/platform/README.md). Các lệnh phía dưới chỉ dùng khi cần chạy riêng hạ tầng cũ.
 
 Hai cấu hình Docker Compose tách biệt cho PostgreSQL/pgAdmin và RabbitMQ. Chúng cung cấp dịch vụ phụ trợ cục bộ, chưa phải cấu hình triển khai toàn bộ CodeChallenging.

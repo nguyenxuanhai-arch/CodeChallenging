@@ -56,6 +56,8 @@ def request(target, path, method="GET", body=None, headers=None):
         connection.request(method, path, body, headers or {})
         response = connection.getresponse()
         data = response.read()
+        if target == GATEWAY and path == "/api/v1/me/profile" and response.status == 200:
+            correlation.append(response.getheader("X-Request-ID"))
         if path == "/api/v1/auth/registrations" and response.status == 202:
             cookie = response.getheader("Set-Cookie")
             assert cookie.startswith("__Host-cc_registration=") and "Secure" in cookie and "HttpOnly" in cookie
@@ -196,6 +198,17 @@ def exercise():
     restored = check("Read restored profile", GATEWAY, profile, 200, headers=a)
     assert restored == result
     print("User restart and schema restore preserved UUID and version", flush=True)
+    assert correlation and all(correlation)
+    for request_id in correlation:
+        trace_ids = set()
+        for service in SERVICES:
+            records = [json.loads(line) for line in (folder / (service + ".log")).read_text(
+                encoding="utf-8", errors="replace").splitlines() if line.startswith("{") and request_id in line]
+            matched = [r for r in records if r.get("requestId") == request_id and r.get("operation")]
+            assert matched, ("missing request context", service)
+            trace_ids.update(r.get("traceId") for r in matched)
+        assert len(trace_ids) == 1 and None not in trace_ids, "broken distributed trace"
+    print("Correlated Gateway, Auth and User:", len(correlation), flush=True)
     stop(auth)
     for target in (GATEWAY, USER):
         check("Auth down, fail closed " + target, target, profile, 503, headers=a)
@@ -210,6 +223,7 @@ def exercise():
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O")
+    correlation = []
     runtime = {k: v for k, v in os.environ.items() if k.upper() in
                {"PATH", "SYSTEMROOT", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG"}}
     with contextlib.ExitStack() as cleanup:

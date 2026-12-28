@@ -28,13 +28,13 @@ class AuthSecurity {
         return http.cors(c -> c.disable())
                 .csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(
-                        a -> a.requestMatchers(org.springframework.http.HttpMethod.GET, "/actuator/health")
-                                .permitAll()
-                                .requestMatchers("/api/v1/auth/**")
-                                .permitAll()
-                                .anyRequest()
-                                .denyAll())
+                .authorizeHttpRequests(a -> a.requestMatchers(
+                                org.springframework.http.HttpMethod.GET, "/actuator/health", "/actuator/prometheus")
+                        .permitAll()
+                        .requestMatchers("/api/v1/auth/**")
+                        .permitAll()
+                        .anyRequest()
+                        .denyAll())
                 .build();
     }
 }

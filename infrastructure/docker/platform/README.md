@@ -8,6 +8,10 @@ Từ thư mục này, chạy `python platform_stack.py setup` để bật Postgr
 
 Chạy Java riêng theo [hướng dẫn backend](../../../backend/README.md), với `.env.local` nằm trong từng module.
 
+## Giám sát tùy chọn
+
+Prometheus và Grafana nằm trong cùng project `codechallenging-local`. Từ thư mục này, chạy `docker compose --env-file .env --profile monitoring up -d --no-recreate prometheus grafana`. Lệnh chỉ bật hai dịch vụ giám sát. Khi chạy Java qua launcher, đặt `$env:CC_OBSERVE = '1'` trước bước `start`. Nếu dùng IntelliJ, xem [cách bật profile và kiểm tra Grafana](../observability/README.md). Không chạy cả hai cách trên cùng cổng.
+
 ## Kiểm thử tích hợp trên máy phát triển
 
 Từ thư mục gốc, chạy trong PowerShell:

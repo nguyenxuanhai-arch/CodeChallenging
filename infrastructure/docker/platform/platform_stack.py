@@ -188,6 +188,8 @@ def service_settings(name):
     host = cfg['LOCAL_BIND_ADDRESS']
     ports = service_ports()
     env = dict(SPRING_PROFILES_ACTIVE='local', SERVER_ADDRESS=host, SERVER_PORT=str(ports[name]))
+    if os.environ.get('CC_OBSERVE') == '1':
+        env['SPRING_PROFILES_ACTIVE'] = 'local,observe'
     if name != 'discovery-server':
         env['EUREKA_URL'] = f"http://{host}:{ports['discovery-server']}/eureka/"
     if owner in OWNERS:

@@ -27,7 +27,11 @@ class ProfileDelivery implements ProfileOutbox.ProfileWriter {
     private final WorkloadTokens tokens;
 
     ProfileDelivery(
-            ProfileOutbox outbox, WorkloadTokens tokens, SslBundles bundles, @Value("${identity.user-url}") URI user) {
+            ProfileOutbox outbox,
+            WorkloadTokens tokens,
+            RestClient.Builder clients,
+            SslBundles bundles,
+            @Value("${identity.user-url}") URI user) {
         if (!"https".equals(user.getScheme())) throw new IllegalArgumentException("User HTTPS required");
         this.outbox = outbox;
         this.tokens = tokens;
@@ -37,8 +41,12 @@ class ProfileDelivery implements ProfileOutbox.ProfileWriter {
                 .build();
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(4));
-        client = RestClient.builder()
-                .baseUrl(user.toString())
+        client = clients.baseUrl(user.toString())
+                .requestInterceptor((req, body, next) -> {
+                    String id = org.slf4j.MDC.get("requestId");
+                    if (id != null) req.getHeaders().set("X-Request-ID", id);
+                    return next.execute(req, body);
+                })
                 .requestFactory(factory)
                 .build();
     }

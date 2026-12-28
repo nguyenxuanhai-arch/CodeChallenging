@@ -17,7 +17,8 @@ Tên và cổng được đối chiếu với cấu hình trong repo; bảng kh�
 ## Cấu hình và công cụ
 
 - Dùng Maven Wrapper có sẵn trong từng service: `./mvnw` trên Linux/macOS, `mvnw.cmd` trên Windows.
-- Chạy riêng từng service từ IDE với file `.env.local` trong thư mục service. Sao chép file mẫu của module và điền thông tin kết nối. Trong IntelliJ hoặc VS Code, chọn cấu hình `<service> (local)` để nạp file env và profile `local`. Ví dụ Auth kết nối PostgreSQL tại `127.0.0.1:15432` theo cấu hình Docker mặc định. [Cấu hình IntelliJ cho Auth](../.run/auth-service-local.run.xml) · [Cấu hình VS Code](../.vscode/launch.json)
+- Chạy riêng từng service từ IDE với file `.env.local` trong thư mục service. Sau bước setup của platform, chạy `python platform_stack.py init-service-env` tại `infrastructure/docker/platform` để tạo các file còn thiếu. Nạp file của từng module trong cấu hình chạy và dùng profile `local`. Ví dụ Auth kết nối PostgreSQL tại `127.0.0.1:15432` theo cấu hình Docker mặc định.
+- Để theo dõi bảy ứng dụng HTTP bằng Grafana, dùng profile Spring `local,observe` và profile Docker Compose `monitoring` theo [hướng dẫn giám sát](../infrastructure/docker/observability/README.md).
 - [Hạ tầng Docker](../infrastructure/docker/platform/README.md) gồm PostgreSQL, RabbitMQ và Mailpit. Stack tích hợp dùng file .env riêng đặt cạnh Compose.
 - Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning và AI Tutor mới có DB dự phòng. Auth dùng Flyway trên schema auth_v1. Chỉ dùng dữ liệu giả.
 - [SQL tham khảo](../infrastructure/database/reference-schema.sql) là lược đồ cũ giữ để đối chiếu, không phải migration và không được Compose tự nạp.

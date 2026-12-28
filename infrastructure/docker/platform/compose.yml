@@ -36,6 +36,37 @@ services:
     ports:
       - "${MAILPIT_HOST:?}:${MAILPIT_SMTP_PORT:?}:1025"
       - "${MAILPIT_HOST:?}:${MAILPIT_WEB_PORT:?}:8025"
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "127.0.0.1:19090:9090"
+    volumes:
+      - ../observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:12.2.0
+    depends_on:
+      - prometheus
+    ports:
+      - "127.0.0.1:13000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/monitoring/platform.json
+    volumes:
+      - ../observability/datasource.yml:/etc/grafana/provisioning/datasources/local.yml:ro
+      - ../observability/dashboards.yml:/etc/grafana/provisioning/dashboards/local.yml:ro
+      - ../observability/platform.json:/etc/grafana/monitoring/platform.json:ro
 
 volumes:
   postgres-data:

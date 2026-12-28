@@ -108,7 +108,11 @@ public class AccountService {
     }
 
     public void activate(UUID user) {
-        db.update("insert into auth_v1.profile_outbox(user_id) values(?)", user);
+        db.update(
+                "insert into auth_v1.profile_outbox(user_id,source_trace_id,request_id) values(?,?,?)",
+                user,
+                org.slf4j.MDC.get("traceId"),
+                org.slf4j.MDC.get("requestId"));
         auditLog.record(user, "ACTIVATE", user);
     }
 
