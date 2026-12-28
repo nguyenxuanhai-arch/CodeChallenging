@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { detect, plan, groups, services, summary } from "./ci.mjs";
+import { detect, plan, groups, services, summary, verifyModules } from "./ci.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,6 +44,14 @@ test("documentation and executable docs", () => {
   assert.deepEqual(plan(["docs/README.md"]).jobs, []);
   assert.deepEqual(plan(["docs/design/regression.cjs"]).jobs, ["prototype"]);
 });
+
+test("matrix evidence must cover every selected service on the tested SHA", () => {
+  const report = module => ({ module, sha: "head", tests: 1, failures: 0, skipped: 0, errors: 0 });
+  verifyModules(services, "head", report);
+  assert.throws(() => verifyModules(services, "head", name => name === "auth-service" ? null : report(name)));
+  assert.throws(() => verifyModules(services, "old", report));
+  assert.throws(() => verifyModules(services, "head", name => ({ ...report(name), skipped: 1 })));
+});
 test("client, service, migration and combined scopes", () => {
   assert.deepEqual(plan(["frontend/src/a.js"]).jobs, ["frontend", "contracts"]);
   const result = plan(["backend/auth-service/db/migration/V1.sql", "frontend/src/a.js"]);
@@ -51,6 +59,8 @@ test("client, service, migration and combined scopes", () => {
   assert.deepEqual(new Set(result.jobs), new Set(["backend", "frontend", "contracts", "migration"]));
 });
 test("both sides of move, deletion, shared contract and fallback", () => {
+  assert.throws(() => plan(["backend/ai-tutor-service/src/tutor.py"]));
+  assert.throws(() => plan(["backend/problem-service/src/main/resources/db/migration/V1.sql"]));
   const old = "backend/submission-service/removed.java";
   assert.ok(plan([old]).modules.includes("judging-service"));
   assert.ok(plan([old, "frontend/new.js"]).jobs.includes("frontend"));

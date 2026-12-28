@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 import Ajv from "ajv/dist/2020.js";
 import formats from "ajv-formats";
+import { services } from "./ci.mjs";
 
 const read = file => JSON.parse(readFileSync(file, "utf8"));
 const digest = file => "sha256:" + createHash("sha256").update(readFileSync(file)).digest("hex");
@@ -20,8 +21,10 @@ export function collect() {
     .map(event => [event.eventType, event.schemaVersion]));
   manifest.configuration["infrastructure/docker/platform/.env.example"] = null;
   for (const path of Object.keys(manifest.configuration)) manifest.configuration[path] = digest(path);
+  const modules = services.flatMap(name => ["pom.xml", ".mvn/wrapper/maven-wrapper.properties"]
+    .map(file => "backend/" + name + "/" + file));
   for (const path of [".github/tooling/package-lock.json", "frontend/package-lock.json",
-    root + contract.eventDesignSchemaFile]) manifest.dependencyLocks[path] = digest(path);
+    root + contract.eventDesignSchemaFile, ...modules]) manifest.dependencyLocks[path] = digest(path);
   if (!validate(manifest)) throw Error(JSON.stringify(validate.errors));
   return manifest;
 }

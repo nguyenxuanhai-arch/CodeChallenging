@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 
 export const services = ["api-gateway", "auth-service", "user-service", "problem-service",
   "submission-service", "judging-service", "discovery-server"];
@@ -33,6 +33,10 @@ export function plan(files) {
       if (path.startsWith("backend/contracts/")) continue;
     }
     const [, service] = path.split("/");
+    if (/^(ai|backend\/ai-tutor-service)\//i.test(path))
+      throw Error("AI module requires a mapped mock test runner before integration");
+    if (/^backend\/[^/]+\/.*\/db\/migration\//.test(path) && !["auth-service", "user-service"].includes(service))
+      throw Error("Missing database upgrade fixture for " + service);
     if (path.startsWith("backend/") && services.includes(service)) {
       backend(identity.includes(service) ? identity : grading.includes(service) ? grading : services);
       select(service, "contracts");
@@ -79,6 +83,18 @@ export function summary(expected, needs) {
   });
 }
 
+export function verifyModules(expected, sha, read) {
+  if (!expected.length || new Set(expected).size !== expected.length)
+    throw Error("Invalid backend plan");
+  for (const name of expected) {
+    if (!services.includes(name)) throw Error("Unknown module");
+    const report = read(name);
+    if (report?.module !== name || report.sha !== sha || !Number.isInteger(report.tests) ||
+        report.tests < 1 || report.failures !== 0 || report.errors !== 0 || report.skipped !== 0)
+      throw Error("Missing or invalid test evidence: " + name);
+  }
+}
+
 if (import.meta.main) {
   const env = process.env;
   const log = line => {
@@ -97,5 +113,12 @@ if (import.meta.main) {
     for (const row of rows)
       log([row.job, row.required ? "required" : "N/A", row.actual, row.ok ? "OK" : "FAIL"].join(" | "));
     if (rows.some(row => !row.ok)) process.exitCode = 1;
+    if (JSON.parse(env.EXPECTED).includes("backend")) {
+      verifyModules(JSON.parse(env.MODULES), env.GITHUB_SHA, name => {
+        const report = JSON.parse(readFileSync("reports/" + name + ".json", "utf8"));
+        log(name + ": " + report.tests + " tests");
+        return report;
+      });
+    }
   }
 }
