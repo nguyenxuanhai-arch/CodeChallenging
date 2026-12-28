@@ -18,11 +18,11 @@ Tên và cổng được đối chiếu với cấu hình trong repo; bảng kh�
 
 - Dùng Maven Wrapper có sẵn trong từng service: `./mvnw` trên Linux/macOS, `mvnw.cmd` trên Windows.
 - [Quy trình local CC-56](../infrastructure/local/README.md) dựng PostgreSQL, RabbitMQ, chạy Maven Wrapper và truyền biến riêng cho từng JVM. Cấu hình Compose không tự đi vào Spring.
-- Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning và AI Tutor mới có DB dự phòng. Chỉ dùng dữ liệu giả với Hibernate update.
+- Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning và AI Tutor mới có DB dự phòng. Auth dùng Flyway trên schema auth_v1. Chỉ dùng dữ liệu giả.
 - [SQL tham khảo](../infrastructure/database/reference-schema.sql) là lược đồ cũ giữ để đối chiếu, không phải migration và không được Compose tự nạp.
 
 ## Hợp đồng và kiểm chứng
 
-[Bộ hợp đồng dùng chung](contracts/README.md) dẫn tới OpenAPI D21 cho Auth và Problem dành cho client. Các YAML [Auth](auth-service/src/main/resources/openapi-auth-service.yaml) và [User](user-service/src/main/resources/openapi-user-service.yaml) đi kèm bộ khung hiện tại. Đối chiếu bộ D21 với controller, Gateway và quyền thực tế khi triển khai các luồng liên quan.
+[Bộ hợp đồng dùng chung](contracts/README.md) dẫn tới OpenAPI D21 cho Auth và Problem dành cho client. Xem [Auth v1](auth-service/README.md). User và Problem chỉ giữ khung dịch vụ CC-56, kết nối DB, health và đăng ký Eureka. Các API hồ sơ, bài tập và test case cũ đã được gỡ. Đối chiếu bộ D21 với controller, Gateway và quyền thực tế khi triển khai các luồng liên quan.
 
 Profile local kiểm tra routing qua Eureka bằng health của Problem. Các API v1 chờ service triển khai đúng hợp đồng và điều kiện G07 trong [catalog](contracts/catalog.json). CC-124 phụ trách CI ứng dụng và E07.

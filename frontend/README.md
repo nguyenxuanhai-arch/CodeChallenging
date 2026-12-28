@@ -4,10 +4,8 @@
 
 ## Cấu trúc
 
-- `src/pages/`: các trang.
-- `src/layouts/`: layout public/admin.
-- `src/components/`: thành phần dùng chung.
-- `public/`: HTML, manifest và tài nguyên tĩnh đang được tham chiếu.
+- Trang ExerciseList dùng dữ liệu mẫu cho kiểm thử bộ lọc CC-161. Các trang quản trị, workspace và layout mẫu cũ đã được gỡ.
+- Preview CC-58 thuộc [PR #38](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/38), chưa có trong nhánh này.
 
 [Bản thiết kế giao diện tham khảo](../docs/design/frontend.md) giữ nội dung thiết kế riêng. Yêu cầu chính thức và review thiết kế quản lý tại [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview).
 
@@ -22,7 +20,7 @@ npm run build
 npm test -- --watchAll=false
 ```
 
-Trên PowerShell có thể dùng `npm.cmd`. Đây là các lệnh lấy từ package.json; đợt dọn cấu trúc chỉ kiểm chứng CI repository, chưa chạy build hoặc trình duyệt frontend.
+Trên PowerShell có thể dùng `npm.cmd`. Đây là các lệnh lấy từ package.json.
 
 Test mẫu “learn react” được bỏ vì không còn khớp giao diện. Bộ test hành vi frontend cần được xây dựng và tích hợp theo [CC-124](https://haixuan.atlassian.net/browse/CC-124); không dùng `--passWithNoTests` để công bố ứng dụng đã PASS.
 
