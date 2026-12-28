@@ -205,9 +205,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - env:
+          MIGRATION_BASE: ${{ needs.detect-changes.outputs.base }}
           PGPORT: ${{ job.services.postgres.ports[5432] }}
           PGPASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
-        run: bash .github/tooling/migration.sh
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash .github/tooling/migration.sh
 
   infrastructure:
     needs: detect-changes

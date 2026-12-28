@@ -125,7 +125,9 @@ python3 docs/requirements/check_d18.py
 node docs/design/regression.cjs
 ```
 
-Trong từng module backend dùng Temurin 21.0.13.1+2, Maven Wrapper 3.9.11 và `sh ./mvnw -B -ntp -DfailIfNoTests=true clean verify`. Xem [cấu hình backend](backend/README.md). Mỗi job có PostgreSQL 16.16 riêng với `SPRING_DATASOURCE_URL`, `DB_USERNAME`, `DB_PASSWORD` tạm. Auth cần DB trống tên `auth_test`. Chỉ bật Eureka client cho Discovery trong các ca này. Job migration dùng PostgreSQL dùng một lần, kiểm SQL từ V1, dữ liệu giả và phục hồi. User mới có V1 nên chưa có bước nâng phiên bản thực tế.
+Trong từng module backend dùng Temurin 21.0.13.1+2, Maven Wrapper 3.9.11 và `sh ./mvnw -B -ntp -DfailIfNoTests=true clean verify`. Xem [cấu hình backend](backend/README.md). Mỗi job có PostgreSQL 16.16 riêng với `SPRING_DATASOURCE_URL`, `DB_USERNAME`, `DB_PASSWORD` tạm. Auth cần DB trống tên `auth_test`. Chỉ bật Eureka client cho Discovery trong các ca này.
+
+Job [migration](.github/tooling/migration.sh) dùng Flyway của từng service để cài mới và nâng cấp Auth, User trên PostgreSQL tạm. Nhánh nâng cấp lấy SQL từ `MIGRATION_BASE` do `detect-changes` xác định (merge-base của PR hoặc commit trước push). Khi thiếu mốc, dùng bản [38ad7ce](https://github.com/nguyenxuanhai-arch/CodeChallenging/commit/38ad7ce36d08a55c252066c37dd2567681448ee1). Job thêm dữ liệu giả trước khi chạy migration hiện tại và kiểm lại sau nâng cấp, sao lưu và phục hồi. Trên bản phục hồi, sửa V1 phải gây lỗi checksum, thêm migration thử hợp lệ phải tạo được bảng và giữ dữ liệu. Hai ca thử này không thay đổi SQL của ứng dụng.
 
 Job hạ tầng kiểm tra [Compose platform](infrastructure/docker/platform/compose.yml) trên runner riêng. Kiểm tra khởi động service chưa chứng minh nghiệp vụ Judge. Khi thêm module AI hoặc migration của service mới, bổ sung runner và fixture tương ứng trước khi tích hợp.
 
