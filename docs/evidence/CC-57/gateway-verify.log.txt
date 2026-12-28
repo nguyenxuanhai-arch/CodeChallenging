@@ -1,11 +1,10 @@
 [INFO] Building api-gateway 0.0.1-SNAPSHOT
-[INFO] Compiling 2 source files with javac [debug parameters release 21] to target\classes
 [INFO] Compiling 2 source files with javac [debug parameters release 21] to target\test-classes
 [INFO] Running com.codechallenge.gateway.api_gateway.ApiGatewayApplicationTests
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.56 s -- in com.codechallenge.gateway.api_gateway.ApiGatewayApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.76 s -- in com.codechallenge.gateway.api_gateway.ApiGatewayApplicationTests
 [INFO] Running com.codechallenge.gateway.api_gateway.AuthRoutesTests
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.978 s -- in com.codechallenge.gateway.api_gateway.AuthRoutesTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.914 s -- in com.codechallenge.gateway.api_gateway.AuthRoutesTests
 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
-[INFO] Total time:  29.512 s
-[INFO] Finished at: 2026-12-28T16:00:23+07:00
+[INFO] Total time:  28.776 s
+[INFO] Finished at: 2026-12-28T16:08:49+07:00

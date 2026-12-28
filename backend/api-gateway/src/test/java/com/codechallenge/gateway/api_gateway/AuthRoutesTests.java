@@ -2,37 +2,31 @@ package com.codechallenge.gateway.api_gateway;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.sun.net.httpserver.HttpServer;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import reactor.core.publisher.Mono;
+import reactor.netty.http.server.HttpServer;
 
 class AuthRoutesTests {
     @Test
     void forwardsAuthOnlyAndReplacesClientHeader() throws Exception {
-        var upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        upstream.createContext("/", exchange -> {
-            try (exchange) {
-                var echo = exchange.getRequestMethod() + " " + exchange.getRequestURI() + " "
-                        + exchange.getRequestHeaders().getFirst("X-Auth-Client-IP");
-                var bytes = echo.getBytes(StandardCharsets.UTF_8);
-                exchange.sendResponseHeaders(200, bytes.length);
-                exchange.getResponseBody().write(bytes);
-            }
-        });
-        upstream.start();
+        var upstream = HttpServer.create()
+                .host("127.0.0.1")
+                .port(0)
+                .handle((request, response) ->
+                        response.sendString(Mono.just(request.method().name() + " " + request.uri() + " "
+                                + request.requestHeaders().get("X-Auth-Client-IP"))))
+                .bindNow();
         try (var app = new SpringApplicationBuilder(ApiGatewayApplication.class)
                         .run(
                                 "--server.port=0",
                                 "--server.address=127.0.0.1",
                                 "--eureka.client.enabled=false",
-                                "--gateway.auth-uri=http://127.0.0.1:"
-                                        + upstream.getAddress().getPort());
+                                "--gateway.auth-uri=http://127.0.0.1:" + upstream.port());
                 var client = HttpClient.newHttpClient()) {
             String base = "http://127.0.0.1:" + app.getEnvironment().getRequiredProperty("local.server.port");
             for (String path : new String[] {
@@ -57,7 +51,7 @@ class AuthRoutesTests {
                 }
             }
         } finally {
-            upstream.stop(0);
+            upstream.disposeNow();
         }
     }
 }

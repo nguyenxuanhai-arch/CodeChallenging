@@ -21,5 +21,5 @@ com.codechallenge.auth.integration.AuthApiTests	concurrentRefresh	PASS	0.386
 com.codechallenge.auth.oauth.ProvidersTests	googleNonce	PASS	0.045
 com.codechallenge.auth.oauth.ProvidersTests	githubSubject	PASS	0.008
 com.codechallenge.auth.security.AuthRateLimitTests	isolatesClientsAndOperationsAndRestoresBudget	PASS	0.002
-com.codechallenge.gateway.api_gateway.ApiGatewayApplicationTests	contextLoads	PASS	0.031
-com.codechallenge.gateway.api_gateway.AuthRoutesTests	forwardsAuthOnlyAndReplacesClientHeader	PASS	8.978
+com.codechallenge.gateway.api_gateway.ApiGatewayApplicationTests	contextLoads	PASS	0.03
+com.codechallenge.gateway.api_gateway.AuthRoutesTests	forwardsAuthOnlyAndReplacesClientHeader	PASS	8.913

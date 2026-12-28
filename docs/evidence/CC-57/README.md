@@ -2,7 +2,7 @@
 
 **Trạng thái** · Bản bàn giao kỹ thuật để review. CC-57 chưa đủ bằng chứng nghiệm thu toàn bộ.
 
-**Phiên bản được kiểm** · [Mã sau góp ý](https://github.com/nguyenxuanhai-arch/CodeChallenging/commit/aeccd7ae6bf1faaf2cabfe28d617694e3959f109) trên [PR #39](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/39). Chạy local ngày 28/12/2026 (UTC+7) trước khi đóng gói commit. Smoke chạy trước khi thêm ca kiểm tra biên 60 giây. [SHA-256](inputs.sha256) tính từ byte Git lưu. Trên Windows, dùng Python từ gốc repo để tránh khác biệt CRLF.
+**Phiên bản được kiểm** · [Mã nghiệp vụ sau góp ý](https://github.com/nguyenxuanhai-arch/CodeChallenging/commit/aeccd7ae6bf1faaf2cabfe28d617694e3959f109) trên [PR #39](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/39). Chạy local ngày 28/12/2026 (UTC+7) trước khi đóng gói commit. Smoke chạy trước khi thêm ca kiểm tra biên 60 giây. Gateway verify chạy lại sau khi đổi upstream giả sang Reactor Netty. Hash bên dưới gồm bản test đã đổi. [SHA-256](inputs.sha256) tính từ byte Git lưu. Trên Windows, dùng Python từ gốc repo để tránh khác biệt CRLF.
 
 ```python
 import hashlib, pathlib, subprocess
