@@ -56,6 +56,10 @@ def request(target, path, method="GET", body=None, headers=None):
         connection.request(method, path, body, headers or {})
         response = connection.getresponse()
         data = response.read()
+        if path == "/api/v1/auth/registrations" and response.status == 202:
+            cookie = response.getheader("Set-Cookie")
+            assert cookie.startswith("__Host-cc_registration=") and "Secure" in cookie and "HttpOnly" in cookie
+            return response.status, cookie.split(";", 1)[0]
         return response.status, json.loads(data) if data else {}
 
 
@@ -127,11 +131,26 @@ def exercise():
         CREATE TRIGGER interrupt_ack BEFORE UPDATE ON auth_v1.profile_outbox
         FOR EACH ROW EXECUTE FUNCTION interrupt_ack()""")
     credentials = {"email": "learner@example.invalid", "password": secrets.token_urlsafe(32)}
-    check("Register", GATEWAY, base + "registrations", 202, "POST", credentials)
+    earlier = {**credentials, "password": secrets.token_urlsafe(32)}
+    previous = check("Register first request", GATEWAY, base + "registrations", 202, "POST", earlier)
     wait(lambda: request("mail", "/api/v1/messages")[1]["messages"])
-    message = request("mail", "/api/v1/messages")[1]["messages"][0]["ID"]
+    initial = request("mail", "/api/v1/messages")[1]["messages"][0]["ID"]
+    old_proof = request("mail", "/api/v1/message/" + initial)[1]["Text"].strip().split()[-1]
+    browser = check("Register same email again", GATEWAY, base + "registrations", 202, "POST", credentials)
+    assert browser != previous
+    wait(lambda: len(request("mail", "/api/v1/messages")[1]["messages"]) == 2)
+    message, = [m["ID"] for m in request("mail", "/api/v1/messages")[1]["messages"] if m["ID"] != initial]
     proof = request("mail", "/api/v1/message/" + message)[1]["Text"].strip().split()[-1]
-    check("Activate", GATEWAY, base + "email-verifications", 204, "POST", {"proof": proof})
+    verify = base + "email-verifications"
+    check("Missing registration cookie", GATEWAY, verify, 422, "POST", {"proof": old_proof})
+    check("Earlier proof with new cookie", GATEWAY, verify, 422, "POST", {"proof": old_proof}, {"Cookie": browser})
+    check("New proof with earlier cookie", GATEWAY, verify, 422, "POST", {"proof": proof}, {"Cookie": previous})
+    assert sql(AUTH, "select count(*) from auth_v1.auth_credential") == "0"
+    check("Activate second request", GATEWAY, verify, 204, "POST", {"proof": proof}, {"Cookie": browser})
+    check("Reject replay", GATEWAY, verify, 422, "POST", {"proof": proof}, {"Cookie": browser})
+    check("Reject losing request", GATEWAY, verify, 422, "POST", {"proof": old_proof}, {"Cookie": previous})
+    check("Reject earlier password", GATEWAY, base + "sessions", 401, "POST", earlier)
+    assert sql(AUTH, "select count(*) from auth_v1.pending_registration") == "0"
     first, second = [check("Login " + name, GATEWAY, base + "sessions", 201, "POST", credentials)
                      for name in ("A", "B")]
     owner = first["userId"]
@@ -182,7 +201,7 @@ def exercise():
         check("Auth down, fail closed " + target, target, profile, 503, headers=a)
     for log in folder.glob("*.log"):
         contents = log.read_text(errors="replace")
-        for marker in (jwt, proof, first["accessToken"], credentials["password"],
+        for marker in (jwt, proof, old_proof, browser, previous, earlier["password"], first["accessToken"], credentials["password"],
                        settings[USER]["IDENTITY_USER_SECRET"], settings[GATEWAY]["IDENTITY_GATEWAY_SECRET"]):
             assert marker not in contents
     print("Selected secret markers absent from service logs", flush=True)

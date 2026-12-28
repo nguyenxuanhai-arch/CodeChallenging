@@ -111,11 +111,41 @@ class AuthApiTests {
         return Map.of("email", email, "password", password);
     }
 
-    void active() throws Exception {
-        send("registrations", credentials())
+    private static final String BROWSER = "__Host-cc_registration";
+
+    Cookie register(Map<String, String> input) throws Exception {
+        var header = send("registrations", input)
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("ACCEPTED"));
-        send("email-verifications", Map.of("proof", proof("VERIFY"))).andExpect(status().isNoContent());
+                .andExpect(jsonPath("$.status").value("ACCEPTED"))
+                .andReturn()
+                .getResponse()
+                .getHeader("Set-Cookie");
+        assertTrue(header.startsWith(BROWSER + "=")
+                && header.contains("Secure")
+                && header.contains("HttpOnly")
+                && header.contains("SameSite=Strict")
+                && header.contains("Max-Age=900")
+                && header.contains("Path=/"));
+        return new Cookie(BROWSER, header.split(";", 2)[0].substring(BROWSER.length() + 1));
+    }
+
+    ResultActions confirm(Cookie browser, String proof) throws Exception {
+        return mvc.perform(post(BASE + "email-verifications")
+                .cookie(browser)
+                .contentType("application/json")
+                .content(json.writeValueAsString(Map.of("proof", proof))));
+    }
+
+    String nextProof() {
+        queue.deliver();
+        var p = ArgumentCaptor.forClass(String.class);
+        verify(mail, org.mockito.Mockito.times(2)).send(eq(email), eq("VERIFY"), p.capture());
+        return p.getValue();
+    }
+
+    void active() throws Exception {
+        var browser = register(credentials());
+        confirm(browser, proof("VERIFY")).andExpect(status().isNoContent());
     }
 
     @Test
@@ -129,11 +159,11 @@ class AuthApiTests {
         assertEquals(
                 1,
                 db.queryForObject(
-                        "select count(*) from auth_v1.mail_queue join auth_v1.account using(user_id) where email_key=?",
+                        "select count(*) from auth_v1.pending_registration join auth_v1.account using(user_id) where email_key=?",
                         Integer.class,
                         email));
         db.update(
-                "update auth_v1.mail_queue set ready_at=now() where user_id=(select user_id from auth_v1.account where email_key=?)",
+                "update auth_v1.pending_registration set ready_at=now() where user_id=(select user_id from auth_v1.account where email_key=?)",
                 email);
         queue.deliver();
         verify(mail, org.mockito.Mockito.times(2)).send(eq(email), eq("VERIFY"), anyString());
@@ -180,21 +210,86 @@ class AuthApiTests {
     }
 
     @Test
+    void emailProofAloneMustNotActivateEarlierPassword() throws Exception {
+        send("registrations", credentials()).andExpect(status().isAccepted());
+        String proof = proof("VERIFY");
+        send("registrations", Map.of("email", email, "password", Tokens.issue()))
+                .andExpect(status().isAccepted());
+        nextProof();
+        send("email-verifications", Map.of("proof", proof)).andExpect(status().isUnprocessableEntity());
+        send("sessions", credentials()).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void registration() throws Exception {
         send("registrations", Map.of("email", email, "password", password, "role", "ADMIN"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.traceId").exists());
-        send("registrations", credentials()).andExpect(status().isAccepted());
-        send("registrations", Map.of("email", email.toUpperCase(java.util.Locale.ROOT), "password", password))
-                .andExpect(status().isAccepted());
+        var browser = register(credentials());
         send("sessions", credentials()).andExpect(status().isUnauthorized());
-        var body = Map.of("proof", proof("VERIFY"));
-        send("email-verifications", body).andExpect(status().isNoContent());
-        send("email-verifications", body).andExpect(status().isUnprocessableEntity());
+        String value = proof("VERIFY");
+        confirm(browser, value)
+                .andExpect(status().isNoContent())
+                .andExpect(result ->
+                        assertTrue(result.getResponse().getHeader("Set-Cookie").contains("Max-Age=0")));
+        confirm(browser, value).andExpect(status().isUnprocessableEntity());
+        register(Map.of("email", email.toUpperCase(java.util.Locale.ROOT), "password", Tokens.issue()));
+        send("sessions", credentials()).andExpect(status().isCreated());
         assertFalse(password.equals(db.queryForObject(
                 "select password_hash from auth_v1.account join auth_v1.auth_credential using(user_id) where email_key=?",
                 String.class,
                 email)));
+    }
+
+    @Test
+    void onlyVerifiedRegistrationCanSetPassword() throws Exception {
+        var first = register(credentials());
+        String earlier = proof("VERIFY");
+        var owner = Map.of("email", email.toUpperCase(java.util.Locale.ROOT), "password", Tokens.issue());
+        var second = register(owner);
+        String later = nextProof();
+        confirm(second, earlier).andExpect(status().isUnprocessableEntity());
+        confirm(first, later).andExpect(status().isUnprocessableEntity());
+        send("sessions", credentials()).andExpect(status().isUnauthorized());
+        confirm(second, later).andExpect(status().isNoContent());
+        confirm(first, earlier).andExpect(status().isUnprocessableEntity());
+        send("sessions", credentials()).andExpect(status().isUnauthorized());
+        send("sessions", owner).andExpect(status().isCreated());
+    }
+
+    @Test
+    void expiredRegistrationCannotActivate() throws Exception {
+        var browser = register(credentials());
+        String value = proof("VERIFY");
+        db.update(
+                "update auth_v1.pending_registration set expires_at=now() where proof_verifier=?", Tokens.hash(value));
+        confirm(browser, value).andExpect(status().isUnprocessableEntity());
+        send("sessions", credentials()).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void simultaneousConfirmationsActivateOnlyOnePassword() throws Exception {
+        var first = register(credentials());
+        String earlier = proof("VERIFY");
+        var other = Map.of("email", email, "password", Tokens.issue());
+        var second = register(other);
+        String later = nextProof();
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var barrier = new java.util.concurrent.CyclicBarrier(2);
+            var a = executor.submit(() -> {
+                barrier.await();
+                return confirm(first, earlier).andReturn().getResponse().getStatus();
+            });
+            var b = executor.submit(() -> {
+                barrier.await();
+                return confirm(second, later).andReturn().getResponse().getStatus();
+            });
+            int winner = a.get();
+            assertTrue(winner == 204 || winner == 422);
+            assertEquals(winner == 204 ? 422 : 204, b.get());
+            send("sessions", winner == 204 ? credentials() : other).andExpect(status().isCreated());
+            send("sessions", winner == 204 ? other : credentials()).andExpect(status().isUnauthorized());
+        }
     }
 
     @Test
