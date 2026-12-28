@@ -60,6 +60,7 @@ jobs:
         run: node .github/tooling/check-whitespace.mjs
 
       - run: node --test .github/tooling/ci.test.mjs .github/tooling/e07.test.mjs
+      - run: bash .github/tooling/test-maven-bootstrap.sh
       - run: node .github/tooling/e07.mjs > manifest.partial.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -115,6 +116,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: ./.github/actions/prepare-maven
+        with:
+          module: ${{ matrix.service }}
       - name: Verify selected service
         env:
           MODULE: ${{ matrix.service }}
@@ -204,6 +208,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: ./.github/actions/prepare-maven
+        with:
+          module: auth-service
       - env:
           MIGRATION_BASE: ${{ needs.detect-changes.outputs.base }}
           PGPORT: ${{ job.services.postgres.ports[5432] }}

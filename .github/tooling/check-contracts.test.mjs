@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { contractFile } from "./ci.mjs";
 
 const contracts = new URL("../../backend/contracts/", import.meta.url);
 const readJson = (path) => JSON.parse(readFileSync(new URL(path, contracts), "utf8"));
@@ -143,6 +144,30 @@ test("Manifest đánh dấu sẵn sàng phải khóa phiên bản test và đầ
 const eventCatalog = contractCatalog.events;
 const eventSchema = readJson(eventCatalog.file);
 const eventFixtures = readJson("fixtures/events-v1.json");
+
+// Each entry has a parser or validator below. A new contract needs its own checks.
+const covered = new Set(["catalog.json", catalog.file, eventCatalog.file,
+  "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
+  "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
+
+function checkCoverage(files) {
+  const missing = files.filter(path => contractFile(path) && !covered.has(path));
+  assert.deepEqual(missing, [], "Unvalidated contract(s): " + missing.join(", "));
+}
+
+test("Every contract in the checkout has a registered check", () => {
+  const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    { cwd: new URL("../../", import.meta.url), encoding: "utf8" });
+  checkCoverage(files.split("\0"));
+});
+
+test("Reject unregistered schemas and API documents outside the catalog", () => {
+  for (const path of ["docs/design/cc124.schema.json", "docs/OpenAPI.yaml", "frontend/asyncapi.yml",
+    "backend/auth-service/src/main/resources/events/new.json", "docs/schemas/example.json"]) {
+    assert.throws(() => checkCoverage([path]), /Unvalidated contract/);
+  }
+  checkCoverage(["docs/design/frontend.md", "frontend/package.json", ...covered]);
+});
 // Replay the supported baseline through the current schemas as well.
 function previous(file) {
   const base = process.env.CONTRACT_BASE;

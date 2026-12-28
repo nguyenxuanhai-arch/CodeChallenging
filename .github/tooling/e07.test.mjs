@@ -17,6 +17,8 @@ test("E07 rejects missing test version and a one-point difference", () => {
   b.results.T1.score--;
   assert.deepEqual(compare(a, b), ["T1"]);
   b.results.T1.score++;
-  a.manifest.fixture.testSuiteVersionId = b.manifest.fixture.testSuiteVersionId = null;
-  assert.ok(compare(a, b).length);
+  for (const invalid of [null, "", "   ", "\t\n", "\u00a0", undefined]) {
+    a.manifest.fixture.testSuiteVersionId = b.manifest.fixture.testSuiteVersionId = invalid;
+    assert.ok(compare(a, b).includes("Missing or different locked inputs"));
+  }
 });

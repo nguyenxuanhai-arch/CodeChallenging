@@ -7,6 +7,11 @@ export const groups = ["backend", "frontend", "contracts", "migration", "infrast
 const identity = services.slice(0, 3);
 const grading = services.slice(3, 6);
 
+export function contractFile(path) {
+  return /\.(json|ya?ml)$/i.test(path) &&
+    /(^|\/)(contracts?|events?|schemas?)\/|openapi|asyncapi|\.schema\.|(^|\/)schema\./i.test(path);
+}
+
 export function plan(files) {
   const jobs = new Set(), modules = new Set(), reasons = new Set();
   function select(reason, ...names) {
@@ -27,7 +32,7 @@ export function plan(files) {
       reasons.add("Documentation");
       continue;
     }
-    if (/^backend\/contracts\/|openapi|asyncapi|\.schema\.|\/events?\//i.test(path)) {
+    if (contractFile(path) || /^backend\/contracts\/|openapi|asyncapi|\.schema\.|\/events?\//i.test(path)) {
       select("Shared contract", "contracts", "frontend");
       backend(services);
       if (path.startsWith("backend/contracts/")) continue;
