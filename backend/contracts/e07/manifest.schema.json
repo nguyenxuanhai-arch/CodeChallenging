@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Đầu vào kiểm chứng tái lập E07 theo D21 §6",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "productRelease", "commitSha", "contract", "fixture", "configuration", "dependencyLocks", "runtimeArtifacts", "ai", "evidence"],
+  "$defs": {
+    "identifier": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "unlockedIdentifier": { "oneOf": [{ "$ref": "#/$defs/identifier" }, { "type": "null" }] },
+    "digest": { "type": "string", "pattern": "^(sha256:)?[0-9a-f]{64}$" },
+    "unlockedDigest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] }
+  },
+  "properties": {
+    "status": { "enum": ["template", "ready"] },
+    "productRelease": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "commitSha": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["httpMajor", "openapiFormat", "openapiDocument", "publicOpenapiFile", "openapiFile", "openapiArtifactDigest", "eventSchemas", "eventSchemaSource", "eventDesignSchemaFile"],
+      "properties": {
+        "httpMajor": { "type": "string", "pattern": "^v[0-9]+$" },
+        "openapiFormat": { "$ref": "#/$defs/identifier" },
+        "openapiDocument": { "$ref": "#/$defs/identifier" },
+        "publicOpenapiFile": { "$ref": "#/$defs/identifier" },
+        "openapiFile": { "$ref": "#/$defs/unlockedIdentifier" },
+        "openapiArtifactDigest": { "$ref": "#/$defs/unlockedDigest" },
+        "eventSchemas": { "type": ["object", "null"], "minProperties": 1 },
+        "eventSchemaSource": { "$ref": "#/$defs/identifier" },
+        "eventDesignSchemaFile": { "$ref": "#/$defs/identifier" }
+      }
+    },
+    "fixture": {
+      "type": "object",
+      "required": ["dataset", "datasetDigest", "clock", "displayTimeZone", "classIds", "gradingModes", "problemVersionId", "testSuiteVersionId"],
+      "properties": {
+        "dataset": { "$ref": "#/$defs/identifier" },
+        "datasetDigest": { "$ref": "#/$defs/unlockedDigest" },
+        "clock": { "type": "string", "format": "date-time" },
+        "displayTimeZone": { "$ref": "#/$defs/identifier" },
+        "classIds": { "type": "array", "items": { "$ref": "#/$defs/identifier" }, "minItems": 1, "uniqueItems": true },
+        "gradingModes": {
+          "type": "array",
+          "items": { "enum": ["ALL_OR_NOTHING", "PARTIAL", "SUBTASK"] },
+          "minItems": 3,
+          "uniqueItems": true
+        },
+        "problemVersionId": { "$ref": "#/$defs/unlockedIdentifier" },
+        "testSuiteVersionId": { "$ref": "#/$defs/unlockedIdentifier" }
+      }
+    },
+    "configuration": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/unlockedDigest" } },
+    "dependencyLocks": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/unlockedDigest" } },
+    "runtimeArtifacts": {
+      "type": "object",
+      "required": ["C", "CPP", "JAVA", "PYTHON"],
+      "additionalProperties": { "$ref": "#/$defs/unlockedIdentifier" },
+      "properties": {
+        "C": { "$ref": "#/$defs/unlockedIdentifier" },
+        "CPP": { "$ref": "#/$defs/unlockedIdentifier" },
+        "JAVA": { "$ref": "#/$defs/unlockedIdentifier" },
+        "PYTHON": { "$ref": "#/$defs/unlockedIdentifier" }
+      }
+    },
+    "ai": {
+      "type": "object",
+      "required": ["adapterRevision", "modelVersion", "promptVersion", "dailyPerUser", "dailyPerProblem", "perMinute", "perHour", "maxInFlight"],
+      "properties": {
+        "adapterRevision": { "$ref": "#/$defs/unlockedIdentifier" },
+        "modelVersion": { "$ref": "#/$defs/unlockedIdentifier" },
+        "promptVersion": { "$ref": "#/$defs/unlockedIdentifier" },
+        "dailyPerUser": { "const": 50 },
+        "dailyPerProblem": { "const": 15 },
+        "perMinute": { "const": 5 },
+        "perHour": { "const": 30 },
+        "maxInFlight": { "const": 1 }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["environmentA", "environmentB", "diffReport"],
+      "properties": {
+        "environmentA": { "$ref": "#/$defs/unlockedIdentifier" },
+        "environmentB": { "$ref": "#/$defs/unlockedIdentifier" },
+        "diffReport": { "$ref": "#/$defs/unlockedIdentifier" }
+      }
+    }
+  },
+  "if": { "properties": { "status": { "const": "ready" } } },
+  "then": {
+    "properties": {
+      "commitSha": { "type": "string" },
+      "contract": {
+        "type": "object",
+        "properties": {
+          "openapiFile": { "$ref": "#/$defs/identifier" },
+          "openapiArtifactDigest": { "$ref": "#/$defs/digest" },
+          "eventSchemas": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } }
+        }
+      },
+      "fixture": {
+        "type": "object",
+        "properties": {
+          "datasetDigest": { "$ref": "#/$defs/digest" },
+          "problemVersionId": { "$ref": "#/$defs/identifier" },
+          "testSuiteVersionId": { "$ref": "#/$defs/identifier" }
+        }
+      },
+      "configuration": { "type": "object", "additionalProperties": { "$ref": "#/$defs/digest" } },
+      "dependencyLocks": { "type": "object", "additionalProperties": { "$ref": "#/$defs/digest" } },
+      "runtimeArtifacts": { "type": "object", "additionalProperties": { "$ref": "#/$defs/identifier" } },
+      "ai": {
+        "type": "object",
+        "properties": {
+          "adapterRevision": { "$ref": "#/$defs/identifier" },
+          "modelVersion": { "$ref": "#/$defs/identifier" },
+          "promptVersion": { "$ref": "#/$defs/identifier" }
+        }
+      }
+    }
+  }
+}

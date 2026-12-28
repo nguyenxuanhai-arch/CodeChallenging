@@ -1,0 +1,43 @@
+{
+  "status": "template",
+  "productRelease": "1.0.0",
+  "commitSha": null,
+  "contract": {
+    "httpMajor": "v1",
+    "openapiFormat": "3.1.1",
+    "openapiDocument": "1.0.0",
+    "publicOpenapiFile": "http/v1/public.openapi.json",
+    "openapiFile": null,
+    "openapiArtifactDigest": null,
+    "eventSchemas": null,
+    "eventSchemaSource": "CC-28/D22",
+    "eventDesignSchemaFile": "events/v1/events.schema.json"
+  },
+  "fixture": {
+    "dataset": "d21-synthetic-v1",
+    "datasetDigest": null,
+    "clock": "2026-12-25T13:00:00Z",
+    "displayTimeZone": "Asia/Ho_Chi_Minh",
+    "classIds": ["class-a", "class-b"],
+    "gradingModes": ["ALL_OR_NOTHING", "PARTIAL", "SUBTASK"],
+    "problemVersionId": null,
+    "testSuiteVersionId": null
+  },
+  "configuration": {
+    "infrastructure/docker/postgres/.env.example": null,
+    "infrastructure/docker/rabbitmq/.env.example": null
+  },
+  "dependencyLocks": { ".github/tooling/package-lock.json": null },
+  "runtimeArtifacts": { "C": null, "CPP": null, "JAVA": null, "PYTHON": null },
+  "ai": {
+    "adapterRevision": null,
+    "modelVersion": null,
+    "promptVersion": null,
+    "dailyPerUser": 50,
+    "dailyPerProblem": 15,
+    "perMinute": 5,
+    "perHour": 30,
+    "maxInFlight": 1
+  },
+  "evidence": { "environmentA": null, "environmentB": null, "diffReport": null }
+}

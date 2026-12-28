@@ -2,3 +2,17 @@
 .idea/
 node_modules/
 .vscode/settings.json
+
+# Local configuration and generated output
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+**/target/
+**/build/
+**/coverage/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+.vscode

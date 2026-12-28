@@ -1,0 +1,11 @@
+test_all_cases_and_legacy (__main__.Regression.test_all_cases_and_legacy) ... ok
+test_blocks (__main__.Regression.test_blocks) ... ok
+test_missing_clean_build_link (__main__.Regression.test_missing_clean_build_link) ... ok
+test_missing_q2_requirement (__main__.Regression.test_missing_q2_requirement) ... ok
+test_missing_q3_legacy (__main__.Regression.test_missing_q3_legacy) ... ok
+test_missing_q3_requirement (__main__.Regression.test_missing_q3_requirement) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.057s
+
+OK

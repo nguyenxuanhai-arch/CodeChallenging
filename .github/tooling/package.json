@@ -7,12 +7,16 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint:docs": "markdownlint-cli2 --config ../../.markdownlint-cli2.jsonc ../../README.md ../../CONTRIBUTING.md ../PULL_REQUEST_TEMPLATE.md",
+    "lint:docs": "markdownlint-cli2 --config ../../.markdownlint-cli2.jsonc ../../README.md ../../CONTRIBUTING.md ../PULL_REQUEST_TEMPLATE.md ../../docs/README.md ../../docs/repository-structure.md ../../backend/README.md ../../backend/contracts/README.md ../../frontend/README.md ../../infrastructure/README.md ../../AGENTS.md ../../backend/AGENTS.md ../../frontend/AGENTS.md ../../docs/coding-standards.md",
     "lint:workflows": "node check-workflows.mjs",
-    "check": "npm run lint:docs && npm run lint:workflows && npm test",
+    "check:contracts": "node --test check-contracts.test.mjs && redocly lint --config redocly.yaml",
+    "check": "npm run lint:docs && npm run lint:workflows && npm run check:contracts && npm test",
     "test": "node --test check-whitespace.test.mjs"
   },
   "devDependencies": {
+    "@redocly/cli": "2.99.0",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
     "markdownlint-cli2": "0.24.2",
     "yaml": "2.9.1"
   },

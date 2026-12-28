@@ -1,0 +1,91 @@
+package com.codechallenge.gateway.api_gateway;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ssl.SslBundles;
+import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.reactive.JdkClientHttpConnector;
+import org.springframework.web.reactive.function.BodyInserters;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+@Configuration
+@Profile("identity")
+class ProfileRoutes {
+    private record Grant(@JsonProperty("access_token") String token) {}
+
+    private record Inspection(Boolean active) {}
+
+    @Bean
+    RouteLocator ownProfile(
+            RouteLocatorBuilder builder,
+            SslBundles bundles,
+            @Value("${identity.auth-url}") URI authUrl,
+            @Value("${identity.user-url}") URI userUrl,
+            @Value("${identity.gateway-secret}") String secret) {
+        if (!"https".equals(authUrl.getScheme()) || !"https".equals(userUrl.getScheme()))
+            throw new IllegalArgumentException("Identity HTTPS required");
+        var http = HttpClient.newBuilder()
+                .sslContext(bundles.getBundle("peer").createSslContext())
+                .connectTimeout(Duration.ofSeconds(2))
+                .build();
+        var auth = WebClient.builder()
+                .baseUrl(authUrl + "/internal/v1")
+                .clientConnector(new JdkClientHttpConnector(http))
+                .build();
+        return builder.routes()
+                .route("own-profile", r -> r.path("/api/v1/me/profile")
+                        .and()
+                        .method(HttpMethod.GET)
+                        .filters(f -> f.filter((exchange, chain) -> {
+                            var headers = exchange.getRequest().getHeaders();
+                            var value = headers.getFirst("Authorization");
+                            if (value == null
+                                    || !value.startsWith("Bearer ")
+                                    || headers.get("Authorization").size() != 1)
+                                return reject(exchange, HttpStatus.UNAUTHORIZED);
+                            return inspect(auth, secret, value.substring(7))
+                                    .timeout(Duration.ofSeconds(5))
+                                    .map(active -> active ? HttpStatus.OK : HttpStatus.UNAUTHORIZED)
+                                    .defaultIfEmpty(HttpStatus.SERVICE_UNAVAILABLE)
+                                    .onErrorReturn(HttpStatus.SERVICE_UNAVAILABLE)
+                                    .flatMap(status -> status == HttpStatus.OK
+                                            ? chain.filter(exchange)
+                                            : reject(exchange, status));
+                        }))
+                        .uri(userUrl))
+                .build();
+    }
+
+    private Mono<Boolean> inspect(WebClient auth, String secret, String token) {
+        return auth.post()
+                .uri("/token")
+                .headers(h -> h.setBasicAuth("api-gateway", secret))
+                .body(BodyInserters.fromFormData("grant_type", "client_credentials")
+                        .with("scope", "session:inspect"))
+                .retrieve()
+                .bodyToMono(Grant.class)
+                .flatMap(grant -> auth.post()
+                        .uri("/introspect")
+                        .headers(h -> h.setBearerAuth(grant.token()))
+                        .body(BodyInserters.fromFormData("token", token))
+                        .retrieve()
+                        .bodyToMono(Inspection.class))
+                .map(Inspection::active);
+    }
+
+    private Mono<Void> reject(ServerWebExchange exchange, HttpStatus status) {
+        exchange.getResponse().setStatusCode(status);
+        return exchange.getResponse().setComplete();
+    }
+}

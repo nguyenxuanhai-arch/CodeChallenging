@@ -1,70 +1,45 @@
-# Getting Started with Create React App
+# Frontend CodeChallenging
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Ứng dụng React trong [src](src/); cấu hình lệnh và dependency tại [package.json](package.json), phiên bản cài đặt tại [package-lock.json](package-lock.json).
 
-## Available Scripts
+## Cấu trúc
 
-In the project directory, you can run:
+- Trang ExerciseList dùng dữ liệu mẫu cho kiểm thử bộ lọc CC-161. Các trang quản trị, workspace và layout mẫu cũ đã được gỡ.
+- Preview CC-58 thuộc [PR #38](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/38).
 
-### `npm start`
+[Bản thiết kế giao diện tham khảo](../docs/design/frontend.md) giữ nội dung thiết kế riêng. Yêu cầu chính thức và review thiết kế quản lý tại [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview).
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Các lệnh trong package.json
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Chép [file mẫu môi trường](.env.development.local.example) thành `.env.development.local` để đặt host, cổng và tùy chọn mở trình duyệt của dev server. Preview hiện đọc dữ liệu mẫu trong frontend.
 
-### `npm test`
+Chạy trong thư mục `frontend`:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+npm ci
+npm start
+npm run build
+npm test -- --watchAll=false
+```
 
-### `npm run build`
+Trên PowerShell có thể dùng `npm.cmd`. Đây là các lệnh lấy từ package.json.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Test mẫu “learn react” được bỏ vì không còn khớp giao diện. Bộ test hành vi frontend cần được xây dựng và tích hợp theo [CC-124](https://haixuan.atlassian.net/browse/CC-124); không dùng `--passWithNoTests` để công bố ứng dụng đã PASS.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Đọc [hướng dẫn đóng góp](../CONTRIBUTING.md) trước khi tạo nhánh/PR.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Preview CC-58
 
-### `npm run eject`
+Sau khi chạy `npm start`, mở `/preview/cc-58` để xem Luyện tập và
+`/preview/cc-58/classes` để xem Lớp học. Luyện tập lưu các bộ lọc vào URL.
+Lớp học dùng lớp, vai trò và bài nộp giả lập. Việc lọc bài nộp theo nhóm trong
+preview chỉ minh họa cách hiển thị. Nghiệm thu AC1 và AC4 cần kiểm tra với backend.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Dependencies của preview được khóa bằng `package-lock.json` và không phát sinh phí.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+| Dependency | Mục đích và giấy phép | Bảo trì và gỡ bỏ |
+| --- | --- | --- |
+| [Headless UI](https://github.com/tailwindlabs/headlessui) | Hộp thoại, đóng bằng Escape và quản lý focus. MIT. | Tailwind Labs. Khi thay thế, kiểm tra lại focus và bàn phím trước khi gỡ package. |
+| [Lucide React](https://github.com/lucide-icons/lucide) | Biểu tượng điều hướng và trạng thái. ISC. | Dự án Lucide. Có thể thay các icon tại layout và feature rồi gỡ package. |
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Giấy phép đối chiếu từ metadata của các package đã khóa.

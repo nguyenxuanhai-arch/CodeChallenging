@@ -2,6 +2,7 @@ name: Repository checks
 
 on:
   push:
+    branches: [main, develop]
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -35,8 +36,20 @@ jobs:
       - name: Install locked tooling dependencies
         run: npm ci --prefix .github/tooling --ignore-scripts
 
-      - name: Check documentation and workflow YAML syntax
+      - name: Check documentation, workflow YAML and contracts
         run: npm --prefix .github/tooling run check
+
+      - name: Validate D17 traceability regression
+        run: python3 docs/requirements/check_d17.py
+
+      - name: Validate local infrastructure configuration
+        env:
+          POSTGRES_PASSWORD: ci-validation-only
+          PGADMIN_DEFAULT_PASSWORD: ci-validation-only
+          RABBITMQ_PASSWORD: ci-validation-only
+        run: |
+          docker compose --env-file infrastructure/docker/postgres/.env.example -f infrastructure/docker/postgres/compose.yml config --quiet
+          docker compose --env-file infrastructure/docker/rabbitmq/.env.example -f infrastructure/docker/rabbitmq/compose.yml config --quiet
 
       - name: Check whitespace in changed files
         shell: bash
@@ -45,3 +58,224 @@ jobs:
           CHECK_EVENT: ${{ github.event_name }}
           CHECK_BRANCH: ${{ github.ref_name }}
         run: node .github/tooling/check-whitespace.mjs
+
+      - run: node --test .github/tooling/ci.test.mjs .github/tooling/e07.test.mjs
+      - run: bash .github/tooling/test-maven-bootstrap.sh
+      - run: node .github/tooling/e07.mjs > manifest.partial.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e07-inputs-${{ github.run_attempt }}
+          path: manifest.partial.json
+          if-no-files-found: error
+          retention-days: 7
+
+  detect-changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      modules: ${{ steps.plan.outputs.modules }}
+      base: ${{ steps.plan.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - run: npm ci --prefix .github/tooling --ignore-scripts
+      - id: plan
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node .github/tooling/ci.mjs detect
+
+  backend:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'backend')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.detect-changes.outputs.modules) }}
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_DB: ${{ matrix.service == 'auth-service' && 'auth_test' || 'service_test' }}
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-maven
+        with:
+          module: ${{ matrix.service }}
+      - name: Verify selected service
+        env:
+          MODULE: ${{ matrix.service }}
+          DB_USERNAME: postgres
+          DB_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+          FIRST_MODULE: ${{ fromJSON(needs.detect-changes.outputs.modules)[0] }}
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/${{ matrix.service == 'auth-service' && 'auth_test' || 'service_test' }}
+          EUREKA_CLIENT_ENABLED: ${{ matrix.service == 'discovery-server' }}
+          BASE: ${{ needs.detect-changes.outputs.base }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version"
+          grep -F 'Temurin-21.0.13.1+2 ' "$RUNNER_TEMP/java-version"
+          if [[ "$MODULE" == "$FIRST_MODULE" ]]; then
+            python3 scripts/check-quality.py java ${BASE:+--base "$BASE"}
+          fi
+          cd "backend/$MODULE"
+          sh ./mvnw -B -ntp -DfailIfNoTests=true clean verify
+          python3 ../../.github/tooling/reports.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tests-${{ matrix.service }}
+          path: backend/${{ matrix.service }}/${{ matrix.service }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  frontend:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'frontend')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - run: test "$(npm -v)" = "11.9.0" && npm ci --prefix frontend --ignore-scripts
+      - env:
+          BASE: ${{ needs.detect-changes.outputs.base }}
+        run: python3 scripts/check-quality.py web ${BASE:+--base "$BASE"}
+      - run: npm --prefix frontend test -- --watchAll=false --runInBand --json --outputFile=results.json
+      - run: node -e "const r=require('./frontend/results.json'); if(!r.numPassedTests || r.numPendingTests || r.numTodoTests) process.exit(1)"
+      - run: npm --prefix frontend run build
+
+  contracts:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'contracts')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - run: npm ci --prefix .github/tooling --ignore-scripts
+      - env:
+          CONTRACT_BASE: ${{ needs.detect-changes.outputs.base }}
+        run: npm --prefix .github/tooling run check:contracts
+      - run: bash .github/tooling/test-baselines.sh contracts
+
+  migration:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'migration')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-maven
+        with:
+          module: auth-service
+      - env:
+          MIGRATION_BASE: ${{ needs.detect-changes.outputs.base }}
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGPASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash .github/tooling/migration.sh
+          bash .github/tooling/test-baselines.sh migration
+
+  infrastructure:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'infrastructure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/tooling/platform.sh
+
+  prototype:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'prototype')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - run: python3 docs/requirements/check_d18.py
+      - run: node docs/design/regression.cjs
+
+  ci-summary:
+    name: ${{ github.event_name == 'pull_request' && 'ci-summary' || 'ci-report' }}
+    needs: [detect-changes, repository-quality, backend, frontend, contracts, migration, infrastructure, prototype]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: needs.backend.result == 'success'
+        with:
+          pattern: tests-*
+          path: reports
+          merge-multiple: true
+      - if: always()
+        env:
+          EXPECTED: ${{ needs.detect-changes.outputs.jobs }}
+          MODULES: ${{ needs.detect-changes.outputs.modules }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: node .github/tooling/ci.mjs summary
