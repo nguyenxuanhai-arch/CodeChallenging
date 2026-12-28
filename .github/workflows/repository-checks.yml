@@ -137,7 +137,7 @@ jobs:
           python3 ../../.github/tooling/reports.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: tests-${{ matrix.service }}
+          name: ${{ matrix.service == 'auth-service' && 'quarantine' || 'tests' }}-${{ matrix.service }}
           path: backend/${{ matrix.service }}/${{ matrix.service }}.json
           if-no-files-found: error
           overwrite: true
@@ -227,7 +227,7 @@ jobs:
 
   prototype:
     needs: detect-changes
-    if: false # CC-124 unexpected skip
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'prototype')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
