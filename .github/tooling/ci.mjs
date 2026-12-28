@@ -23,7 +23,7 @@ export function plan(files) {
   }
   if (!files?.length) full("No reliable range");
   for (const path of files ?? []) {
-    if (/^(docs\/.*|README|CONTRIBUTING|AGENTS)\.md$/i.test(path)) {
+    if (/\.md$/i.test(path) && !/openapi|asyncapi|\.schema\.|\/events?\//i.test(path)) {
       reasons.add("Documentation");
       continue;
     }

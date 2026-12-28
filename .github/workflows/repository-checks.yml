@@ -115,10 +115,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '21.0.13.1+2'
       - name: Verify selected service
         env:
           MODULE: ${{ matrix.service }}
@@ -129,7 +125,10 @@ jobs:
           EUREKA_CLIENT_ENABLED: ${{ matrix.service == 'discovery-server' }}
           BASE: ${{ needs.detect-changes.outputs.base }}
         run: |
-          java -version
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version 2>&1 | tee "$RUNNER_TEMP/java-version"
+          grep -F 'Temurin-21.0.13.1+2 ' "$RUNNER_TEMP/java-version"
           if [[ "$MODULE" == "$FIRST_MODULE" ]]; then
             python3 scripts/check-quality.py java ${BASE:+--base "$BASE"}
           fi

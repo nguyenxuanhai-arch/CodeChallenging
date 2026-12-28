@@ -106,6 +106,33 @@ Workflow [Coding standards examples](.github/workflows/coding-standards.yml) ki�
 
 Riêng repository-quality không build/test ứng dụng hay triển khai môi trường. Kết quả xanh của check này chỉ phản ánh phạm vi kiểm tra repository. [CC-124](https://haixuan.atlassian.net/browse/CC-124) mở rộng CI ứng dụng sau nền tảng backend/frontend; [CC-36](https://haixuan.atlassian.net/browse/CC-36) quản lý thiết kế CI/môi trường. Hướng dẫn chạy hệ thống được kiểm chứng theo CC-56, CC-58 và CC-124.
 
+### CI ứng dụng và bằng chứng tái lập
+
+[D30 §4](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7669057) hướng dẫn [CC-124](https://haixuan.atlassian.net/browse/CC-124) cho NFR-07. Xem [workflow](.github/workflows/repository-checks.yml), [quy tắc chọn job](.github/tooling/ci.mjs) và [ma trận D17](docs/requirements/CC-23_D17_Matrix_1.1.csv).
+
+PR dùng merge-base và HEAD của PR để chọn phạm vi. GitHub chạy kiểm thử trên bản ghép thử. Push dùng hai đầu của lần push. Lượt thủ công, thiếu mốc và đường dẫn chưa phân loại chọn toàn bộ. Xem kế hoạch trong `detect-changes`, kết quả trong `ci-summary` của PR hoặc `ci-report` của push và chạy thủ công. GitGuardian độc lập với workflow.
+
+Từ thư mục gốc sau khi cài tooling, dùng Node 24.14.0 và npm 11.9.0 cho frontend. Các lệnh sau dùng Bash và checkout đủ lịch sử.
+
+```bash
+node --test .github/tooling/ci.test.mjs .github/tooling/e07.test.mjs
+CONTRACT_BASE=$(git merge-base origin/develop HEAD) npm --prefix .github/tooling run check:contracts
+npm ci --prefix frontend --ignore-scripts
+npm --prefix frontend test -- --watchAll=false --runInBand
+npm --prefix frontend run build
+python3 scripts/check-quality.py both --base origin/develop
+python3 docs/requirements/check_d18.py
+node docs/design/regression.cjs
+```
+
+Trong từng module backend dùng Temurin 21.0.13.1+2, Maven Wrapper 3.9.11 và `sh ./mvnw -B -ntp -DfailIfNoTests=true clean verify`. Xem [cấu hình backend](backend/README.md). Mỗi job có PostgreSQL 16.16 riêng với `SPRING_DATASOURCE_URL`, `DB_USERNAME`, `DB_PASSWORD` tạm. Auth cần DB trống tên `auth_test`. Chỉ bật Eureka client cho Discovery trong các ca này. Job migration dùng PostgreSQL dùng một lần, kiểm SQL từ V1, dữ liệu giả và phục hồi. User mới có V1 nên chưa có bước nâng phiên bản thực tế.
+
+Job hạ tầng kiểm tra [Compose platform](infrastructure/docker/platform/compose.yml) trên runner riêng. Kiểm tra khởi động service chưa chứng minh nghiệp vụ Judge. Khi thêm module AI hoặc migration của service mới, bổ sung runner và fixture tương ứng trước khi tích hợp.
+
+Các artifact `tests-*` chỉ chứa tên service, SHA thử và số ca. Thiếu kết quả của một service đã chọn sẽ làm tổng hợp bị lỗi. Artifact `e07-inputs-*` lưu thông tin đầu vào trong 7 ngày. Dùng `node .github/tooling/e07.mjs` để xem manifest tạm của checkout sạch. Digest POM và Wrapper chỉ định danh đầu vào build.
+
+Đối soát hai lần dựng sạch bằng `node .github/tooling/e07.mjs A.json B.json` trong thư mục gốc. Mỗi hồ sơ có `environment` riêng, cùng [manifest](backend/contracts/e07/manifest.schema.json) ở trạng thái `ready`, `results` cho T1–T6 gồm `receipt`, `score`, `verdict` và đánh giá AI `rubric`, `permissions`, `variation` trong `ai`. Lưu hai log, manifest và `diff-report.json` cho CC-126. Thiếu phiên bản test hoặc lệch điểm phải dừng xác nhận. Ca giả trong [test E07](.github/tooling/e07.test.mjs) chỉ kiểm bộ đối soát. Chưa xác nhận tái lập MVP khi thiếu runtime Judge, dữ liệu hoặc đánh giá AI thực tế.
+
 ## Nguồn và cách công bố kết quả
 
 Bộ yêu cầu nội bộ nằm trên Confluence CC, do chủ đề tài định hướng; phiên bản được duyệt và bằng chứng review ghi trên tài liệu tương ứng. Mỗi PR nêu lệnh đã chạy, kết quả và giới hạn; việc có mã nguồn hoặc pipeline không thay cho nghiệm thu.
