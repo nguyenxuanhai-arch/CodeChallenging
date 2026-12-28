@@ -6,7 +6,7 @@ Chỉ dùng dữ liệu giả. Các ứng dụng chạy trực tiếp trên máy
 
 Prometheus và Grafana dùng chung [Compose của platform](../platform/compose.yml) với PostgreSQL, RabbitMQ và Mailpit trong project `codechallenging-local`. Profile `monitoring` là tùy chọn. Khi chỉ cần bật giám sát, chạy riêng lệnh Docker Compose bên dưới từ thư mục `infrastructure/docker/platform`. Lần đầu bật sẽ tạo hai container dịch vụ nếu chưa có. Các lần sau dùng lại container hiện có.
 
-Chọn một trong hai cách khởi động backend dưới đây. Cả hai dùng cổng HTTP mặc định trong [prometheus.yml](prometheus.yml). Nếu đổi cổng, cập nhật target tương ứng. Các lệnh kiểm chứng tự động dùng cổng mặc định.
+Chọn một trong hai cách khởi động backend dưới đây. Khi đổi cổng HTTP trong `.env` của platform, cập nhật target tương ứng trong [prometheus.yml](prometheus.yml). Script kiểm chứng đọc cổng từ `.env`.
 
 ### Tài khoản Grafana
 
@@ -71,10 +71,21 @@ $env:CC_OBSERVE = '1'
 & $py platform_stack.py start
 docker compose --env-file .env --profile monitoring up -d prometheus grafana
 & $py platform_stack.py smoke
-& $py ../observability/verify.py
+& $py ../observability/verify.py --report build/http.json
+& $py probe.py
 & $py ../observability/test_contract.py
-& $py verify_identity.py
+& $py verify_identity.py --e05
+& $py ../observability/verify.py --monitoring --report build/queries.json
+& $py ../observability/evidence.py
 ```
+
+### Đọc bằng chứng E05
+
+Chỉ tổng hợp các file của cùng lần thử. Dừng khi một bước lỗi và chạy lại bước đó trước khi tổng hợp. Dùng hàng đợi chẩn đoán riêng, không chạy hai probe cùng lúc. Nếu HTTP chưa có mẫu, đợi hai chu kỳ scrape, chạy lại bước HTTP và đợi thêm một chu kỳ trước khi truy vấn Grafana.
+
+Mở `infrastructure/docker/platform/build/E05.md`. Sơ đồ ghi thứ tự hoàn tất quan sát từ log, có thể gồm nhiều lời gọi Auth trong một request. ID dùng để nối log nằm trong JSON local. Khi bàn giao chỉ chia sẻ sơ đồ đã lọc, số ca, phạm vi quét và số lần khớp. Lỗi mô phỏng của consumer dẫn đến NACK và giao lại cùng sự kiện. Đây là phép thử tầng vận chuyển.
+
+Mỗi dòng PromQL báo số mẫu tức thời và số mẫu hữu hạn. Giá trị 0 hữu hạn vẫn là một mẫu. Kết quả rỗng, NaN và vô cực không chứng minh có phép đo hữu dụng. Yêu cầu có mẫu cho kết nối, HTTP, P95 và JVM. Phần 5xx, Worker và AI có thể trống khi chưa phát sinh sự kiện. Cần kiểm tra lại sau khi có luồng nghiệp vụ.
 
 ### Kiểm tra và dừng giám sát
 
@@ -105,7 +116,7 @@ Từ `infrastructure/docker/platform`, chạy `python ../observability/verify.py
 
 Timer xuất giây trên Prometheus. Không cộng P95 từng đoạn hoặc cộng CPU vào thời gian thực. Thời gian client phải đo riêng. Không dùng ID, URL động, email hay thông tin người học làm nhãn. Dùng đồng hồ đơn điệu trong tiến trình và UTC giữa máy, báo lệch đồng hồ khi mốc đảo thứ tự.
 
-Theo [D14 §4–5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074), E05 cần nối được 100% ca kiểm soát. verify.py in chuỗi sự kiện, tỷ lệ thiếu ID và số lần gặp dấu nhạy cảm cho các yêu cầu HTTP lỗi. verify_identity.py kiểm tra HTTPS thành công, quyền và lỗi phụ thuộc trên DB tạm. Không gộp mẫu giả với ca thật. Chạy lại với submit, retry, rejudge, Worker và AI thật khi có consumer. Bằng chứng này không thay benchmark CC-123.
+Theo [D14 §4–5](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323074), E05 cần nối được 100% ca kiểm soát. `verify.py` xuất JSON cho HTTP lỗi và các truy vấn Grafana. `verify_identity.py` kiểm tra HTTPS thành công, quyền và lỗi phụ thuộc trên DB tạm. Chạy lại với submit, retry, rejudge, Worker và AI thật khi có consumer. Đo tải theo CC-123.
 
 [D10 RT-08–10](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668085) đặt thời hạn log ứng dụng 30 ngày, audit 180 ngày và usage 12 tháng. File stdout local được launcher ghi lại mỗi lần start, không phải kho lưu trữ dài hạn. Prometheus local giới hạn 7 ngày hoặc 512 MB. Không dùng cấu hình này cho production.
 

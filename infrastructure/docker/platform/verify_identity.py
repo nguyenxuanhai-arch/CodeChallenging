@@ -199,15 +199,22 @@ def exercise():
     assert restored == result
     print("User restart and schema restore preserved UUID and version", flush=True)
     assert correlation and all(correlation)
+    evidence = []
     for request_id in correlation:
         trace_ids = set()
+        completed = []
         for service in SERVICES:
             records = [json.loads(line) for line in (folder / (service + ".log")).read_text(
                 encoding="utf-8", errors="replace").splitlines() if line.startswith("{") and request_id in line]
             matched = [r for r in records if r.get("requestId") == request_id and r.get("operation")]
             assert matched, ("missing request context", service)
             trace_ids.update(r.get("traceId") for r in matched)
+            completed.extend((r['@timestamp'], service, r['duration']) for r in matched)
         assert len(trace_ids) == 1 and None not in trace_ids, "broken distributed trace"
+        evidence.append(dict(requestId=request_id, traceId=trace_ids.pop(),
+                             completed=[dict(service=name, durationMs=duration)
+                                        for _, name, duration in sorted(completed)]))
+    assert len(set(correlation)) == len(correlation)
     print("Correlated Gateway, Auth and User:", len(correlation), flush=True)
     stop(auth)
     for target in (GATEWAY, USER):
@@ -218,6 +225,12 @@ def exercise():
                        settings[USER]["IDENTITY_USER_SECRET"], settings[GATEWAY]["IDENTITY_GATEWAY_SECRET"]):
             assert marker not in contents
     print("Selected secret markers absent from service logs", flush=True)
+    if '--e05' in sys.argv:
+        output = Path(__file__).resolve().parent / 'build'
+        output.mkdir(exist_ok=True)
+        (output / 'identity.json').write_text(json.dumps(
+            dict(cases=len(correlation), events=evidence, missing=0, forbiddenMatches=0), indent=2),
+            encoding='utf-8')
 
 
 if __name__ == "__main__":

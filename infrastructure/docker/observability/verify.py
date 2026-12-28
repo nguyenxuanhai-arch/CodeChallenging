@@ -3,11 +3,13 @@ import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
+import math
 from pathlib import Path
 import re
 import secrets
 from time import sleep
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import build_opener, ProxyHandler, Request
 
 client = build_opener(ProxyHandler({}))
@@ -20,7 +22,7 @@ def read(port, path, headers=None):
         return json.load(response)
 
 
-def exercise(index):
+def exercise(index, gateway):
     headers = {'Authorization': 'Bearer ' + marker, 'Cookie': 'session=' + marker,
                'X-Request-ID': marker, 'baggage': 'secret=' + marker,
                'traceparent': '00-' + '1' * 32 + '-' + '2' * 16 + '-01'}
@@ -29,7 +31,7 @@ def exercise(index):
         data = json.dumps(dict(password=marker, code=marker, hiddenTest=marker,
                                prompt=marker, transcript=marker)).encode()
         headers['Content-Type'] = 'application/json'
-    request = Request(base + '8080/api/v1/auth/sessions', data, headers)
+    request = Request(base + str(gateway) + '/api/v1/auth/sessions', data, headers)
     try:
         client.open(request, timeout=15).close()
     except HTTPError as error:
@@ -40,13 +42,18 @@ def exercise(index):
     raise AssertionError('Expected rejected synthetic credentials')
 
 
-def verify(folder):
+def verify(folder, settings):
+    ports = [int(settings[name + '_PORT']) for name in (
+        'DISCOVERY_SERVER', 'API_GATEWAY', 'AUTH_SERVICE', 'USER_SERVICE',
+        'PROBLEM_SERVICE', 'SUBMISSION_SERVICE', 'JUDGING_SERVICE')]
     with ThreadPoolExecutor(max_workers=4) as pool:
-        cases = list(pool.map(exercise, range(8)))
+        cases = list(pool.map(lambda index: exercise(index, ports[1]), range(8)))
     sleep(1)
     records = []
     leaks = 0
-    for log in folder.glob('*.log'):
+    for name in ('api-gateway', 'auth-service', 'user-service', 'problem-service',
+                 'submission-service', 'judging-service', 'discovery-server'):
+        log = folder / (name + '.log')
         data = log.read_text(encoding='utf-8', errors='replace')
         leaks += data.count(marker)
         if log.name in ('api-gateway.log', 'auth-service.log'):
@@ -58,28 +65,42 @@ def verify(folder):
         matches = [r for r in records if r.get('requestId') == request and r.get('traceId') == trace
                    and r.get('duration', -1) >= 0 and r.get('outcome') == str(status)]
         services = {r['service'] for r in matches}
-        if services == {'api-gateway', 'auth-service'} and re.fullmatch('[0-9a-f]{32}', trace) and trace != '1'*32:
+        if (services == {'api-gateway', 'auth-service'} and re.fullmatch('[0-9a-f]{32}', trace)
+                and trace != '1'*32 and request and re.fullmatch('[0-9a-f-]{36}', request)):
             events.append(dict(requestId=request, traceId=trace, status=status,
-                               path='api-gateway -> auth-service -> problem+json'))
+                               completed=[dict(service=r['service'], durationMs=r['duration'])
+                                          for r in sorted(matches, key=lambda r: r['@timestamp'])]))
     missing = len(cases) - len(events)
     report = dict(scope='HTTP synthetic rejection only', cases=len(cases), events=events,
                   missing=missing, missingRatio=missing/len(cases), forbiddenMatches=leaks)
-    print(json.dumps(report, indent=2))
+    print(f'HTTP {len(events)}/{len(cases)}, missing={missing}, forbiddenMatches={leaks}')
     if missing or leaks or any(len({case[i] for case in cases}) != len(cases) for i in (0,1)):
         raise AssertionError('Correlation, isolation or redaction failure')
-    for port in [8761, *range(8080, 8086)]:
+    for port in ports:
         with client.open(base + str(port) + '/actuator/prometheus', timeout=8) as result:
             metrics = result.read().decode()
         if 'jvm_memory_used_bytes' not in metrics or marker in metrics or re.search(
                 r'[,{}](?:requestId|traceId|receiptId|judgingRunId|userId|eventId|attemptId)=', metrics, re.I):
             raise AssertionError(('Unsafe or missing metrics', port))
     print('Seven local metric endpoints checked')
+    return report
 
 
-def monitoring():
-    env = Path(__file__).resolve().parents[1] / 'platform/.env'
-    settings = dict(line.split('=', 1) for line in env.read_text(encoding='utf-8-sig').splitlines()
-                    if '=' in line and not line.lstrip().startswith('#'))
+def query_panels(dashboard, query):
+    results = []
+    for panel in dashboard['panels']:
+        for target in panel['targets']:
+            response = query(target['expr'])
+            if response['status'] != 'success' or response['data']['resultType'] != 'vector':
+                raise AssertionError('Invalid PromQL response')
+            rows = response['data']['result']
+            finite = sum(math.isfinite(float(row['value'][1])) for row in rows)
+            results.append(dict(panel=panel['id'], ref=target['refId'], expr=target['expr'],
+                                samples=len(rows), finite=finite, state='DATA' if finite else 'NO_DATA'))
+    return results
+
+
+def monitoring(settings):
     grafana = int(settings['GRAFANA_PORT'])
     targets = read(int(settings['PROMETHEUS_PORT']), '/api/v1/targets')['data']['activeTargets']
     failed = [t['labels']['application'] for t in targets if t['health'] != 'up']
@@ -104,14 +125,27 @@ def monitoring():
     if sum(float(row['value'][1]) for row in result['data']['result']) != 7:
         raise AssertionError('Grafana data source is unavailable')
     print('Prometheus 7/7 UP, Grafana eight panels with working datasource')
+    prefix = '/api/datasources/proxy/uid/platform-metrics/api/v1/query?'
+    return query_panels(dashboard, lambda expr: read(grafana, prefix + urlencode({'query': expr}), headers))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--logs', type=Path, default=Path(__file__).resolve().parents[1] / 'platform/build')
     parser.add_argument('--monitoring', action='store_true')
+    parser.add_argument('--report', type=Path)
     args = parser.parse_args()
+    env = Path(__file__).resolve().parents[1] / 'platform/.env'
+    settings = dict(line.split('=', 1) for line in env.read_text(encoding='utf-8-sig').splitlines()
+                    if '=' in line and not line.lstrip().startswith('#'))
     if args.monitoring:
-        monitoring()
+        report = monitoring(settings)
+        for row in report:
+            print(row['panel'], row['ref'], row['state'], row['finite'])
     else:
-        verify(args.logs)
+        report = verify(args.logs, settings)
+    if args.report:
+        args.report.write_text(json.dumps(report, indent=2), encoding='utf-8')
+    if args.monitoring and (len(report) != 10 or any(
+            row['panel'] in (1, 2, 3, 8) and not row['finite'] for row in report)):
+        raise SystemExit('Missing baseline samples or dashboard queries')
