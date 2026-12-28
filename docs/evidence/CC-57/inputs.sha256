@@ -1,2 +1,6 @@
-8158baaba5903b009fdba1c4176704f8842667c3f4731b3e1143832e130a2688  backend/auth-service/src/test/java/com/codechallenge/auth/integration/AuthApiTests.java
+7312dd0abc79fe1d6a3570f5ca6fe26a44880a3fd65a45a1f5b174dcfb658910  backend/auth-service/src/test/java/com/codechallenge/auth/integration/AuthApiTests.java
+07cbe80b0b9bbf7c308710348800b32b5255a753935cc5cd21c3475dcffa40ed  backend/auth-service/src/test/java/com/codechallenge/auth/security/AuthRateLimitTests.java
+366f0a2fa0a4b2297cf2bf0eb4a24fffd1e6f1f031fd3717765a7d4a8f21d937  backend/auth-service/src/main/java/com/codechallenge/auth/security/AuthRateLimit.java
+9f746d835116b464da1b14a3e64e2bc692d5bc1e3cf15621782fc43ad0deaff2  backend/api-gateway/src/main/java/com/codechallenge/gateway/api_gateway/AuthRoutes.java
+f545d7251246e5c4ddf8331580db7d7e42b0a9bb71449df298019b1976a054fc  backend/api-gateway/src/test/java/com/codechallenge/gateway/api_gateway/AuthRoutesTests.java
 ae2db82e38339f96e499e74f7ade891c491bcbaf7cb0cb36407b7f7b260599d1  backend/contracts/http/v1/public.openapi.json

@@ -1,0 +1,20 @@
+2026-12-28 UTC+7 | Windows | JDK 21 | Eureka + Gateway + Auth local
+PostgreSQL 17 + Mailpit v1.35.1 | isolated loopback | synthetic account
+HTTP client supplied cookie and HTTPS Origin manually. No browser or external provider.
+GET /api/v1/auth/sessions expected 401 actual 401
+GET /internal/v1/introspect expected 404 actual 404
+GET /api/auth/login expected 404 actual 404
+POST /api/v1/auth/registrations expected 202 actual 202
+POST /api/v1/auth/email-verifications expected 204 actual 204
+POST /api/v1/auth/sessions expected 201 actual 201
+POST /api/v1/auth/sessions/refresh expected 200 actual 200
+GET /api/v1/auth/sessions expected 200 actual 200
+DELETE /api/v1/auth/sessions/{id} expected 204 actual 204
+GET /api/v1/auth/sessions expected 401 actual 401
+GET /api/v1/auth/oauth/github/authorize expected 303 actual 303
+GET /api/v1/auth/oauth/github/callback expected 400 actual 400 (access_denied)
+AUTH_REQUESTS_PER_MINUTE=2 | alternating unknown and known email | varying untrusted client header
+POST /api/v1/auth/password-resets expected 202 actual 202
+POST /api/v1/auth/password-resets expected 202 actual 202
+POST /api/v1/auth/password-resets expected 429 actual 429
+RATE_LIMITED Retry-After seconds 49
