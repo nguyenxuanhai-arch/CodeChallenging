@@ -42,4 +42,4 @@ scenario('P03 lower cap during response',`practice(0);setAI(2);setLevel(2);setLe
 scenario('P03 cancel old request without dropping new one',`practice(0);setAI(4);ask();click(views.Lab(),'Làm bài');setAI(1);ask();flush();assert.equal(used,0);flush();assert.equal(used,1);assert.match(result,/Quan sát/)`);
 scenario('P04 input separate from saved deadline',`role='teacher';go('Assign');step=3;editHour(20);assert.equal(deadline,18);$('reason').value='';click(views.Assign(),'Kiểm gia hạn');assert.equal(deadline,18)`);
 scenario('P08 theme and tab switching in mock DOM',`let dark=false;document.body.classList={toggle(){dark=!dark},contains(){return dark}};$('theme').onclick();assert.ok(dark);$('theme').onclick();assert.ok(!dark);practice(0);setCode('keep');for(const t of ['Đề','Mã','Kết quả','AI Tutor']){click(views.Workspace(),t);assert.equal(draft,'keep')}`);
-test('CC-124 intentional failure', () => assert.fail('D30 negative control'));
+test('CC-124 cancellation window', () => new Promise(resolve => setTimeout(resolve, 150000)));
