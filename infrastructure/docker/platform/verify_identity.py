@@ -1,4 +1,5 @@
 """Real HTTPS integration check. Uses only disposable Docker databases and Mailpit."""
+import argparse
 import base64
 import contextlib
 import http.client
@@ -199,15 +200,22 @@ def exercise():
     assert restored == result
     print("User restart and schema restore preserved UUID and version", flush=True)
     assert correlation and all(correlation)
+    evidence = []
     for request_id in correlation:
         trace_ids = set()
+        completed = []
         for service in SERVICES:
             records = [json.loads(line) for line in (folder / (service + ".log")).read_text(
                 encoding="utf-8", errors="replace").splitlines() if line.startswith("{") and request_id in line]
             matched = [r for r in records if r.get("requestId") == request_id and r.get("operation")]
             assert matched, ("missing request context", service)
             trace_ids.update(r.get("traceId") for r in matched)
+            completed.extend((r['@timestamp'], service, r['duration']) for r in matched)
         assert len(trace_ids) == 1 and None not in trace_ids, "broken distributed trace"
+        evidence.append(dict(requestId=request_id, traceId=trace_ids.pop(),
+                             completed=[dict(service=name, durationMs=duration)
+                                        for _, name, duration in sorted(completed)]))
+    assert len(set(correlation)) == len(correlation)
     print("Correlated Gateway, Auth and User:", len(correlation), flush=True)
     stop(auth)
     for target in (GATEWAY, USER):
@@ -218,11 +226,15 @@ def exercise():
                        settings[USER]["IDENTITY_USER_SECRET"], settings[GATEWAY]["IDENTITY_GATEWAY_SECRET"]):
             assert marker not in contents
     print("Selected secret markers absent from service logs", flush=True)
+    return dict(cases=len(correlation), events=evidence, missing=0, forbiddenMatches=0)
 
 
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O")
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
     correlation = []
     runtime = {k: v for k, v in os.environ.items() if k.upper() in
                {"PATH", "SYSTEMROOT", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG"}}
@@ -253,4 +265,7 @@ if __name__ == "__main__":
                                    "-U", "postgres", "-d", "identity_test"], capture_output=True).returncode == 0
         wait(postgres_ready)
         sql(USER, "create table public.legacy_probe(value text); insert into public.legacy_probe values ('preserve')")
-        exercise()
+        report = exercise()
+    if args.report:
+        with args.report.open('x', encoding='utf-8') as output:
+            json.dump(report, output)
