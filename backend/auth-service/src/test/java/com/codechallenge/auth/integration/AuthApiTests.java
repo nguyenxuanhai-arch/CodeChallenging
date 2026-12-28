@@ -44,6 +44,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @SpringBootTest(
         properties = {
+            "auth.requests-per-minute=100",
             "auth.origin=https://cc.invalid",
             "auth.google.client-id=fixture",
             "auth.google.client-secret=fixture",
@@ -332,19 +333,56 @@ class AuthApiTests {
     }
 
     @Test
+    void rateLimitBeforeAccountLookup() throws Exception {
+        for (int i = 0; i < 100; i++) {
+            mvc.perform(post(BASE + "password-resets")
+                            .with(request -> {
+                                request.setRemoteAddr("192.0.2.1");
+                                return request;
+                            })
+                            .header("X-Auth-Client-IP", "192.0.2." + i)
+                            .contentType("application/json")
+                            .content("{}"))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post(BASE + "password-resets")
+                        .with(request -> {
+                            request.setRemoteAddr("192.0.2.1");
+                            return request;
+                        })
+                        .contentType("application/json")
+                        .content(json.writeValueAsString(Map.of("email", email))))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(content().contentType("application/problem+json"))
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                .andExpect(jsonPath("$.status").value(429))
+                .andExpect(result ->
+                        assertTrue(Integer.parseInt(result.getResponse().getHeader("Retry-After")) > 0));
+    }
+
+    @Test
     void profileRecovery() throws Exception {
         while (outbox.deliverNext(ignored -> {})) {
             // Clear messages left by the other tests in this disposable database.
         }
         active();
         var user = accounts.login(email, password).session().userId();
+        var profiles = new java.util.HashSet<UUID>();
         assertThrows(
                 IllegalStateException.class,
                 () -> outbox.deliverNext(id -> {
                     assertEquals(user, id);
-                    throw new IllegalStateException();
+                    profiles.add(id);
+                    throw new IllegalStateException("Acknowledgement lost");
                 }));
-        assertTrue(outbox.deliverNext(id -> assertEquals(user, id)));
+        assertEquals(
+                1,
+                db.queryForObject(
+                        "select count(*) from auth_v1.profile_outbox where user_id=? and delivered_at is null",
+                        Integer.class,
+                        user));
+        assertTrue(outbox.deliverNext(id -> assertFalse(profiles.add(id))));
+        assertEquals(java.util.Set.of(user), profiles);
         assertFalse(outbox.deliverNext(id -> org.junit.jupiter.api.Assertions.fail("Already delivered")));
     }
 

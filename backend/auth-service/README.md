@@ -18,7 +18,15 @@ Package gốc là com.codechallenge.auth. Phiên bản HTTP nằm ở đường 
 - Access token opaque có hạn 15 phút. Cookie `cc_refresh` dùng Secure, HttpOnly, SameSite Strict. Refresh yêu cầu Origin khớp chính xác, đổi cả hai token, giữ hạn tối đa 30 ngày của phiên. Auth kiểm lại tài khoản, phiên, hạn và phiên bản quyền trên DB ở mỗi yêu cầu cần quyền. Đổi mật khẩu, gỡ phương thức, đổi trạng thái hoặc vai trò làm mất hiệu lực phiên cũ.
 - Để liên kết hoặc gỡ phương thức, đăng nhập lại trong cùng trình duyệt khi còn cookie hợp lệ của chính tài khoản đó. Dùng bearer mới trong 5 phút. Refresh không tính là xác thực lại. Callback kiểm lại phiên gốc, state dùng một lần và cookie `cc_flow`. Trang đích cố định là gốc web. Sau đăng nhập OAuth, web gọi refresh để nhận access token. Nếu trùng email, hướng người dùng đăng nhập bằng phương thức cũ rồi liên kết.
 - Flyway quản lý schema auth_v1. Các API JWT cũ đã được gỡ. Bảng cũ trong public được giữ nguyên nếu đã tồn tại. Chưa chuyển dữ liệu cũ sang v1.
-- [D26 G07](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904) còn mở trong [catalog](../contracts/catalog.json). Chưa mở đường introspection cho workload hoặc định tuyến Gateway. `ProfileOutbox` ghi UUID cùng giao dịch kích hoạt. Adapter User phải tạo hồ sơ theo UUID một cách idempotent. Hiện chỉ có kiểm thử giao lại bằng adapter giả. Không có worker tự gửi profile sang User.
+- [D26 G07](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904) còn mở trong [catalog](../contracts/catalog.json). Chưa mở đường introspection cho workload. Gateway chuyển các đường dẫn Auth v1 đến Auth qua Eureka, quyền trên phiên do Auth kiểm tra. `ProfileOutbox` ghi UUID cùng giao dịch kích hoạt. Adapter User phải tạo hồ sơ theo UUID một cách idempotent. Hiện chỉ có kiểm thử giao lại bằng adapter giả. Không có worker tự gửi profile sang User.
+
+## Giới hạn tần suất
+
+Auth đếm theo IP và mẫu đường dẫn trong cửa sổ cố định 60 giây. Áp dụng cho các POST và GET OAuth có 429 trong OpenAPI, trước khi đọc thông tin tài khoản. Khi vượt ngưỡng, Auth trả 429 với mã RATE_LIMITED và Retry-After theo giây. GET danh sách phiên và DELETE thu hồi vẫn hoạt động khi hết lượt đăng nhập.
+
+- `AUTH_REQUESTS_PER_MINUTE` mặc định 30, có thể chỉnh từ 1. Đây là cấu hình thử nghiệm. Mỗi tiến trình có bộ đếm riêng, tối đa 50.000 cặp IP và đường dẫn. Khi đầy, cặp mới nhận 429 tới cửa sổ kế tiếp. Khởi động lại sẽ xóa bộ đếm.
+- `AUTH_GATEWAY_IP` là IP kết nối trực tiếp từ Gateway mà Auth tin cậy. Chỉ đặt khi kết nối từ IP đó dành riêng cho Gateway. Ví dụ local dùng loopback trên máy phát triển riêng. Để trống nếu không tin cậy proxy, khi đó các máy sau proxy chia sẻ hạn mức của proxy. Gateway ghi đè X-Auth-Client-IP bằng IP kết nối, bỏ giá trị client gửi.
+- Gateway mặc định dùng `lb://AUTH-SERVICE`. Chạy Discovery, Auth và Gateway trước khi gọi /api/v1/auth. Đường dẫn nội bộ và /api/auth/login cũ không được chuyển tiếp.
 
 ## Cấu hình và kiểm chứng
 

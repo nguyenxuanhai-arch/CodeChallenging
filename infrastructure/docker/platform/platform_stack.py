@@ -22,7 +22,7 @@ ENV = HERE / '.env'
 OPTIONAL_AUTH_SETTINGS = {
     'AUTH_EXTERNAL_SMTP_HOST', 'AUTH_EXTERNAL_SMTP_USERNAME',
     'AUTH_EXTERNAL_SMTP_PASSWORD', 'AUTH_EXTERNAL_SMTP_FROM',
-    'AUTH_ORIGIN', 'AUTH_GOOGLE_CLIENT_ID', 'AUTH_GOOGLE_CLIENT_SECRET',
+    'AUTH_REQUESTS_PER_MINUTE', 'AUTH_GATEWAY_IP', 'AUTH_ORIGIN', 'AUTH_GOOGLE_CLIENT_ID', 'AUTH_GOOGLE_CLIENT_SECRET',
     'AUTH_GITHUB_CLIENT_ID', 'AUTH_GITHUB_CLIENT_SECRET',
 }
 OWNERS = ('auth', 'user', 'problem', 'submission', 'learning', 'ai_tutor')
@@ -397,11 +397,12 @@ def smoke():
     require(registered(), 'Eureka 6/6')
     require(up(gateway_port, '/local/problem-health'), 'Gateway -> Problem')
     for path in ['/internal/v1/problem/test', '/api/v1/admin/test', '/actuator/gateway/routes',
-                 '/api/v1/problems', '/api/problems/1/test-cases', '/api/v1/auth/sessions']:
+                 '/api/v1/problems', '/api/problems/1/test-cases', '/internal/v1/introspect']:
         require(http(gateway_port, path)[0] == 404, 'No public route ' + path)
     require(http(gateway_port, '/local/problem-health', 'POST')[0] == 404, 'Probe GET only')
     code = http(gateway_port, '/api/auth/login', 'POST')[0]
     require(code == 404, 'No legacy login route')
+    require(http(gateway_port, '/api/v1/auth/sessions')[0] == 401, 'Gateway -> Auth rejects missing bearer')
     require(http(auth_port, '/api/v1/auth/sessions')[0] == 401, 'Auth rejects missing bearer')
     check_databases()
     from probe import check_amqp
