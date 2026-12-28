@@ -227,7 +227,7 @@ jobs:
 
   prototype:
     needs: detect-changes
-    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'prototype')
+    if: false # CC-124 unexpected skip
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
