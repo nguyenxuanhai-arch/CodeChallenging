@@ -1,0 +1,36 @@
+auth-service HTTPS ready
+user-service HTTPS ready
+api-gateway HTTPS ready
+Existing schema unchanged on migration
+No public introspection expected 404 actual 404
+Missing workload expected 401 actual 401
+No user-supplied identity expected 401 actual 401
+Wrong client secret expected 401 actual 401
+No privilege escalation expected 403 actual 403
+Authorized inspector expected 200 actual 200
+Wrong audience and scope expected 403 actual 403
+Register expected 202 actual 202
+Activate expected 204 actual 204
+Login A expected 201 actual 201
+Login B expected 201 actual 201
+Remote commit and lost acknowledgement confirmed. Restarting Auth.
+auth-service HTTPS ready
+Exactly one matching UUID, no overwrite after replay
+Old workload after signing key rotation expected 401 actual 401
+Own profile user-service expected 200 actual 200
+Own profile api-gateway expected 200 actual 200
+Revoke B expected 204 actual 204
+B rejected immediately api-gateway expected 401 actual 401
+A still active api-gateway expected 200 actual 200
+B rejected immediately user-service expected 401 actual 401
+A still active user-service expected 200 actual 200
+Role revision invalidates A api-gateway expected 401 actual 401
+Role revision invalidates A user-service expected 401 actual 401
+Login after role change expected 201 actual 201
+New session accepted expected 200 actual 200
+user-service HTTPS ready
+Read restored profile expected 200 actual 200
+User restart and schema restore preserved UUID and version
+Auth down, fail closed api-gateway expected 503 actual 503
+Auth down, fail closed user-service expected 503 actual 503
+Selected secret markers absent from service logs

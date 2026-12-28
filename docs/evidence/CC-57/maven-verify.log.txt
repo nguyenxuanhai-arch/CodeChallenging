@@ -1,27 +1,29 @@
 [INFO] Building auth-service 0.0.1-SNAPSHOT
-[INFO] Compiling 29 source files with javac [debug release 21] to target\classes
-[INFO] Compiling 4 source files with javac [debug release 21] to target\test-classes
+[INFO] Compiling 32 source files with javac [debug release 21] to target\classes
+[INFO] Compiling 5 source files with javac [debug release 21] to target\test-classes
 [INFO] Running com.codechallenge.auth.AuthServiceApplicationTests
-2026-12-28T16:04:48.091+07:00  INFO 13772 --- [auth-service] [           main] org.flywaydb.core.FlywayExecutor         : Database: [test-db] (PostgreSQL 17.11)
-2026-12-28T16:04:48.219+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.database.base.Schema   : Creating schema "auth_v1" ...
-2026-12-28T16:04:48.428+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "auth_v1": null
-2026-12-28T16:04:48.474+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "1 - auth"
-2026-12-28T16:04:48.609+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "2 - role revision schema"
-2026-12-28T16:04:48.673+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "3 - mail and state"
-2026-12-28T16:04:48.743+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "5 - reauthentication"
-2026-12-28T16:04:48.797+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 4 migrations to schema "auth_v1", now at version v5 (execution time 00:00.147s)
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 17.21 s -- in com.codechallenge.auth.AuthServiceApplicationTests
+2026-12-28T16:26:01.980+07:00  INFO 23492 --- [auth-service] [           main] org.flywaydb.core.FlywayExecutor         : Database: [test-db] (PostgreSQL 17.11)
+2026-12-28T16:26:02.210+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.database.base.Schema   : Creating schema "auth_v1" ...
+2026-12-28T16:26:02.577+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "auth_v1": null
+2026-12-28T16:26:02.635+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "1 - auth"
+2026-12-28T16:26:02.846+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "2 - role revision schema"
+2026-12-28T16:26:02.957+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "3 - mail and state"
+2026-12-28T16:26:03.054+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "auth_v1" to version "5 - reauthentication"
+2026-12-28T16:26:03.125+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 4 migrations to schema "auth_v1", now at version v5 (execution time 00:00.243s)
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 19.11 s -- in com.codechallenge.auth.AuthServiceApplicationTests
 [INFO] Running com.codechallenge.auth.integration.AuthApiTests
-2026-12-28T16:04:59.006+07:00  INFO 13772 --- [auth-service] [           main] org.flywaydb.core.FlywayExecutor         : Database: [test-db] (PostgreSQL 17.11)
-2026-12-28T16:04:59.086+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 5 migrations (execution time 00:00.048s)
-2026-12-28T16:04:59.171+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "auth_v1": 5
-2026-12-28T16:04:59.176+07:00  INFO 13772 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Schema "auth_v1" is up to date. No migration necessary.
-[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 20.09 s -- in com.codechallenge.auth.integration.AuthApiTests
+2026-12-28T16:26:14.969+07:00  INFO 23492 --- [auth-service] [           main] org.flywaydb.core.FlywayExecutor         : Database: [test-db] (PostgreSQL 17.11)
+2026-12-28T16:26:15.127+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 5 migrations (execution time 00:00.086s)
+2026-12-28T16:26:15.221+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "auth_v1": 5
+2026-12-28T16:26:15.226+07:00  INFO 23492 --- [auth-service] [           main] o.f.core.internal.command.DbMigrate      : Schema "auth_v1" is up to date. No migration necessary.
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 19.12 s -- in com.codechallenge.auth.integration.AuthApiTests
 [INFO] Running com.codechallenge.auth.oauth.ProvidersTests
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.066 s -- in com.codechallenge.auth.oauth.ProvidersTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.095 s -- in com.codechallenge.auth.oauth.ProvidersTests
 [INFO] Running com.codechallenge.auth.security.AuthRateLimitTests
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.codechallenge.auth.security.AuthRateLimitTests
-[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.codechallenge.auth.security.AuthRateLimitTests
+[INFO] Running com.codechallenge.auth.workload.WorkloadTokensTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.470 s -- in com.codechallenge.auth.workload.WorkloadTokensTests
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
-[INFO] Total time:  01:00 min
-[INFO] Finished at: 2026-12-28T16:05:18+07:00
+[INFO] Total time:  01:03 min
+[INFO] Finished at: 2026-12-28T16:26:35+07:00

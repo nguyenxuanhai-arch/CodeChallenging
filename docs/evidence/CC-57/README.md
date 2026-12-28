@@ -1,8 +1,8 @@
 # CC-57 · Báo cáo triển khai và bằng chứng review
 
-**Trạng thái** · Bản bàn giao kỹ thuật để review. CC-57 chưa đủ bằng chứng nghiệm thu toàn bộ.
+**Trạng thái** · AC3 đã qua kiểm thử tích hợp HTTPS trên môi trường thử. Chờ review độc lập. Chưa nghiệm thu toàn bộ CC-57.
 
-**Phiên bản được kiểm** · [Mã nghiệp vụ sau góp ý](https://github.com/nguyenxuanhai-arch/CodeChallenging/commit/aeccd7ae6bf1faaf2cabfe28d617694e3959f109) trên [PR #39](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/39). Chạy local ngày 28/12/2026 (UTC+7) trước khi đóng gói commit. Smoke chạy trước khi thêm ca kiểm tra biên 60 giây. Gateway verify chạy lại sau khi đổi upstream giả sang Reactor Netty. Hash bên dưới gồm bản test đã đổi. [SHA-256](inputs.sha256) tính từ byte Git lưu. Trên Windows, dùng Python từ gốc repo để tránh khác biệt CRLF.
+**Phiên bản được kiểm** · [Mã và kịch bản AC3 tại d0d8070](https://github.com/nguyenxuanhai-arch/CodeChallenging/commit/d0d8070eedafe4acf1ff889c5a353dbb508ec023) trên [PR #39](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/39). Chạy local ngày 28/12/2026 (UTC+7). [SHA-256](inputs.sha256) của 24 đầu vào tính từ byte Git lưu. Kiểm từ gốc repo để tránh khác biệt CRLF.
 
 ```python
 import hashlib, pathlib, subprocess
@@ -19,7 +19,7 @@ for line in pathlib.Path("docs/evidence/CC-57/inputs.sha256").read_text().splitl
 | Góp ý | Phạm vi và kết quả |
 | --- | --- |
 | Gateway | [CC-56](https://haixuan.atlassian.net/browse/CC-56) cung cấp Discovery và routing nền. CC-57 nối Auth v1 qua Gateway. [Smoke HTTP](gateway-smoke.log.txt) kiểm login, refresh, thu hồi, callback từ chối và chặn URL nội bộ. |
-| Hồ sơ và kiểm quyền | AC3 thuộc CC-57. [CC-60](https://haixuan.atlassian.net/browse/CC-60) cần đúng một hồ sơ. Đã thử mất xác nhận sau khi writer giả ghi, kiểm pending trong PostgreSQL rồi giao lại đúng UUID. Chưa có writer User thật, restart hai dịch vụ hay introspection. D26 G07 và [catalog](../../../backend/contracts/catalog.json) yêu cầu chủ Auth/D21, [CC-36](https://haixuan.atlassian.net/browse/CC-36) và bên dùng xác nhận hợp đồng, quyền caller và hành vi lỗi trước khi code tích hợp cần quyền. Cần chốt cách chuyển UUID và tên hiển thị theo D20, kiểm D25-E02/E08 trước khi mở luồng. |
+| Hồ sơ và kiểm quyền | [CC-60](https://haixuan.atlassian.net/browse/CC-60) cần đúng một hồ sơ. AC3 đã kiểm qua ba JVM và hai DB thật, gồm mất xác nhận, restart, đọc lại sau phục hồi, thu hồi phiên và mất Auth. [Log HTTPS](identity-https.log.txt). |
 | Tần suất | Áp dụng ở Auth cho 10 thao tác có 429 theo D21. Test kiểm trước tra cứu tài khoản, tách IP và thao tác, reset sau 60 giây. [Cấu hình và giới hạn](../../../backend/auth-service/README.md#giới-hạn-tần-suất) áp dụng từng tiến trình. |
 | Dọn mã cũ | Phạm vi dọn toàn repo đã được yêu cầu riêng, chưa có Jira riêng. PR đã bỏ API User, Problem và màn quản trị, workspace cũ. Chưa chứng minh chức năng tương đương. Không khôi phục API cũ trong lần sửa này. |
 
@@ -32,7 +32,7 @@ for line in pathlib.Path("docs/evidence/CC-57/inputs.sha256").read_text().splitl
 | Tài khoản | Chuẩn hóa email, ràng buộc duy nhất ở PostgreSQL, PBKDF2-HMAC-SHA256 có salt, xác minh email, đổi và reset mật khẩu. Bằng chứng dùng một lần và có hạn. Worker gửi thư có retry. |
 | Phiên và quyền | Access token opaque, cookie refresh, xoay token, phân trang và thu hồi theo chủ phiên. Mỗi yêu cầu Auth cần quyền kiểm lại trạng thái tài khoản, thời hạn và phiên bản quyền. Revoke và audit cùng giao dịch. |
 | OAuth | Google và GitHub dùng authorization code. Luồng có state một lần, ràng buộc trình duyệt, PKCE S256 và nonce cho Google. Liên kết cần phiên đã xác thực lại. Chủ danh tính lấy theo provider và subject. |
-| Hồ sơ | Khi kích hoạt tài khoản, Auth ghi UUID vào outbox. Giao thất bại có thể chạy lại với cùng UUID. |
+| Hồ sơ | Auth ghi outbox cùng giao dịch kích hoạt. Worker dùng JWT ngắn hạn gửi PUT qua HTTPS. User tạo theo UUID duy nhất, bỏ qua bản trùng. Gateway và User kiểm từng phiên qua introspection và chỉ cho đọc hồ sơ chính chủ. |
 | Dữ liệu và cấu hình | Flyway quản lý schema `auth_v1`. Auth v1 dùng [OpenAPI dùng chung](../../../backend/contracts/http/v1/public.openapi.json). Mỗi service có cấu hình local riêng, hạ tầng Docker và Mailpit đặt bên dưới thư mục Docker. |
 
 Nguồn triển khai nằm trong [auth-service](../../../backend/auth-service/README.md). [Migration](../../../backend/auth-service/src/main/resources/db/migration/) và [bộ kiểm thử Auth](../../../backend/auth-service/src/test/java/com/codechallenge/auth/) được lưu cùng mã nguồn.
@@ -43,8 +43,21 @@ Nguồn triển khai nằm trong [auth-service](../../../backend/auth-service/RE
 | --- | --- | --- |
 | AC1 · Mật khẩu, email, reset và lỗi | Kiểm băm, email trùng khác hoa thường, từ chối đăng nhập trước xác minh, bằng chứng hết hạn/dùng lại, gửi lại thư sau lỗi và phản hồi giống nhau khi yêu cầu reset email lạ. HTTP thật trả 202, 204, 401, 422 như kỳ vọng. | Các ca chính đạt local. Đã nhận 429 RATE_LIMITED và Retry-After 49 giây qua Gateway khi thử vượt ngưỡng 2. Phần kiểm tra lỗi chưa bao phủ toàn bộ hợp đồng. |
 | AC2 · Vòng đời phiên và quyền | Kiểm CSRF Origin của refresh trong MockMvc, rotation, hai refresh đồng thời chỉ một lần thành công, thu hồi khác chủ, hết hạn riêng access token hoặc cả phiên, khóa tài khoản, thêm/gỡ role và rollback audit. Smoke HTTP kiểm thu hồi phiên B và phiên A tiếp tục dùng được. | Đạt các ca AC2 ở Auth local. Chưa thử refresh qua proxy HTTPS và cookie jar trình duyệt. |
-| AC3 · User ID, profile và quyền backend | Outbox giao lại đúng UUID sau lỗi giả lập. Không giao lại mục đã hoàn tất. Các request cần quyền trong Auth đã kiểm danh tính, chủ sở hữu và revision. | **BLOCKED ở mức liên dịch vụ.** User Service hiện chỉ có khung khởi động. Chưa có adapter giao profile thật và chưa có bằng chứng Gateway/dịch vụ đích gọi introspection trên cấu hình đã duyệt. |
+| AC3 · User ID, profile và quyền backend | [Kịch bản chạy lại](../../../infrastructure/docker/platform/verify_identity.py) và [log kết quả](identity-https.log.txt). | **Đạt trong cấu hình tích hợp local,identity**. G07 vẫn cần xác nhận trước khi mở cho môi trường dùng chung. |
 | AC4 · Google/GitHub, liên kết và bảo vệ luồng | MockMvc kiểm redirect, callback, state/cookie, PKCE và từ chối gộp theo email trùng. Test mới chạy đủ link request → callback → đăng nhập lại trả cùng UUID → gỡ liên kết và vô hiệu phiên. Hai test provider giả kiểm Google nonce và định danh GitHub. | Đạt môi trường mô phỏng. Chưa chạy với OAuth app thật, HTTPS trình duyệt và khóa ký Google thật. |
+
+## Kiểm chứng AC3 sau [review ngày 28/12/2026](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/39#pullrequestreview-6528269045)
+
+Từ gốc chạy `python -X utf8 infrastructure/docker/platform/verify_identity.py` sau khi clean verify ba module. Windows, JDK 21.0.9, PostgreSQL 17 riêng từng dịch vụ và Mailpit v1.35.1. Gateway, Auth và User chạy HTTPS bằng chứng thư tạm, địa chỉ cố định, không qua Eureka. Tài khoản giả tạo qua đăng ký và email. Kiểm tra trực tiếp DB chỉ trên container dùng một lần. [Cấu hình, endpoint và cách chạy IDE](../../../backend/user-service/README.md).
+
+| Tình huống | Kỳ vọng và thực tế |
+| --- | --- |
+| Khởi tạo và khôi phục | Flyway tạo schema User, giữ dữ liệu mẫu trong public. Sau pg_dump và pg_restore sang DB khác, User khởi động lại, API qua Gateway trả 200 với đúng hồ sơ đã sửa. |
+| Mất xác nhận | Trigger trong DB Auth làm lỗi cập nhật delivered_at sau khi User đã ghi. Xác nhận pending, dừng Auth, đổi tên và version tại User, bỏ trigger và chạy lại Auth. Đúng một hàng ở User trùng UUID đăng nhập, version 2 và tên mới được giữ. Outbox chuyển sang đã giao. |
+| Danh tính dịch vụ | Không công khai introspection qua Gateway (404). Thiếu workload hoặc sai bí mật trả 401. Sai scope hoặc audience trả 403. Token kiểm phiên cũ bị Auth từ chối sau restart và thay khóa. |
+| Chủ sở hữu và hiệu lực phiên | Header tự khai không cấp quyền. Thu hồi B làm lần đọc kế tiếp trả 401 tại Gateway và User, A vẫn 200. Thay đổi vai trò làm A bị từ chối, đăng nhập lại thành công. Khi Auth dừng, Gateway và User trả 503 cho phiên vừa được chấp nhận. |
+
+Tổng cộng 26/26 đối chiếu HTTP đạt. Runner kiểm riêng UUID, số bản ghi, trạng thái outbox, nội dung phục hồi và một số dấu nhận biết bí mật trong log. Đây là bằng chứng chức năng cho D25-E02 và một phần E08. Chưa đo tải D14, kiểm toàn bộ audit, backup, luân chuyển bí mật vận hành hoặc triển khai nhiều instance. Tên mặc định là “Người học” do Auth chưa nhận tên khi đăng ký. Không mở API sửa hồ sơ.
 
 ## Bao phủ thao tác HTTP
 
@@ -67,16 +80,18 @@ Nguồn triển khai nằm trong [auth-service](../../../backend/auth-service/RE
 | POST `/oauth/{provider}/link-requests` | `githubLinkSignInAndUnlinkThroughHttp`, `linkNeedsFreshLiveSession`. Phiên chưa xác thực lại 403, phiên hợp lệ có URL và cookie. | MockMvc |
 | GET `/oauth/{provider}/callback` | `oauthBrowserAndReplay`, `githubLinkSignInAndUnlinkThroughHttp`. Cookie sai hoặc replay trả 400, callback hợp lệ trả 303, login GitHub sau liên kết giữ UUID. | MockMvc, provider giả |
 
-Các đường dẫn trong bảng dùng tiền tố `/api/v1/auth`. [Danh sách 24 ca Auth và Gateway và thời gian từng ca](test-cases.tsv). Chưa đo độ bao phủ dòng hoặc nhánh bằng công cụ instrumentation.
+Các đường dẫn trong bảng dùng tiền tố `/api/v1/auth`. [Danh sách 26 ca Maven của ba module](test-cases.tsv). Chưa đo độ bao phủ dòng hoặc nhánh bằng công cụ instrumentation.
 
 ## Môi trường, lệnh và log
 
 | Kiểm chứng | Môi trường và lệnh | Kết quả |
 | --- | --- | --- |
-| Maven Auth | JDK 21.0.9, Spring Boot 3.5.3, PostgreSQL 17.11 dùng DB `auth_test` tách riêng. Chạy `mvnw.cmd -B -ntp -DfailIfNoTests=true clean verify` từ module, tắt Eureka. | **22/22 PASS**, gồm 18 ca tích hợp, 2 ca provider giả, 1 ca giới hạn và 1 ca khởi động. [Trích log Maven](maven-verify.log.txt). |
+| Maven Auth | JDK 21.0.9, Spring Boot 3.5.3, PostgreSQL 17.11 dùng DB `auth_test` tách riêng. Chạy `mvnw.cmd -B -ntp -DfailIfNoTests=true clean verify` từ module, tắt Eureka. | **23/23 PASS**, gồm 18 ca tích hợp, 2 ca provider giả, 1 ca giới hạn, 1 ca workload và 1 ca khởi động. [Trích log Maven](maven-verify.log.txt). |
 | Flyway | DB thử trắng, chạy trong lần Maven trên. Hai Spring context dùng cùng DB thử. | 4 migration V1, V2, V3, V5 cài thành công. Context sau nhận schema v5 và không áp dụng lại. [Log Flyway trong Maven](maven-verify.log.txt). |
-| Gateway | JDK 21.0.9, `mvnw.cmd -B -ntp -DfailIfNoTests=true verify`. | **2/2 PASS** gồm HTTP tới upstream giả và khởi động. [Trích log](gateway-verify.log.txt). |
-| Tích hợp qua Gateway | JVM Discovery, Gateway, Auth với PostgreSQL 17 và Mailpit v1.35.1 riêng. HTTP loopback, client tự gửi cookie và Origin. | [15 phản hồi đúng kỳ vọng](gateway-smoke.log.txt). Provider giả, chỉ thử callback từ chối qua Gateway. |
+| Gateway | JDK 21.0.9, `mvnw.cmd -B -ntp -DfailIfNoTests=true clean verify`. | **2/2 PASS** gồm HTTP tới upstream giả và khởi động. [Trích log](gateway-verify.log.txt). |
+| User | Cùng lệnh clean verify, tắt Eureka. | [1/1 khởi động](user-verify.log.txt). Các luồng nghiệp vụ được xác minh bằng runner HTTPS. |
+| AC3 qua HTTPS | [Kịch bản](../../../infrastructure/docker/platform/verify_identity.py) chạy bằng JAR thật. | [26/26 phản hồi](identity-https.log.txt) và các kiểm tra DB đạt. |
+| Tích hợp qua Gateway trước AC3 | JVM Discovery, Gateway, Auth với PostgreSQL 17 và Mailpit v1.35.1 riêng. HTTP loopback, client tự gửi cookie và Origin. | [15 phản hồi đúng kỳ vọng](gateway-smoke.log.txt). Provider giả, chỉ thử callback từ chối qua Gateway. |
 | Hồi quy repo | `npm ci --prefix .github/tooling --ignore-scripts`, `npm --prefix .github/tooling run check`, D17, `python -m unittest -v test_platform.py` trong thư mục platform. | Repo đạt, 26 test hợp đồng và 8 test whitespace. D17 đạt 6/6. Platform đạt 6, bỏ qua 1 ca POSIX trên Windows. |
 | HTTP và Mailpit trước review | Auth local đang chạy, PostgreSQL và Mailpit thật trên loopback. Một tài khoản giả mới, hai phiên và bằng chứng từ hộp thư thử. | **PASS**, có từng HTTP status dự kiến và thực tế. [Log HTTP đầy đủ đã bỏ thông tin đăng nhập](http-mailpit-smoke.log.txt). |
 | Hợp đồng | `npm --prefix .github/tooling run check:contracts`. | **PASS**. [Log hợp đồng](contract-check.log.txt). |
@@ -86,10 +101,10 @@ Log bàn giao giữ thứ tự bước và kết quả. Tài khoản, mật kh�
 
 ## Việc cần xác minh khi review
 
-1. Chốt điều kiện G07 và chạy D25-E02/E08 với Auth, Gateway, dịch vụ đích trên cấu hình được duyệt. Kiểm quyền caller nội bộ, thu hồi ở yêu cầu kế tiếp và cách từ chối khi Auth không sẵn sàng.
-2. Kết nối adapter User thật để kiểm cùng UUID sau restart/retry, cùng phép tạo hồ sơ idempotent. Outbox riêng tại Auth chưa chứng minh hồ sơ đã xuất hiện ở User.
+1. Trình kết quả liên dịch vụ để chủ Auth/D21, CC-36 và bên dùng xác nhận G07. Chưa thay đổi baseline dùng chung.
+2. Xác nhận phạm vi gỡ mã cũ ngoài Auth trong PR. Không dùng kết quả AC3 để kết luận các luồng UI và API cũ đã được thay thế.
 3. Dùng origin HTTPS và ứng dụng thử Google/GitHub để kiểm callback thật, PKCE, liên kết sau xác thực lại và refresh cookie qua trình duyệt. Dữ liệu giả ở test hiện tại không xác minh khóa ký và chính sách callback của nhà cung cấp.
-4. Hiệu chỉnh ngưỡng 30 theo tải thực và đánh giá khi có nhiều instance. Kiểm thêm nâng cấp hoặc phục hồi bằng fixture đại diện trước khi dùng dữ liệu sẵn có. Lượt này chỉ chứng minh migrate trên DB trắng, chạy lại và rollback trong giao dịch test.
+4. Hiệu chỉnh ngưỡng 30 theo tải thực và đánh giá nhiều instance. Phép phục hồi lần này áp dụng cho schema User, chưa chứng minh phục hồi toàn hệ thống.
 
 ## Nguồn đối chiếu
 
