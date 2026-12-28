@@ -144,8 +144,9 @@ if __name__ == '__main__':
             print(row['panel'], row['ref'], row['state'], row['finite'])
     else:
         report = verify(args.logs, settings)
-    if args.report:
-        args.report.write_text(json.dumps(report, indent=2), encoding='utf-8')
     if args.monitoring and (len(report) != 10 or any(
             row['panel'] in (1, 2, 3, 8) and not row['finite'] for row in report)):
         raise SystemExit('Missing baseline samples or dashboard queries')
+    if args.report:
+        with args.report.open('x', encoding='utf-8') as output:
+            json.dump(report, output)

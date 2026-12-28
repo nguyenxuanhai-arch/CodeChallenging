@@ -66,24 +66,23 @@ Chuẩn bị JDK 21, Docker, Python và venv có Pika theo [hướng dẫn platf
 Set-Location infrastructure/docker/platform
 $py = ".\build\venv\Scripts\python.exe"
 & $py platform_stack.py setup
+if ($LASTEXITCODE -ne 0) { throw 'Lỗi setup' }
 & $py platform_stack.py build
+if ($LASTEXITCODE -ne 0) { throw 'Lỗi build' }
 $env:CC_OBSERVE = '1'
 & $py platform_stack.py start
+if ($LASTEXITCODE -ne 0) { throw 'Lỗi start' }
 docker compose --env-file .env --profile monitoring up -d prometheus grafana
-& $py platform_stack.py smoke
-& $py ../observability/verify.py --report build/http.json
-& $py probe.py
-& $py ../observability/test_contract.py
-& $py verify_identity.py --e05
-& $py ../observability/verify.py --monitoring --report build/queries.json
+if ($LASTEXITCODE -ne 0) { throw 'Lỗi khởi động giám sát' }
 & $py ../observability/evidence.py
+if ($LASTEXITCODE -ne 0) { throw 'Lượt E05 thất bại' }
 ```
 
 ### Đọc bằng chứng E05
 
-Chỉ tổng hợp các file của cùng lần thử. Dừng khi một bước lỗi và chạy lại bước đó trước khi tổng hợp. Dùng hàng đợi chẩn đoán riêng, không chạy hai probe cùng lúc. Nếu HTTP chưa có mẫu, đợi hai chu kỳ scrape, chạy lại bước HTTP và đợi thêm một chu kỳ trước khi truy vấn Grafana.
+Mỗi lần chạy `evidence.py` tạo một thư mục mới `infrastructure/docker/platform/build/e05/<mã lượt>/`. Script lần lượt chạy smoke, kiểm tra hợp đồng, HTTP, RabbitMQ, Identity HTTPS và truy vấn Grafana. Không chạy song song vì các lượt dùng chung hàng đợi chẩn đoán. Nếu một bước lỗi, script dừng và lượt đó không có `E05.md`. Khắc phục lỗi rồi chạy lại toàn bộ `evidence.py`. Nếu thiếu mẫu HTTP, đợi hai chu kỳ scrape trước khi thử lại.
 
-Mở `infrastructure/docker/platform/build/E05.md`. Sơ đồ ghi thứ tự hoàn tất quan sát từ log, có thể gồm nhiều lời gọi Auth trong một request. ID dùng để nối log nằm trong JSON local. Khi bàn giao chỉ chia sẻ sơ đồ đã lọc, số ca, phạm vi quét và số lần khớp. Lỗi mô phỏng của consumer dẫn đến NACK và giao lại cùng sự kiện. Đây là phép thử tầng vận chuyển.
+Chỉ mở `E05.md` theo đường dẫn in ra khi lệnh thành công. Các lượt trước là lịch sử. Mỗi JSON ghi mã lượt, tên bước và hai giá trị SHA-256 cho nhóm bảy JAR và nhóm script. Trước khi xuất báo cáo, script kiểm tra lại phiên bản và đối chiếu từng JSON. Dùng đúng các JAR vừa build để khởi động dịch vụ, vì mã băm phản ánh tệp trên đĩa. Sơ đồ ghi thứ tự hoàn tất quan sát từ log, có thể gồm nhiều lời gọi Auth trong một request. ID dùng để nối log nằm trong JSON local. Khi bàn giao chỉ chia sẻ sơ đồ đã lọc, số ca, phạm vi quét và số lần khớp. Lỗi mô phỏng của consumer dẫn đến NACK và giao lại cùng sự kiện. Đây là phép thử tầng vận chuyển.
 
 Mỗi dòng PromQL báo số mẫu tức thời và số mẫu hữu hạn. Giá trị 0 hữu hạn vẫn là một mẫu. Kết quả rỗng, NaN và vô cực không chứng minh có phép đo hữu dụng. Yêu cầu có mẫu cho kết nối, HTTP, P95 và JVM. Phần 5xx, Worker và AI có thể trống khi chưa phát sinh sự kiện. Cần kiểm tra lại sau khi có luồng nghiệp vụ.
 

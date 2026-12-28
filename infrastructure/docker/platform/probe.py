@@ -1,5 +1,6 @@
 """Kiểm tra ACL với hai kết nối AMQP thật, không dùng quyền quản trị."""
 from contextlib import closing
+import argparse
 import json
 from pathlib import Path
 from secrets import token_hex
@@ -28,7 +29,7 @@ def denied(connection, operation, label):
         raise RuntimeError('Unexpected permission: ' + label)
 
 
-def check_amqp(cfg, evidence=None):
+def check_amqp(cfg):
     exchange = cfg['RABBITMQ_SUBMISSION_EXCHANGE']
     queue = cfg['RABBITMQ_JUDGING_QUEUE']
     routing_key = cfg['RABBITMQ_DIAGNOSTIC_ROUTING_KEY']
@@ -77,11 +78,6 @@ def check_amqp(cfg, evidence=None):
         else:
             raise RuntimeError('Probe mismatch')
         print('OK AMQP publisher confirm, trace headers, redelivery, ack')
-        if evidence:
-            lines = json.dumps(events, indent=2)
-            if marker in lines:
-                raise AssertionError('AMQP diagnostic log contains error details')
-            evidence.write_text(lines, encoding='utf-8')
 
         def publish(channel):
             channel.confirm_delivery()
@@ -92,9 +88,18 @@ def check_amqp(cfg, evidence=None):
         for connection in (producer, consumer):
             denied(connection, lambda ch: ch.queue_declare(queue, durable=True), 'configure')
 
+        if marker in json.dumps(events):
+            raise AssertionError('AMQP diagnostic log contains error details')
+        return events
+
 
 if __name__ == '__main__':
     import platform_stack
 
-    platform_stack.BUILD.mkdir(exist_ok=True)
-    check_amqp(platform_stack.config(False), platform_stack.BUILD / 'amqp.json')
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
+    report = check_amqp(platform_stack.config(False))
+    if args.report:
+        with args.report.open('x', encoding='utf-8') as output:
+            json.dump(report, output)

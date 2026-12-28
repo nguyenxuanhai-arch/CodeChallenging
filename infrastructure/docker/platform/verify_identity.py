@@ -1,4 +1,5 @@
 """Real HTTPS integration check. Uses only disposable Docker databases and Mailpit."""
+import argparse
 import base64
 import contextlib
 import http.client
@@ -225,17 +226,15 @@ def exercise():
                        settings[USER]["IDENTITY_USER_SECRET"], settings[GATEWAY]["IDENTITY_GATEWAY_SECRET"]):
             assert marker not in contents
     print("Selected secret markers absent from service logs", flush=True)
-    if '--e05' in sys.argv:
-        output = Path(__file__).resolve().parent / 'build'
-        output.mkdir(exist_ok=True)
-        (output / 'identity.json').write_text(json.dumps(
-            dict(cases=len(correlation), events=evidence, missing=0, forbiddenMatches=0), indent=2),
-            encoding='utf-8')
+    return dict(cases=len(correlation), events=evidence, missing=0, forbiddenMatches=0)
 
 
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O")
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
     correlation = []
     runtime = {k: v for k, v in os.environ.items() if k.upper() in
                {"PATH", "SYSTEMROOT", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG"}}
@@ -266,4 +265,7 @@ if __name__ == "__main__":
                                    "-U", "postgres", "-d", "identity_test"], capture_output=True).returncode == 0
         wait(postgres_ready)
         sql(USER, "create table public.legacy_probe(value text); insert into public.legacy_probe values ('preserve')")
-        exercise()
+        report = exercise()
+    if args.report:
+        with args.report.open('x', encoding='utf-8') as output:
+            json.dump(report, output)
