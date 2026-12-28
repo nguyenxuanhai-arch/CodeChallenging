@@ -97,7 +97,8 @@ jobs:
       postgres:
         image: postgres:16.16
         env:
-          POSTGRES_PASSWORD: ci-disposable
+          POSTGRES_DB: ${{ matrix.service == 'auth-service' && 'auth_test' || 'service_test' }}
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
         ports:
           - 5432/tcp
         options: >-
@@ -112,15 +113,16 @@ jobs:
         env:
           MODULE: ${{ matrix.service }}
           DB_USERNAME: postgres
-          DB_PASSWORD: ci-disposable
-          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
-          EUREKA_CLIENT_ENABLED: 'false'
+          DB_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+          FIRST_MODULE: ${{ fromJSON(needs.detect-changes.outputs.modules)[0] }}
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/${{ matrix.service == 'auth-service' && 'auth_test' || 'service_test' }}
+          EUREKA_CLIENT_ENABLED: ${{ matrix.service == 'discovery-server' }}
           BASE: ${{ needs.detect-changes.outputs.base }}
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
-          if [[ "$MODULE" == '${{ fromJSON(needs.detect-changes.outputs.modules)[0] }}' ]]; then
+          if [[ "$MODULE" == "$FIRST_MODULE" ]]; then
             python3 scripts/check-quality.py java ${BASE:+--base "$BASE"}
           fi
           cd "backend/$MODULE"
@@ -142,7 +144,6 @@ jobs:
           node-version: '24.14.0'
       - run: node -v && npm -v
       - run: npm ci --prefix frontend --ignore-scripts
-      - run: exit 1 # CC-124 deliberate failure
       - env:
           BASE: ${{ needs.detect-changes.outputs.base }}
         run: python3 scripts/check-quality.py web ${BASE:+--base "$BASE"}
@@ -178,7 +179,7 @@ jobs:
       postgres:
         image: postgres:16.16
         env:
-          POSTGRES_PASSWORD: ci-disposable
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
         ports:
           - 5432/tcp
         options: >-
@@ -191,7 +192,7 @@ jobs:
           persist-credentials: false
       - env:
           PGPORT: ${{ job.services.postgres.ports[5432] }}
-          PGPASSWORD: ci-disposable
+          PGPASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
         run: bash .github/tooling/migration.sh
 
   infrastructure:
@@ -208,7 +209,7 @@ jobs:
 
   prototype:
     needs: detect-changes
-    if: false # CC-124 deliberate unexpected skip
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'prototype')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

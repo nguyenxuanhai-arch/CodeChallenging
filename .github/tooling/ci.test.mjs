@@ -1,6 +1,44 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { plan, groups, services, summary } from "./ci.mjs";
+import { detect, plan, groups, services, summary } from "./ci.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("real Git ranges keep earlier PR changes, both rename paths and deletions", () => {
+  const cwd = process.cwd();
+  const repo = mkdtempSync(join(tmpdir(), "cc124-"));
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  function commit() {
+    git("add", "-A");
+    git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+      "commit", "--no-gpg-sign", "-qm", "fixture");
+    return git("rev-parse", "HEAD");
+  }
+  try {
+    process.chdir(repo);
+    git("init", "-q");
+    mkdirSync("frontend");
+    mkdirSync("backend/auth-service", { recursive: true });
+    writeFileSync("README.md", "a");
+    writeFileSync("frontend/client.js", "a");
+    const base = commit();
+    renameSync("frontend/client.js", "backend/auth-service/new.java");
+    const moved = commit();
+    writeFileSync("README.md", "b");
+    const docs = commit();
+    assert.deepEqual(detect("push", moved, docs).jobs, []);
+    const pr = detect("pull_request", base, docs);
+    assert.ok(pr.jobs.includes("frontend") && pr.modules.includes("auth-service"));
+    unlinkSync("backend/auth-service/new.java");
+    assert.ok(detect("push", docs, commit()).modules.includes("auth-service"));
+    assert.deepEqual(detect("workflow_dispatch", base, docs).jobs, groups);
+  } finally {
+    process.chdir(cwd);
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
 
 test("documentation and executable docs", () => {
   assert.deepEqual(plan(["docs/README.md"]).jobs, []);

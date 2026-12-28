@@ -81,7 +81,10 @@ export function summary(expected, needs) {
 
 if (import.meta.main) {
   const env = process.env;
-  const log = line => appendFileSync(env.GITHUB_STEP_SUMMARY, line + "\n");
+  const log = line => {
+    console.log(line);
+    appendFileSync(env.GITHUB_STEP_SUMMARY, line + "\n");
+  };
   if (process.argv[2] === "detect") {
     const result = detect(env.GITHUB_EVENT_NAME, env.BEFORE, env.HEAD_SHA);
     log(JSON.stringify(result));
