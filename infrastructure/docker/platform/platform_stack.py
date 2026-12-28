@@ -164,9 +164,9 @@ GRANT CONNECT ON DATABASE {db} TO {role};
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT CREATE, USAGE ON SCHEMA public TO {role};
 """)
-        if owner == 'auth':
+        if owner in ('auth', 'user'):
             sql(cfg['POSTGRES_SUPERUSER_USERNAME'], db, cfg['POSTGRES_SUPERUSER_PASSWORD'],
-                f'CREATE SCHEMA IF NOT EXISTS auth_v1 AUTHORIZATION {role};')
+                f'CREATE SCHEMA IF NOT EXISTS {owner}_v1 AUTHORIZATION {role};')
     sql(cfg['POSTGRES_SUPERUSER_USERNAME'], 'postgres', cfg['POSTGRES_SUPERUSER_PASSWORD'],
         'REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;')
     vhost = cfg['RABBITMQ_VHOST']

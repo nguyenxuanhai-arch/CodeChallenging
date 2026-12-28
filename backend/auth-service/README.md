@@ -18,7 +18,7 @@ Package gốc là com.codechallenge.auth. Phiên bản HTTP nằm ở đường 
 - Access token opaque có hạn 15 phút. Cookie `cc_refresh` dùng Secure, HttpOnly, SameSite Strict. Refresh yêu cầu Origin khớp chính xác, đổi cả hai token, giữ hạn tối đa 30 ngày của phiên. Auth kiểm lại tài khoản, phiên, hạn và phiên bản quyền trên DB ở mỗi yêu cầu cần quyền. Đổi mật khẩu, gỡ phương thức, đổi trạng thái hoặc vai trò làm mất hiệu lực phiên cũ.
 - Để liên kết hoặc gỡ phương thức, đăng nhập lại trong cùng trình duyệt khi còn cookie hợp lệ của chính tài khoản đó. Dùng bearer mới trong 5 phút. Refresh không tính là xác thực lại. Callback kiểm lại phiên gốc, state dùng một lần và cookie `cc_flow`. Trang đích cố định là gốc web. Sau đăng nhập OAuth, web gọi refresh để nhận access token. Nếu trùng email, hướng người dùng đăng nhập bằng phương thức cũ rồi liên kết.
 - Flyway quản lý schema auth_v1. Các API JWT cũ đã được gỡ. Bảng cũ trong public được giữ nguyên nếu đã tồn tại. Chưa chuyển dữ liệu cũ sang v1.
-- [D26 G07](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904) còn mở trong [catalog](../contracts/catalog.json). Chưa mở đường introspection cho workload. Gateway chuyển các đường dẫn Auth v1 đến Auth qua Eureka, quyền trên phiên do Auth kiểm tra. `ProfileOutbox` ghi UUID cùng giao dịch kích hoạt. Adapter User phải tạo hồ sơ theo UUID một cách idempotent. Hiện chỉ có kiểm thử giao lại bằng adapter giả. Không có worker tự gửi profile sang User.
+- Auth ghi UUID vào outbox cùng giao dịch kích hoạt bằng email hoặc OAuth. Với profile `identity`, worker gửi lại đến khi User xác nhận. Auth cấp JWT cho workload và xác minh phiên hiện hành ở từng lần introspection. Xem [hợp đồng nội bộ, biến môi trường và cách chạy](../user-service/README.md). [D26 G07](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904) còn mở cho triển khai dùng chung.
 
 ## Giới hạn tần suất
 
@@ -39,8 +39,8 @@ JDK 21, PostgreSQL 17. Chỉ chạy test với DB riêng tên `auth_test`, ngư�
 | AC | Bằng chứng kiểm thử | Giới hạn |
 | --- | --- | --- |
 | 1 | AuthApiTests kiểm đầu vào, email trùng, hash, xác minh, reset, đổi mật khẩu và gửi lại mail | Chưa thử SMTP thật |
-| 2 | Hai refresh cùng lúc, phiên A thu hồi B, khác chủ, hết hạn, khóa, đổi quyền, rollback | Chưa đo tải hoặc kiểm giới hạn tần suất |
-| 3 | Retry outbox sau lỗi, kiểm quyền theo chủ phiên và revision | Chưa chạy User, Gateway, D25-E02/E08 liên dịch vụ |
+| 2 | Hai refresh cùng lúc, phiên A thu hồi B, khác chủ, hết hạn, khóa, đổi quyền, rollback | Đã kiểm giới hạn tần suất trên một tiến trình, chưa đo tải |
+| 3 | Kiểm bằng verify_identity.py với Auth, Gateway, User, PostgreSQL và Mailpit thật | Xem phạm vi D25-E02/E08 trong báo cáo |
 | 4 | AuthApiTests kiểm callback, PKCE, replay, liên kết và phương thức cuối. ProvidersTests giả lập token endpoint, GitHub API và bộ giải mã Google | Chưa xác minh chữ ký với khóa Google thật hoặc chạy trình duyệt với nhà cung cấp |
 
 ## Căn cứ kỹ thuật
