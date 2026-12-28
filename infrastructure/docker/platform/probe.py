@@ -5,10 +5,11 @@ from secrets import token_hex
 import pika
 
 
-def connect(username, password):
+def connect(cfg, account):
     return pika.BlockingConnection(pika.ConnectionParameters(
-        host='127.0.0.1', port=15673, virtual_host='cc-local',
-        credentials=pika.PlainCredentials(username, password),
+        host=cfg['RABBITMQ_HOST'], port=int(cfg['RABBITMQ_AMQP_PORT']),
+        virtual_host=cfg['RABBITMQ_VHOST'],
+        credentials=pika.PlainCredentials(cfg[account + '_USERNAME'], cfg[account + '_PASSWORD']),
         blocked_connection_timeout=10, socket_timeout=5))
 
 
@@ -25,13 +26,15 @@ def denied(connection, operation, label):
 
 
 def check_amqp(cfg):
-    exchange, queue = 'cc.local.probe', 'cc.local.probe.jobs'
-    with closing(connect('submission', cfg['CC_PUBLISH'])) as producer, \
-            closing(connect('judging', cfg['CC_CONSUME'])) as consumer:
+    exchange = cfg['RABBITMQ_SUBMISSION_EXCHANGE']
+    queue = cfg['RABBITMQ_JUDGING_QUEUE']
+    routing_key = cfg['RABBITMQ_DIAGNOSTIC_ROUTING_KEY']
+    with closing(connect(cfg, 'RABBITMQ_SUBMISSION_PUBLISHER')) as producer, \
+            closing(connect(cfg, 'RABBITMQ_JUDGING_CONSUMER')) as consumer:
         message = token_hex(16).encode()
         publisher = producer.channel()
         publisher.confirm_delivery()
-        publisher.basic_publish(exchange, 'probe', message, mandatory=True)
+        publisher.basic_publish(exchange, routing_key, message, mandatory=True)
         reader = consumer.channel()
         for _ in range(100):
             method, _, payload = reader.basic_get(queue, auto_ack=False)
@@ -46,7 +49,7 @@ def check_amqp(cfg):
 
         def publish(channel):
             channel.confirm_delivery()
-            channel.basic_publish(exchange, 'probe', message, mandatory=True)
+            channel.basic_publish(exchange, routing_key, message, mandatory=True)
 
         denied(producer, lambda ch: ch.basic_get(queue), 'Submission read')
         denied(consumer, publish, 'Judging write')

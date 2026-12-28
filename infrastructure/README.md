@@ -1,6 +1,6 @@
 # Hạ tầng cục bộ
 
-Để chạy bảy module với DB và quyền riêng, dùng [hướng dẫn local CC-56](local/README.md). Các lệnh phía dưới chỉ dùng khi cần chạy riêng hạ tầng cũ.
+Để chạy bảy module với DB và quyền riêng, dùng [hạ tầng Docker và kiểm thử tích hợp](docker/platform/README.md). Các lệnh phía dưới chỉ dùng khi cần chạy riêng hạ tầng cũ.
 
 Hai cấu hình Docker Compose tách biệt cho PostgreSQL/pgAdmin và RabbitMQ. Chúng cung cấp dịch vụ phụ trợ cục bộ, chưa phải cấu hình triển khai toàn bộ CodeChallenging.
 
@@ -28,7 +28,7 @@ foreach ($stack in 'postgres', 'rabbitmq') {
 }
 ```
 
-Hai file `.env` được Git ignore; mẫu chứa mật khẩu rỗng để bắt buộc điền trước khi sử dụng.
+Hai file `.env` được Git ignore. Mẫu mô tả tài khoản, DB và cổng host. Điền mật khẩu local trước khi dùng. Nếu khởi động lại tập dữ liệu cũ, dùng thông tin đăng nhập đã khởi tạo volume.
 
 ## Kiểm tra và chạy
 
