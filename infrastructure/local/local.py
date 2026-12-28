@@ -1,5 +1,6 @@
 """CC-56. Chỉ dùng trên máy phát triển với dữ liệu giả."""
 import argparse
+from contextlib import contextmanager, nullcontext
 import base64
 import json
 import os
@@ -21,7 +22,7 @@ OWNERS = ('auth', 'user', 'problem', 'submission', 'learning', 'ai_tutor')
 PORTS = {'discovery-server': 8761, 'auth-service': 8081, 'user-service': 8082,
          'problem-service': 8083, 'submission-service': 8084, 'judging-service': 8085,
          'api-gateway': 8080}
-KEYS = ['CC_PG_ADMIN', 'CC_MQ_ADMIN', 'CC_JWT', 'CC_PUBLISH', 'CC_CONSUME',
+KEYS = ['CC_PG_ADMIN', 'CC_MQ_ADMIN', 'CC_PUBLISH', 'CC_CONSUME',
         *['CC_DB_' + owner.upper() for owner in OWNERS]]
 HTTP = build_opener(ProxyHandler({}))
 VHOST = 'cc-local'
@@ -37,6 +38,7 @@ def config(create):
     if not ENV.exists():
         raise SystemExit('Run setup first')
     values = dict(line.split('=', 1) for line in ENV.read_text().splitlines() if line)
+    values.pop('CC_JWT', None)  # Accept .env created by CC-56.
     if set(values) != set(KEYS) or len(set(values.values())) != len(KEYS) or not all(
             re.fullmatch('[a-f0-9]{96}', value) for value in values.values()):
         raise SystemExit('Invalid local .env. Restore the generated values.')
@@ -87,6 +89,9 @@ GRANT CONNECT ON DATABASE {db} TO {role};
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT CREATE, USAGE ON SCHEMA public TO {role};
 """)
+        if owner == 'auth':
+            sql('postgres', db, cfg['CC_PG_ADMIN'],
+                'CREATE SCHEMA IF NOT EXISTS auth_v1 AUTHORIZATION auth_app;')
     sql('postgres', 'postgres', cfg['CC_PG_ADMIN'],
         'REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;')
     for user, key, write, read in [
@@ -108,12 +113,35 @@ def service_env(name):
     if owner in OWNERS:
         env.update(DB_USERNAME=owner + '_app', DB_PASSWORD=cfg['CC_DB_' + owner.upper()],
                    SPRING_DATASOURCE_URL=f'jdbc:postgresql://127.0.0.1:15432/{owner}_db')
-    if owner == 'auth':
-        env['JWT_SECRET'] = cfg['CC_JWT']
     if owner in ('submission', 'judging'):
         env.update(AMQP_USER=owner, AMQP_PASSWORD=cfg['CC_PUBLISH' if owner == 'submission' else 'CC_CONSUME'],
                    SPRING_RABBITMQ_PORT='15673', SPRING_RABBITMQ_HOST='127.0.0.1')
     return env
+
+
+@contextmanager
+def auth_test_database(env):
+    """Run Auth tests on a disposable DB, never against the local account store."""
+    password = secrets.token_hex(48)
+    container = sp.check_output([
+        'docker', 'run', '--rm', '-d', '-p', '127.0.0.1::5432',
+        '-e', 'POSTGRES_PASSWORD', '-e', 'POSTGRES_DB=auth_test', 'postgres:16',
+    ], env={**os.environ, 'POSTGRES_PASSWORD': password}, text=True).strip()
+    try:
+        port = sp.check_output(['docker', 'port', container, '5432/tcp'], text=True)
+        port = int(port.strip().rsplit(':', 1)[-1])
+        env.update(DB_USERNAME='postgres', DB_PASSWORD=password,
+                   SPRING_DATASOURCE_URL=f'jdbc:postgresql://127.0.0.1:{port}/auth_test')
+        for _ in range(60):
+            if sp.run(['docker', 'exec', container, 'pg_isready', '-q',
+                       '-h', '127.0.0.1', '-U', 'postgres', '-d', 'auth_test']).returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise SystemExit('Auth test database not ready')
+        yield
+    finally:
+        sp.run(['docker', 'stop', container], check=True, stdout=sp.DEVNULL)
 
 
 def build():
@@ -126,7 +154,8 @@ def build():
         if name != 'discovery-server':
             env['EUREKA_CLIENT_ENABLED'] = 'false'
         print('Maven verify', name, flush=True)
-        with (BUILD / (name + '-verify.log')).open('w') as out:
+        database = auth_test_database(env) if name == 'auth-service' else nullcontext()
+        with database, (BUILD / (name + '-verify.log')).open('w') as out:
             result = sp.run(cmd + ['-B', 'clean', 'verify'], cwd=folder, env=env,
                             stdout=out, stderr=sp.STDOUT)
         if result.returncode:
@@ -188,7 +217,7 @@ def check_port(port):
         probe.bind(('127.0.0.1', port))
 
 
-def start(legacy):
+def start():
     existing = running()
     if existing:
         raise SystemExit('Stop the running CC-56 services first')
@@ -203,8 +232,6 @@ def start(legacy):
         marker = secrets.token_hex(16)
         (BUILD / (name + '.id')).write_text(marker)
         env = service_env(name)
-        if legacy and name == 'api-gateway':
-            env['SPRING_PROFILES_ACTIVE'] = 'local,legacy'
         with (BUILD / (name + '.log')).open('w') as out:
             proc = sp.Popen(['java', '-Xms32m', '-Xmx192m', '-XX:ActiveProcessorCount=2',
                              '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-Dcc.local=' + marker,
@@ -236,7 +263,7 @@ def require(ok, label):
     print('OK', label)
 
 
-def smoke(legacy):
+def smoke():
     for name, port in PORTS.items():
         require(up(port), name)
     for method, path in [('POST', '/actuator/health'), ('GET', '/actuator/env'), ('GET', '/auth/logout')]:
@@ -248,9 +275,8 @@ def smoke(legacy):
         require(http(8080, path)[0] == 404, 'No public route ' + path)
     require(http(8080, '/local/problem-health', 'POST')[0] == 404, 'Probe GET only')
     code = http(8080, '/api/auth/login', 'POST')[0]
-    expected = http(8081, '/auth/login', 'POST')[0] if legacy else 404
-    require(code == expected and (not legacy or code in (400, 401, 403, 422)),
-            f'Legacy login empty POST: {code}')
+    require(code == 404, 'No legacy login route')
+    require(http(8081, '/api/v1/auth/sessions')[0] == 401, 'Auth rejects missing bearer')
     check_databases()
     from probe import check_amqp
     check_amqp(cfg)
@@ -277,7 +303,6 @@ ROLLBACK;
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['setup', 'build', 'start', 'status', 'smoke', 'stop'])
-    parser.add_argument('--legacy', action='store_true')
     args = parser.parse_args()
     BUILD.mkdir(exist_ok=True)
     cfg = config(args.action == 'setup')
@@ -286,9 +311,9 @@ if __name__ == '__main__':
     elif args.action == 'build':
         build()
     elif args.action == 'start':
-        start(args.legacy)
+        start()
     elif args.action == 'smoke':
-        smoke(args.legacy)
+        smoke()
     elif args.action == 'stop':
         stop()
     else:

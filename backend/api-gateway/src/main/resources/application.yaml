@@ -36,27 +36,3 @@ spring:
                 - SetPath=/actuator/health
 server:
   address: 127.0.0.1
----
-spring:
-  config:
-    activate:
-      on-profile: "local & legacy"
-  cloud:
-    gateway:
-      server:
-        webflux:
-          routes:
-            - id: local-health
-              uri: lb://PROBLEM-SERVICE
-              predicates:
-                - Path=/local/problem-health
-                - Method=GET
-              filters:
-                - SetPath=/actuator/health
-            - id: legacy-auth
-              uri: lb://AUTH-SERVICE
-              predicates:
-                - Path=/api/auth/login,/api/auth/register,/api/auth/refresh
-                - Method=POST
-              filters:
-                - StripPrefix=1
