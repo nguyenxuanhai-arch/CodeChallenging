@@ -58,3 +58,186 @@ jobs:
           CHECK_EVENT: ${{ github.event_name }}
           CHECK_BRANCH: ${{ github.ref_name }}
         run: node .github/tooling/check-whitespace.mjs
+
+      - run: node --test .github/tooling/ci.test.mjs .github/tooling/e07.test.mjs
+      - run: node .github/tooling/e07.mjs
+
+  detect-changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      modules: ${{ steps.plan.outputs.modules }}
+      base: ${{ steps.plan.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - id: plan
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node .github/tooling/ci.mjs detect
+
+  backend:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'backend')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.detect-changes.outputs.modules) }}
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_PASSWORD: ci-disposable
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify selected service
+        env:
+          MODULE: ${{ matrix.service }}
+          DB_USERNAME: postgres
+          DB_PASSWORD: ci-disposable
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+          EUREKA_CLIENT_ENABLED: 'false'
+          BASE: ${{ needs.detect-changes.outputs.base }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          if [[ "$MODULE" == '${{ fromJSON(needs.detect-changes.outputs.modules)[0] }}' ]]; then
+            python3 scripts/check-quality.py java ${BASE:+--base "$BASE"}
+          fi
+          cd "backend/$MODULE"
+          sh ./mvnw -B -ntp -DfailIfNoTests=true clean verify
+          python3 ../../.github/tooling/reports.py
+
+  frontend:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'frontend')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - run: npm ci --prefix frontend --ignore-scripts
+      - run: exit 1 # CC-124 deliberate failure
+      - env:
+          BASE: ${{ needs.detect-changes.outputs.base }}
+        run: python3 scripts/check-quality.py web ${BASE:+--base "$BASE"}
+      - run: npm --prefix frontend test -- --watchAll=false --runInBand --json --outputFile=results.json
+      - run: node -e "const r=require('./frontend/results.json'); if(!r.numPassedTests || r.numPendingTests || r.numTodoTests) process.exit(1)"
+      - run: npm --prefix frontend run build
+
+  contracts:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'contracts')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - run: npm ci --prefix .github/tooling --ignore-scripts
+      - env:
+          CONTRACT_BASE: ${{ needs.detect-changes.outputs.base }}
+        run: npm --prefix .github/tooling run check:contracts
+
+  migration:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'migration')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_PASSWORD: ci-disposable
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGPASSWORD: ci-disposable
+        run: bash .github/tooling/migration.sh
+
+  infrastructure:
+    needs: detect-changes
+    if: contains(fromJSON(needs.detect-changes.outputs.jobs), 'infrastructure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/tooling/platform.sh
+
+  prototype:
+    needs: detect-changes
+    if: false # CC-124 deliberate unexpected skip
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - run: python3 docs/requirements/check_d18.py
+      - run: node docs/design/regression.cjs
+
+  ci-summary:
+    needs: [detect-changes, repository-quality, backend, frontend, contracts, migration, infrastructure, prototype]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.14.0'
+      - run: node -v && npm -v
+      - env:
+          EXPECTED: ${{ needs.detect-changes.outputs.jobs }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: node .github/tooling/ci.mjs summary

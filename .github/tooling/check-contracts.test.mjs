@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -102,7 +103,8 @@ function fixtureSchema(schema) {
 
 const operations = checkPublicScope(publicContract);
 const definitions = fixtureSchema(publicContract.components.schemas);
-for (const fixture of readJson("fixtures/http.json")) {
+const baseline = process.env.CONTRACT_BASE ? previous("fixtures/http.json").filter(f => f.valid) : [];
+for (const fixture of [...readJson("fixtures/http.json"), ...baseline]) {
   test(fixture.name, () => {
     const operation = operations.get(fixture.operationId);
     assert.ok(operation, `Không tìm thấy ${fixture.operationId}`);
@@ -141,6 +143,32 @@ test("Manifest đánh dấu sẵn sàng phải khóa phiên bản test và đầ
 const eventCatalog = contractCatalog.events;
 const eventSchema = readJson(eventCatalog.file);
 const eventFixtures = readJson("fixtures/events-v1.json");
+// Replay the supported baseline through the current schemas as well.
+function previous(file) {
+  const base = process.env.CONTRACT_BASE;
+  assert.match(base, /^[a-f0-9]{40}$/u);
+  return JSON.parse(execFileSync("git", ["show", base + ":backend/contracts/" + file], { encoding: "utf8" }));
+}
+
+if (process.env.CONTRACT_BASE) {
+  test("Keep supported operations, version and event fixtures", () => {
+    const old = previous(catalog.file);
+    for (const [path, item] of Object.entries(old.paths)) {
+      for (const method of Object.keys(item).filter(key => httpMethods.has(key))) {
+        assert.equal(publicContract.paths[path]?.[method]?.operationId, item[method].operationId);
+        for (const status of Object.keys(item[method].responses))
+          assert.ok(publicContract.paths[path][method].responses[status]);
+      }
+    }
+    if (JSON.stringify(old) !== JSON.stringify(publicContract)) {
+      const version = value => value.split(".").map(Number);
+      const [major, minor, patch] = version(old.info.version);
+      const [nextMajor, nextMinor, nextPatch] = version(publicContract.info.version);
+      assert.ok(nextMajor === major && (nextMinor > minor || (nextMinor === minor && nextPatch > patch)));
+    }
+    for (const event of previous("fixtures/events-v1.json")) assert.ok(validateEvent(event));
+  });
+}
 const validateEventShape = ajv.compile(eventSchema);
 
 function validateEvent(event) {
