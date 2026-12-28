@@ -1,158 +1,158 @@
 [
-    {
-        "eventId": "evt-JudgingRunRequested",
-        "eventType": "JudgingRunRequested",
-        "schemaVersion": 1,
-        "producer": "submission",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-JudgingRunRequested",
-        "payload": {
-            "receiptId": "fixture-receiptId",
-            "judgingRunId": "fixture-judgingRunId",
-            "configId": "fixture-configId"
-        }
-    },
-    {
-        "eventId": "evt-LabSubmissionReceived",
-        "eventType": "LabSubmissionReceived",
-        "schemaVersion": 1,
-        "producer": "submission",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-LabSubmissionReceived",
-        "payload": {
-            "receiptId": "fixture-receiptId",
-            "judgingRunId": "fixture-judgingRunId",
-            "classId": "fixture-classId",
-            "labId": "fixture-labId",
-            "labItemId": "fixture-labItemId",
-            "labItemVersionId": "fixture-labItemVersionId",
-            "membershipId": "fixture-membershipId",
-            "labAssignmentRevisionId": "fixture-labAssignmentRevisionId",
-            "deadlineVersionId": "fixture-deadlineVersionId",
-            "configId": "fixture-configId",
-            "receivedAt": "2026-12-27T13:00:00Z",
-            "receiptOrder": 1,
-            "eligibleForGrade": false
-        }
-    },
-    {
-        "eventId": "evt-SubmissionResultEffective",
-        "eventType": "SubmissionResultEffective",
-        "schemaVersion": 1,
-        "producer": "submission",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-SubmissionResultEffective",
-        "payload": {
-            "receiptId": "fixture-receiptId",
-            "judgingRunId": "fixture-judgingRunId",
-            "configId": "fixture-configId",
-            "resultVersion": 1,
-            "verdict": "WA",
-            "score": "9.00",
-            "solved": false,
-            "contextKind": "LAB",
-            "labId": "fixture-lab",
-            "labItemId": "fixture-item",
-            "sourceSeq": 0
-        },
-        "operationId": "fixture-operation"
-    },
-    {
-        "eventId": "evt-LabGradeSourceChanged",
-        "eventType": "LabGradeSourceChanged",
-        "schemaVersion": 1,
-        "producer": "submission",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-LabGradeSourceChanged",
-        "payload": {
-            "labId": "fixture-labId",
-            "sourceSeq": 1
-        }
-    },
-    {
-        "eventId": "evt-LabAssigned",
-        "eventType": "LabAssigned",
-        "schemaVersion": 1,
-        "producer": "learning",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-LabAssigned",
-        "payload": {
-            "classId": "fixture-classId",
-            "labId": "fixture-labId",
-            "labAssignmentRevisionId": "fixture-labAssignmentRevisionId",
-            "deadlineVersionId": "fixture-deadlineVersionId"
-        }
-    },
-    {
-        "eventId": "evt-LabDeadlineChanged",
-        "eventType": "LabDeadlineChanged",
-        "schemaVersion": 1,
-        "producer": "learning",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-LabDeadlineChanged",
-        "payload": {
-            "labId": "fixture-labId",
-            "deadlineVersionId": "fixture-deadlineVersionId",
-            "deadlineVersionNo": 1,
-            "dueAt": "2026-12-27T13:00:00Z"
-        }
-    },
-    {
-        "eventId": "evt-LabAccessRevoked",
-        "eventType": "LabAccessRevoked",
-        "schemaVersion": 1,
-        "producer": "learning",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-LabAccessRevoked",
-        "payload": {
-            "labId": "fixture-labId",
-            "membershipId": "fixture-membershipId",
-            "labAssignmentRevisionId": "fixture-labAssignmentRevisionId"
-        }
-    },
-    {
-        "eventId": "evt-LabDeadlineReminderDue",
-        "eventType": "LabDeadlineReminderDue",
-        "schemaVersion": 1,
-        "producer": "learning",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-LabDeadlineReminderDue",
-        "payload": {
-            "reminderId": "fixture-reminderId",
-            "labId": "fixture-labId",
-            "deadlineVersionId": "fixture-deadlineVersionId",
-            "recipientId": "fixture-recipientId",
-            "scheduledAt": "2026-12-27T13:00:00Z"
-        }
-    },
-    {
-        "eventId": "evt-GradebookPublished",
-        "eventType": "GradebookPublished",
-        "schemaVersion": 1,
-        "producer": "learning",
-        "occurredAt": "2026-12-27T13:00:00Z",
-        "aggregateId": "fixture-aggregate",
-        "aggregateRevision": 1,
-        "sourceChangeId": "change-GradebookPublished",
-        "payload": {
-            "labId": "fixture-labId",
-            "gradebookVersionId": "fixture-gradebookVersionId"
-        }
+  {
+    "eventId": "evt-JudgingRunRequested",
+    "eventType": "JudgingRunRequested",
+    "schemaVersion": 1,
+    "producer": "submission",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-JudgingRunRequested",
+    "payload": {
+      "receiptId": "fixture-receiptId",
+      "judgingRunId": "fixture-judgingRunId",
+      "configId": "fixture-configId"
     }
+  },
+  {
+    "eventId": "evt-LabSubmissionReceived",
+    "eventType": "LabSubmissionReceived",
+    "schemaVersion": 1,
+    "producer": "submission",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-LabSubmissionReceived",
+    "payload": {
+      "receiptId": "fixture-receiptId",
+      "judgingRunId": "fixture-judgingRunId",
+      "classId": "fixture-classId",
+      "labId": "fixture-labId",
+      "labItemId": "fixture-labItemId",
+      "labItemVersionId": "fixture-labItemVersionId",
+      "membershipId": "fixture-membershipId",
+      "labAssignmentRevisionId": "fixture-labAssignmentRevisionId",
+      "deadlineVersionId": "fixture-deadlineVersionId",
+      "configId": "fixture-configId",
+      "receivedAt": "2026-12-27T13:00:00Z",
+      "receiptOrder": 1,
+      "eligibleForGrade": false
+    }
+  },
+  {
+    "eventId": "evt-SubmissionResultEffective",
+    "eventType": "SubmissionResultEffective",
+    "schemaVersion": 1,
+    "producer": "submission",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-SubmissionResultEffective",
+    "payload": {
+      "receiptId": "fixture-receiptId",
+      "judgingRunId": "fixture-judgingRunId",
+      "configId": "fixture-configId",
+      "resultVersion": 1,
+      "verdict": "WA",
+      "score": "9.00",
+      "solved": false,
+      "contextKind": "LAB",
+      "labId": "fixture-lab",
+      "labItemId": "fixture-item",
+      "sourceSeq": 0
+    },
+    "operationId": "fixture-operation"
+  },
+  {
+    "eventId": "evt-LabGradeSourceChanged",
+    "eventType": "LabGradeSourceChanged",
+    "schemaVersion": 1,
+    "producer": "submission",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-LabGradeSourceChanged",
+    "payload": {
+      "labId": "fixture-labId",
+      "sourceSeq": 1
+    }
+  },
+  {
+    "eventId": "evt-LabAssigned",
+    "eventType": "LabAssigned",
+    "schemaVersion": 1,
+    "producer": "learning",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-LabAssigned",
+    "payload": {
+      "classId": "fixture-classId",
+      "labId": "fixture-labId",
+      "labAssignmentRevisionId": "fixture-labAssignmentRevisionId",
+      "deadlineVersionId": "fixture-deadlineVersionId"
+    }
+  },
+  {
+    "eventId": "evt-LabDeadlineChanged",
+    "eventType": "LabDeadlineChanged",
+    "schemaVersion": 1,
+    "producer": "learning",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-LabDeadlineChanged",
+    "payload": {
+      "labId": "fixture-labId",
+      "deadlineVersionId": "fixture-deadlineVersionId",
+      "deadlineVersionNo": 1,
+      "dueAt": "2026-12-27T13:00:00Z"
+    }
+  },
+  {
+    "eventId": "evt-LabAccessRevoked",
+    "eventType": "LabAccessRevoked",
+    "schemaVersion": 1,
+    "producer": "learning",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-LabAccessRevoked",
+    "payload": {
+      "labId": "fixture-labId",
+      "membershipId": "fixture-membershipId",
+      "labAssignmentRevisionId": "fixture-labAssignmentRevisionId"
+    }
+  },
+  {
+    "eventId": "evt-LabDeadlineReminderDue",
+    "eventType": "LabDeadlineReminderDue",
+    "schemaVersion": 1,
+    "producer": "learning",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-LabDeadlineReminderDue",
+    "payload": {
+      "reminderId": "fixture-reminderId",
+      "labId": "fixture-labId",
+      "deadlineVersionId": "fixture-deadlineVersionId",
+      "recipientId": "fixture-recipientId",
+      "scheduledAt": "2026-12-27T13:00:00Z"
+    }
+  },
+  {
+    "eventId": "evt-GradebookPublished",
+    "eventType": "GradebookPublished",
+    "schemaVersion": 1,
+    "producer": "learning",
+    "occurredAt": "2026-12-27T13:00:00Z",
+    "aggregateId": "fixture-aggregate",
+    "aggregateRevision": 1,
+    "sourceChangeId": "change-GradebookPublished",
+    "payload": {
+      "labId": "fixture-labId",
+      "gradebookVersionId": "fixture-gradebookVersionId"
+    }
+  }
 ]
