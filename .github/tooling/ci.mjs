@@ -1,0 +1,122 @@
+import { execFileSync } from "node:child_process";
+import { appendFileSync, readFileSync } from "node:fs";
+
+export const services = ["api-gateway", "auth-service", "user-service", "problem-service",
+  "submission-service", "judging-service", "discovery-server"];
+export const groups = ["backend", "frontend", "migration", "infrastructure"];
+const identity = services.slice(0, 3);
+const grading = services.slice(3, 6);
+
+export function plan(files) {
+  const jobs = new Set(), modules = new Set(), reasons = new Set();
+  function select(reason, ...names) {
+    reasons.add(reason);
+    for (const name of names) jobs.add(name);
+  }
+  function backend(names) {
+    jobs.add("backend");
+    for (const name of names) modules.add(name);
+  }
+  function full(reason) {
+    select(reason, ...groups);
+    backend(services);
+  }
+  if (!files?.length) full("No reliable range");
+  for (const path of files ?? []) {
+    if (/\.md$/i.test(path) && !/openapi|asyncapi|\.schema\.|\/events?\//i.test(path)) {
+      reasons.add("Documentation");
+      continue;
+    }
+    if (/^backend\/contracts\/|openapi|asyncapi|\.schema\.|\/events?\//i.test(path)) {
+      throw Error("Contract changes require the versioned contract suite from develop");
+    }
+    const [, service] = path.split("/");
+    if (/^(ai|backend\/ai-tutor-service)\//i.test(path))
+      throw Error("AI module requires a mapped mock test runner before integration");
+    if (path.includes("/db/migration/"))
+      throw Error("Missing database upgrade fixture for " + service);
+    if (path.startsWith("backend/") && services.includes(service)) {
+      backend(identity.includes(service) ? identity : grading.includes(service) ? grading : services);
+      select(service);
+      if (/\/(controller|api|routes?)\/|Controller\.java$|Routes\.java$/i.test(path))
+        select("HTTP consumer", "frontend");
+      if (/migration|\.sql$/i.test(path)) select("Database", "migration");
+      if (/Dockerfile|application.*\.(properties|ya?ml)/i.test(path))
+        select("Service configuration", "infrastructure");
+    } else if (path.startsWith("frontend/")) {
+      select("Client", "frontend");
+    } else if (path.startsWith("infrastructure/")) {
+      select("Runtime dependencies", "infrastructure", "migration");
+      backend(services);
+    } else if (/^docs\/(design|requirements)\//.test(path)) {
+      throw Error("Executable docs require the regression suite from develop");
+    } else full("Shared or unclassified change");
+  }
+  return { jobs: [...jobs], modules: [...modules], reasons: [...reasons] };
+}
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trimEnd();
+export function detect(event, before, head) {
+  let base = "";
+  let files;
+  if (event !== "workflow_dispatch" && [before, head].every(x => /^[a-f0-9]{40}$/.test(x))) {
+    try {
+      base = event === "pull_request" ? git("merge-base", before, head) : git("rev-parse", "--verify", before + "^{commit}");
+      // --no-renames reports both endpoints as delete + add, even across modules.
+      files = git("diff", "--name-only", "-z", "--no-renames", base, head, "--").split("\0").filter(Boolean);
+    } catch {
+      base = "";
+    }
+  }
+  return { base, head, ...plan(files) };
+}
+
+export function summary(expected, needs) {
+  if (!Array.isArray(expected) || new Set(expected).size !== expected.length ||
+      expected.some(job => !groups.includes(job))) throw Error("Invalid job list");
+  return ["detect-changes", "repository-quality", ...groups].map(job => {
+    const required = !groups.includes(job) || expected.includes(job);
+    const actual = needs[job]?.result ?? "missing";
+    return { job, required, actual, ok: required ? actual === "success" : actual === "skipped" };
+  });
+}
+
+export function verifyModules(expected, sha, read) {
+  if (!expected.length || new Set(expected).size !== expected.length)
+    throw Error("Invalid backend plan");
+  for (const name of expected) {
+    if (!services.includes(name)) throw Error("Unknown module");
+    const report = read(name);
+    if (report?.module !== name || report.sha !== sha || !Number.isInteger(report.tests) ||
+        report.tests < 1 || report.failures !== 0 || report.errors !== 0 || report.skipped !== 0)
+      throw Error("Missing or invalid test evidence: " + name);
+  }
+}
+
+if (import.meta.main) {
+  const env = process.env;
+  const log = line => {
+    console.log(line);
+    appendFileSync(env.GITHUB_STEP_SUMMARY, line + "\n");
+  };
+  if (process.argv[2] === "detect") {
+    const result = detect(env.GITHUB_EVENT_NAME, env.BEFORE, env.HEAD_SHA);
+    log(JSON.stringify(result));
+    for (const [key, value] of Object.entries(result))
+      appendFileSync(env.GITHUB_OUTPUT, key + "=" + JSON.stringify(value) + "\n");
+    appendFileSync(env.GITHUB_OUTPUT, "base_sha=" + result.base + "\n");
+  } else {
+    const rows = summary(JSON.parse(env.EXPECTED), JSON.parse(env.NEEDS));
+    log("Job | Expected | Actual | Result\n---|---|---|---");
+    for (const row of rows)
+      log([row.job, row.required ? "required" : "N/A", row.actual, row.ok ? "OK" : "FAIL"].join(" | "));
+    if (rows.some(row => !row.ok)) process.exitCode = 1;
+    if (JSON.parse(env.EXPECTED).includes("backend")) {
+      verifyModules(JSON.parse(env.MODULES), env.GITHUB_SHA, name => {
+        const report = JSON.parse(readFileSync("reports/" + name + ".json", "utf8"));
+        log(name + ": " + report.tests + " tests");
+        return report;
+      });
+    }
+  }
+}
