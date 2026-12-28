@@ -106,7 +106,17 @@ function fixtureSchema(schema) {
 
 const operations = checkPublicScope(publicContract);
 const definitions = fixtureSchema(publicContract.components.schemas);
-const baseline = process.env.CONTRACT_BASE ? previous("fixtures/http.json").filter(f => f.valid) : [];
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const base = process.env.CONTRACT_BASE;
+function hasBaseline(sha) {
+  assert.match(sha, /^[a-f0-9]{40}$/u);
+  const entry = execFileSync("git", ["ls-tree", sha + "^{commit}", "--", "backend/contracts"],
+    { cwd: root, encoding: "utf8" });
+  return entry.length > 0;
+}
+const replay = base && hasBaseline(base);
+if (base && !replay) console.log("First release: no backend/contracts at " + base + "; checking current contracts only");
+const baseline = replay ? previous("fixtures/http.json").filter(f => f.valid) : [];
 for (const fixture of [...readJson("fixtures/http.json"), ...baseline]) {
   test(fixture.name, () => {
     const operation = operations.get(fixture.operationId);
@@ -152,7 +162,6 @@ const covered = new Set(["catalog.json", catalog.file, eventCatalog.file,
   "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
   "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
 function checkCoverage(files, contents = path => checkoutContents(resolve(root, path))) {
   const missing = files.filter(path => !covered.has(path) && contractFile(path, contents));
   assert.deepEqual(missing, [], "Unvalidated contract(s): " + missing.join(", "));
@@ -217,12 +226,10 @@ test("Malformed candidate files cannot silently pass coverage", () => {
 
 // Replay the supported baseline through the current schemas as well.
 function previous(file) {
-  const base = process.env.CONTRACT_BASE;
-  assert.match(base, /^[a-f0-9]{40}$/u);
-  return JSON.parse(execFileSync("git", ["show", base + ":backend/contracts/" + file], { encoding: "utf8" }));
+  return JSON.parse(execFileSync("git", ["show", base + ":backend/contracts/" + file], { cwd: root, encoding: "utf8" }));
 }
 
-if (process.env.CONTRACT_BASE) {
+if (replay) {
   test("Keep supported operations, version and event fixtures", () => {
     const old = previous(catalog.file);
     for (const [path, item] of Object.entries(old.paths)) {

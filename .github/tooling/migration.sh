@@ -18,17 +18,28 @@ for domain in auth user; do
   directory="$service/src/main/resources/db/migration"
   schema="${domain}_v1"
   libs="$work/$domain-libs"
+  entry=$(git ls-tree "$base" -- "$directory")
+  if [[ -n $entry ]]; then
+    git archive "$base" "$directory" | tar -x -C "$work"
+    previous="$work/$directory"
+    initial=("$previous"/V1__*.sql)
+    [[ ${#initial[@]} == 1 && -f ${initial[0]} ]] ||
+      { echo "$domain: invalid V1 in baseline $base" >&2; exit 1; }
+  fi
   (cd "$service" && sh ./mvnw -B -ntp dependency:copy-dependencies \
     -DincludeScope=runtime "-DoutputDirectory=$libs")
-  git archive "$base" "$directory" | tar -x -C "$work"
-  previous="$work/$directory"
-
-  createdb "${domain}_fresh"
-  migrate "${domain}_fresh" "$directory"
-
-  export PGDATABASE="${domain}_upgrade"
+  export PGDATABASE="${domain}_fresh_${base:0:12}"
   createdb "$PGDATABASE"
-  migrate "$PGDATABASE" "$previous"
+  migrate "$PGDATABASE" "$directory"
+  if [[ -n $entry ]]; then
+    export PGDATABASE="${domain}_upgrade_${base:0:12}"
+    createdb "$PGDATABASE"
+    migrate "$PGDATABASE" "$previous"
+    mode="upgrade"
+  else
+    echo "$domain: first release, no $directory at $base; upgrade not applicable"
+    mode="fresh revalidation"
+  fi
   if [[ $domain == auth ]]; then
     sql -c "INSERT INTO auth_v1.account(state,email_key) VALUES ('ACTIVE','fixture@example.invalid')"
     query="SELECT count(*) FROM auth_v1.account WHERE email_key='fixture@example.invalid' AND state='ACTIVE'"
@@ -37,11 +48,11 @@ for domain in auth user; do
     query="SELECT count(*) FROM user_v1.profile WHERE display_name='fixture'"
   fi
 
-  # The real upgrade must pass before any artificial regression case runs.
+  # Upgrade an existing schema or revalidate the fresh install with seeded data.
   migrate "$PGDATABASE" "$directory"
   [[ $(sql -Atc "$query") == 1 ]]
   pg_dump -Fc > "$work/$domain.dump"
-  restored="${domain}_restore"
+  restored="${domain}_restore_${base:0:12}"
   createdb "$restored"
   pg_restore -e -d "$restored" "$work/$domain.dump"
   [[ $(sql -d "$restored" -Atc "$query") == 1 ]]
@@ -63,5 +74,5 @@ for domain in auth user; do
   migrate "$restored" "$probe"
   [[ $(sql -d "$restored" -Atc "SELECT count(*) FROM $schema.cc124_probe") == 0 ]]
   [[ $(sql -d "$restored" -Atc "$query") == 1 ]]
-  echo "$domain: fresh, upgrade, restore, checksum rejection and valid addition passed"
+  echo "$domain: fresh, $mode, restore, checksum rejection and valid addition passed"
 done

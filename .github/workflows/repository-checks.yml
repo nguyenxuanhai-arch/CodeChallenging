@@ -188,6 +188,7 @@ jobs:
       - env:
           CONTRACT_BASE: ${{ needs.detect-changes.outputs.base }}
         run: npm --prefix .github/tooling run check:contracts
+      - run: bash .github/tooling/test-baselines.sh contracts
 
   migration:
     needs: detect-changes
@@ -220,6 +221,7 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           bash .github/tooling/migration.sh
+          bash .github/tooling/test-baselines.sh migration
 
   infrastructure:
     needs: detect-changes
