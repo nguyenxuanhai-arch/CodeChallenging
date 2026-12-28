@@ -1,0 +1,18 @@
+2026-12-28 UTC+7 | Auth | PostgreSQL 17 disposable
+Before fix: 7a337a8 plus regression case
+mvnw.cmd -B -ntp -DfailIfNoTests=true "-Dtest=AuthApiTests#emailProofAloneMustNotActivateEarlierPassword" test
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 18.42 s <<< FAILURE! -- in com.codechallenge.auth.integration.AuthApiTests
+java.lang.AssertionError: Status expected:<422> but was:<204>
+[ERROR]   AuthApiTests.emailProofAloneMustNotActivateEarlierPassword:188 Status expected:<422> but was:<204>
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+
+SQL upgrade and recovery check on a separate disposable PostgreSQL 17
+V5 fixture: ACTIVE reset and PENDING verify
+V6 SQL: kept accounts, active credential, reset proof and reset job. Retired unbound pending data.
+pg_restore: V5 fixture matches in separate database
+
+After fix: Auth clean verify, selected Surefire results
+com.codechallenge.auth.integration.AuthApiTests	expiredRegistrationCannotActivate	PASS	0.413
+com.codechallenge.auth.integration.AuthApiTests	onlyVerifiedRegistrationCanSetPassword	PASS	1.151
+com.codechallenge.auth.integration.AuthApiTests	emailProofAloneMustNotActivateEarlierPassword	PASS	0.562
+com.codechallenge.auth.integration.AuthApiTests	simultaneousConfirmationsActivateOnlyOnePassword	PASS	0.731

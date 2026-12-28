@@ -9,8 +9,15 @@ Wrong client secret expected 401 actual 401
 No privilege escalation expected 403 actual 403
 Authorized inspector expected 200 actual 200
 Wrong audience and scope expected 403 actual 403
-Register expected 202 actual 202
-Activate expected 204 actual 204
+Register first request expected 202 actual 202
+Register same email again expected 202 actual 202
+Missing registration cookie expected 422 actual 422
+Earlier proof with new cookie expected 422 actual 422
+New proof with earlier cookie expected 422 actual 422
+Activate second request expected 204 actual 204
+Reject replay expected 422 actual 422
+Reject losing request expected 422 actual 422
+Reject earlier password expected 401 actual 401
 Login A expected 201 actual 201
 Login B expected 201 actual 201
 Remote commit and lost acknowledgement confirmed. Restarting Auth.
