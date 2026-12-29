@@ -17,6 +17,6 @@ Ghi SHA, lệnh, kết quả, giới hạn và bằng chứng theo từng AC. D�
 
 ## Review độc lập
 
-Với PR của `dependabot[bot]`, xác minh tác giả, nguồn cùng repo và đích `develop`. Xem quy trình [cập nhật dependency](CONTRIBUTING.md#cập-nhật-dependency). Chưa áp dụng ngoại lệ mã CC khi chưa được duyệt. Kiểm tra từng gói trong PR nhóm và bằng chứng trên HEAD mới nhất. Không tự merge.
+PR do `dependabot[bot]` tạo không bắt buộc có mã Jira. Chủ dự án trực tiếp review và quyết định merge sau khi CI đạt.
 
 Xưng “tôi”. Kiểm đúng SHA, AC, hợp đồng, lỗi hồi quy và góp ý cũ. FAIL khi có lỗi chặn đã chứng minh, nêu vị trí, ảnh hưởng, cách sửa và ca kiểm lại. BLOCKED nếu thiếu điều kiện xác minh. PASS khi đủ bằng chứng và không có lỗi chặn. Minor cho góp ý ngoài quy ước. Phân biệt PASS và approve, chờ CI hợp lệ trước approve. Khi xử lý yêu cầu review GitHub tự động, bỏ qua draft và PR đã approve. Không quét định kỳ.

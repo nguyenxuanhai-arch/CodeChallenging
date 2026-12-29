@@ -26,9 +26,7 @@ Ví dụ: `chore/CC-128-repository-foundation`. Dùng issue key thật, giữ `C
 
 Giữ `develop` làm nhánh mặc định để [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) theo dõi cả bản vá bảo mật và cập nhật định kỳ. Chỉ đưa thay đổi lên `main` qua PR phát hành. Đánh giá lại phạm vi cảnh báo trước khi phát hành bản đầu tiên.
 
-- Đề xuất đang chờ duyệt về Jira. Giữ tên nhánh, commit và tiêu đề do `dependabot[bot]` tạo. Chỉ miễn mã CC cho patch hoặc minor không đổi hành vi, đủ kiểm thử và không liên quan cảnh báo High/Critical. Tạo task khi nâng major, xử lý cảnh báo High/Critical hoặc cần sửa mã, hợp đồng hay dữ liệu.
-- Primary kiểm tra nhánh đích và CI rồi dùng **Request review** cho Reviewer được phân công. Khi bot thay đổi HEAD, yêu cầu review lại trên SHA mới. Mở PR hoặc push đơn thuần không kích hoạt Reviewer.
-- Reviewer đối chiếu changelog, cảnh báo, lockfile, tương thích runtime và kiểm thử từng thành phần bị ảnh hưởng. Nếu thiếu bằng chứng, yêu cầu bổ sung trước khi duyệt. Primary quyết định squash merge sau khi đủ điều kiện. Không bật auto-merge.
+PR do `dependabot[bot]` tạo không bắt buộc có mã Jira. Chủ dự án trực tiếp review và quyết định merge sau khi CI đạt.
 
 ## Commit và Pull Request
 
