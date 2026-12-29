@@ -15,7 +15,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-from platform_env import AUTH, USER, GATEWAY, KEYTOOL, ROOT, SERVICES, generate
+from platform_env import AUTH, USER, GATEWAY, PROBLEM, KEYTOOL, ROOT, SERVICES, generate
 
 
 def docker(*args):
@@ -85,7 +85,8 @@ def stop(process):
 
 
 def start(service):
-    jar, = (ROOT / "backend" / service / "target").glob("*.jar")
+    root = args.cc63 if args.cc63 and service in (GATEWAY, PROBLEM) else ROOT
+    jar, = (root / "backend" / service / "target").glob("*.jar")
     java = Path(KEYTOOL).resolve().with_name("java.exe" if os.name == "nt" else "java")
     log = cleanup.enter_context((folder / (service + ".log")).open("ab"))
     process = subprocess.Popen([str(java), "-XX:TieredStopAtLevel=1", "-jar", str(jar)],
@@ -234,6 +235,7 @@ if __name__ == "__main__":
         raise RuntimeError("Run without -O")
     parser = argparse.ArgumentParser()
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--cc63', type=Path, help="Trusted build root with CC-66 Problem and combined Gateway")
     args = parser.parse_args()
     correlation = []
     runtime = {k: v for k, v in os.environ.items() if k.upper() in
@@ -241,15 +243,21 @@ if __name__ == "__main__":
     with contextlib.ExitStack() as cleanup:
         folder = Path(cleanup.enter_context(tempfile.TemporaryDirectory())).resolve()
         ports = {}
+        services = (*SERVICES, PROBLEM) if args.cc63 else SERVICES
         with contextlib.ExitStack() as bindings:
-            for service in SERVICES:
+            for service in services:
                 sock = bindings.enter_context(socket.socket())
                 sock.bind(("127.0.0.1", 0))
                 ports[service] = sock.getsockname()[1]
         settings = generate(folder / "keys", ports)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         databases = {}
-        for service in SERVICES:
+        for service in services:
+            if args.cc63:
+                registry = json.loads(settings[service]["SPRING_APPLICATION_JSON"])
+                registry["spring.cloud.discovery.client.simple.instances.problem-service[0].uri"] = (
+                    f"https://127.0.0.1:{ports[PROBLEM]}")
+                settings[service]["SPRING_APPLICATION_JSON"] = json.dumps(registry)
             tls.load_verify_locations(cafile=str(folder / "keys" / "ca.pem"))
             if service == GATEWAY:
                 continue
@@ -265,7 +273,14 @@ if __name__ == "__main__":
                                    "-U", "postgres", "-d", "identity_test"], capture_output=True).returncode == 0
         wait(postgres_ready)
         sql(USER, "create table public.legacy_probe(value text); insert into public.legacy_probe values ('preserve')")
-        report = exercise()
+        if args.cc63:
+            processes = {name: start(name) for name in services}
+            for name in services:
+                ready(name)
+            from verify_authorization import exercise_authorization
+            report = exercise_authorization(sys.modules[__name__], processes)
+        else:
+            report = exercise()
     if args.report:
         with args.report.open('x', encoding='utf-8') as output:
             json.dump(report, output)

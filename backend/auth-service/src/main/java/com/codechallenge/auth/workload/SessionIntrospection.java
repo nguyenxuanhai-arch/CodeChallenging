@@ -81,7 +81,10 @@ class SessionIntrospection {
             @RequestParam String token,
             jakarta.servlet.http.HttpServletRequest request) {
         tokens.requireInspector(auth);
-        if (request.getQueryString() != null) throw AuthError.invalid();
+        if (request.getQueryString() != null
+                || request.getParameterMap().size() != 1
+                || request.getParameterValues("token") == null
+                || request.getParameterValues("token").length != 1) throw AuthError.invalid();
         try {
             var principal = sessions.authenticate("Bearer " + token);
             return Map.of("active", true, "sub", principal.user(), "roles", principal.roles());

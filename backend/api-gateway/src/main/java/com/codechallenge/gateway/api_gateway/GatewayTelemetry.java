@@ -19,6 +19,11 @@ class GatewayTelemetry {
                     + UUID.randomUUID().toString().replace("-", "").substring(0, 16) + "-01";
             var clean = request.mutate()
                     .headers(h -> {
+                        h.remove("X-User-Id");
+                        h.remove("X-Role");
+                        h.remove("X-Roles");
+                        h.remove("X-User-Roles");
+                        h.remove("X-Authenticated-User");
                         h.remove("baggage");
                         h.remove("tracestate");
                         h.set("traceparent", parent);
