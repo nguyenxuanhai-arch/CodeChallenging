@@ -29,6 +29,14 @@ Theo [cấu hình backend chung](../README.md#khởi-động-từ-intellij), dù
 4. Gọi `verifications` trên bộ test có SAMPLE, HIDDEN và ít nhất một test bắt buộc. Judging cần xác minh bằng lời giải tham chiếu và trả bằng chứng khớp phiên bản. Chọn bộ VERIFIED bằng `activations`, rồi gọi `publications` trên bản nháp. Khi sửa nháp, các bộ cũ vẫn truy vết được nhưng không còn đủ điều kiện kích hoạt.
 5. Với bản đã công bố, chỉ kích hoạt bộ mới cùng phiên bản khi mẫu công khai giữ nguyên. Thay mẫu, comparator hoặc giới hạn cần tạo phiên bản đề mới. Bộ cũ vẫn phục vụ lượt chấm có lease hợp lệ. HIDDEN có thể khôi phục, ARCHIVED là trạng thái cuối. Không xóa vật lý bộ đã xác minh.
 
+### Nâng cấp V2 khi có nhiều bản nháp (CC-66)
+
+Chạy Flyway với cả thư mục `db/migration`, gồm `beforeEachMigrate.sql` và `afterEachMigrate.sql`. Không chạy V3 riêng bằng psql. Giữ giao dịch PostgreSQL mặc định và dừng ghi trong khi nâng cấp vì bước này khóa các bảng đề, phiên bản, chủ đề, nhãn và ví dụ liên quan.
+
+Khi V2 đã thành công và V3 chưa chạy, mỗi đề giữ bản chưa công bố có `version_no` lớn nhất làm `DRAFT`. Callback trước V3 tạm tách các bản nháp cũ cùng liên kết và ví dụ. Callback sau V3 đưa lại nguyên dữ liệu, ghi trạng thái `ARCHIVED` với comparator lịch sử của V3, giữ nguyên `published_at` và con trỏ công khai. Hai bước nằm trong cùng giao dịch với V3. Nếu lỗi, kiểm tra rollback và xử lý nguyên nhân trước khi thử lại.
+
+DB đã ở V3 hoặc V4 giữ checksum cũ, không cần `repair`. Kiểm tra bằng `ManagementTests.upgradeKeepsOnlyNewestDraftPerProblemAndPreservesLegacyVersions` trên DB thử riêng.
+
 ### Quyết định Q20–Q24 và nâng cấp V4
 
 - Q20. Khi bản hiện hành bị lưu trữ, đề gốc chuyển ARCHIVED và không nhận phiên bản mới. Lưu trữ một phiên bản cũ không đổi con trỏ hiện hành.

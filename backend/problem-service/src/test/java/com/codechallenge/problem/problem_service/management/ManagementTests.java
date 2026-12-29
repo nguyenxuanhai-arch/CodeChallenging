@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,13 +53,21 @@ class ManagementTests {
         """);
     final ObjectNode change = parse("{\"reason\":\"reviewed\"}");
 
-    @BeforeAll
-    static void setup() {
-        String schema = "management_" + UUID.randomUUID().toString().replace("-", "");
-        var source = new DriverManagerDataSource(
+    private static String schemaName() {
+        return "management_" + UUID.randomUUID().toString().replace("-", "");
+    }
+
+    private static DriverManagerDataSource dataSource(String schema) {
+        return new DriverManagerDataSource(
                 System.getenv("SPRING_DATASOURCE_URL") + "?currentSchema=" + schema,
                 System.getenv().getOrDefault("SPRING_DATASOURCE_USERNAME", System.getenv("DB_USERNAME")),
                 System.getenv().getOrDefault("SPRING_DATASOURCE_PASSWORD", System.getenv("DB_PASSWORD")));
+    }
+
+    @BeforeAll
+    static void setup() {
+        var schema = schemaName();
+        var source = dataSource(schema);
         Flyway.configure().dataSource(source).schemas(schema).target("2").load().migrate();
         db = new JdbcTemplate(source);
         db.update("INSERT INTO problem(problem_id,slug,visibility,state) VALUES ('old','old','PUBLIC','DRAFT')");
@@ -78,6 +87,61 @@ class ManagementTests {
                 db.queryForObject("SELECT state FROM version_control WHERE problem_version_id='legacy'", String.class));
         tx = new TransactionTemplate(new DataSourceTransactionManager(source));
     }
+
+    @Test
+    void upgradeKeepsOnlyNewestDraftPerProblemAndPreservesLegacyVersions() {
+        var schema = schemaName();
+        var source = dataSource(schema);
+        Flyway.configure().dataSource(source).schemas(schema).target("2").load().migrate();
+        var legacy = new JdbcTemplate(source);
+        legacy.update(
+                """
+                INSERT INTO problem(problem_id,slug,visibility,state)
+                VALUES ('a','a','PUBLIC','DRAFT'), ('b','b','PRIVATE','DRAFT')
+                """);
+        legacy.update(
+                """
+                INSERT INTO problem_version(problem_version_id,problem_id,version_no,title,difficulty,statement,
+                    input_spec,output_spec,constraints_text,languages,time_limit_ms,memory_limit_mib,
+                    edited_by,change_reason,published_at)
+                SELECT id,p,n,id,'EASY','text-' || id,'in','out','limits',ARRAY['JAVA'],1000,256,
+                    gen_random_uuid(),'legacy',CASE WHEN id='a1' THEN now() END
+                FROM (VALUES ('a1','a',1),('a3','a',3),('a2','a',2),('b1','b',1)) AS versions(id,p,n)
+                """);
+        legacy.update("UPDATE problem SET state='PUBLISHED',current_version_id='a1' WHERE problem_id='a'");
+        legacy.update("INSERT INTO topic VALUES ('topic','Topic')");
+        legacy.update("INSERT INTO tag VALUES ('tag','Tag')");
+        legacy.update("INSERT INTO problem_version_topic VALUES ('a2','topic')");
+        legacy.update("INSERT INTO problem_version_tag VALUES ('a2','tag')");
+        legacy.update("INSERT INTO public_example VALUES ('a2',1,'example','in','out')");
+        String links = """
+                SELECT topic_id,tag_id,ordinal,test_suite_version_id,input,output FROM problem_version_topic
+                JOIN problem_version_tag USING (problem_version_id)
+                JOIN public_example USING (problem_version_id) WHERE problem_version_id='a2'
+                """;
+        var linked = legacy.queryForMap(links);
+        String snapshot = "SELECT to_jsonb(v)::text FROM problem_version v ORDER BY problem_version_id";
+        var before = legacy.queryForList(snapshot, String.class);
+        var flyway = Flyway.configure().dataSource(source).schemas(schema).load();
+        // Fail V3 after staging, then retry on the same schema.
+        legacy.execute("CREATE TABLE comparator_version (id int)");
+        assertThrows(FlywayException.class, flyway::migrate);
+        assertEquals(before, legacy.queryForList(snapshot, String.class));
+        assertEquals(linked, legacy.queryForMap(links));
+        legacy.execute("DROP TABLE comparator_version");
+        assertEquals(2, flyway.migrate().migrationsExecuted);
+        assertEquals(0, flyway.migrate().migrationsExecuted);
+        assertEquals(before, legacy.queryForList(snapshot, String.class));
+        assertEquals(linked, legacy.queryForMap(links));
+        assertEquals(
+                "a1", legacy.queryForObject("SELECT current_version_id FROM problem WHERE problem_id='a'", String.class));
+        assertEquals(
+                List.of("a1:PUBLISHED", "a2:ARCHIVED", "a3:DRAFT", "b1:DRAFT"),
+                legacy.queryForList(
+                        "SELECT problem_version_id || ':' || state FROM version_control ORDER BY problem_version_id",
+                        String.class));
+    }
+
 
     HttpHeaders headers() {
         var h = new HttpHeaders();
