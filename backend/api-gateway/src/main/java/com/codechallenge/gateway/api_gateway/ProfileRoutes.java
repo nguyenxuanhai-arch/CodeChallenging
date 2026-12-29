@@ -39,27 +39,34 @@ class ProfileRoutes {
                 .filter(discovery)
                 .clientConnector(new JdkClientHttpConnector(http))
                 .build();
+        org.springframework.cloud.gateway.filter.GatewayFilter session = (exchange, chain) -> {
+            var headers = exchange.getRequest().getHeaders();
+            var value = headers.getFirst("Authorization");
+            if (value == null
+                    || !value.startsWith("Bearer ")
+                    || headers.get("Authorization").size() != 1) return reject(exchange, HttpStatus.UNAUTHORIZED);
+            return inspect(auth, secret, value.substring(7), headers.getFirst("X-Request-ID"))
+                    .timeout(Duration.ofSeconds(5))
+                    .map(active -> active ? HttpStatus.OK : HttpStatus.UNAUTHORIZED)
+                    .defaultIfEmpty(HttpStatus.SERVICE_UNAVAILABLE)
+                    .onErrorReturn(HttpStatus.SERVICE_UNAVAILABLE)
+                    .flatMap(status -> status == HttpStatus.OK ? chain.filter(exchange) : reject(exchange, status));
+        };
         return builder.routes()
                 .route("own-profile", r -> r.path("/api/v1/me/profile")
                         .and()
                         .method(HttpMethod.GET)
-                        .filters(f -> f.filter((exchange, chain) -> {
-                            var headers = exchange.getRequest().getHeaders();
-                            var value = headers.getFirst("Authorization");
-                            if (value == null
-                                    || !value.startsWith("Bearer ")
-                                    || headers.get("Authorization").size() != 1)
-                                return reject(exchange, HttpStatus.UNAUTHORIZED);
-                            return inspect(auth, secret, value.substring(7), headers.getFirst("X-Request-ID"))
-                                    .timeout(Duration.ofSeconds(5))
-                                    .map(active -> active ? HttpStatus.OK : HttpStatus.UNAUTHORIZED)
-                                    .defaultIfEmpty(HttpStatus.SERVICE_UNAVAILABLE)
-                                    .onErrorReturn(HttpStatus.SERVICE_UNAVAILABLE)
-                                    .flatMap(status -> status == HttpStatus.OK
-                                            ? chain.filter(exchange)
-                                            : reject(exchange, status));
-                        }))
+                        .filters(f -> f.filter(session))
                         .uri("lb:https://user-service"))
+                .route("submissions-v1", r -> r.path(
+                                "/api/v1/submissions",
+                                "/api/v1/submissions/**",
+                                "/api/v1/admin/rejudges",
+                                "/api/v1/admin/rejudges/**")
+                        .and()
+                        .method(HttpMethod.GET, HttpMethod.POST)
+                        .filters(f -> f.filter(session))
+                        .uri("lb:https://submission-service"))
                 .build();
     }
 

@@ -1,4 +1,8 @@
 apis:
+  grade-source@v1:
+    root: ../../backend/contracts/http/v1/grade-source.openapi.json
+  rejudges@v1:
+    root: ../../backend/contracts/http/v1/rejudges.openapi.json
   public@v1:
     root: ../../backend/contracts/http/v1/public.openapi.json
 

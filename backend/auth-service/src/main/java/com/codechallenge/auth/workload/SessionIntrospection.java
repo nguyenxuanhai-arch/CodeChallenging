@@ -27,7 +27,9 @@ class SessionIntrospection {
             SessionService sessions,
             @Value("${identity.user-secret}") String user,
             @Value("${identity.gateway-secret}") String gateway,
-            @Value("${identity.problem-secret:}") String problem) {
+            @Value("${identity.problem-secret:}") String problem,
+            @Value("${IDENTITY_SUBMISSION_SECRET:}") String submission,
+            @Value("${IDENTITY_LEARNING_SECRET:}") String learning) {
         if (user.isBlank() || gateway.isBlank() || user.length() < 32 || gateway.length() < 32 || user.equals(gateway))
             throw new IllegalArgumentException("Distinct workload credentials required");
         this.tokens = tokens;
@@ -37,6 +39,16 @@ class SessionIntrospection {
             if (problem.isBlank() || problem.length() < 32 || allowed.containsValue(problem))
                 throw new IllegalArgumentException("Distinct workload credentials required");
             allowed.put("problem-service", problem);
+        }
+        if (!submission.isEmpty()) {
+            if (submission.isBlank() || submission.length() < 32 || allowed.containsValue(submission))
+                throw new IllegalArgumentException("Distinct workload credentials required");
+            allowed.put("submission-service", submission);
+        }
+        if (!learning.isEmpty()) {
+            if (learning.isBlank() || learning.length() < 32 || allowed.containsValue(learning))
+                throw new IllegalArgumentException("Distinct workload credentials required");
+            allowed.put("learning-service", learning);
         }
         clients = Map.copyOf(allowed);
     }
@@ -64,8 +76,28 @@ class SessionIntrospection {
         } catch (IllegalArgumentException ex) {
             throw AuthError.denied();
         }
-        if (!"client_credentials".equals(grant) || !"session:inspect".equals(scope))
-            throw new AuthError(403, "INVALID_SCOPE");
+        if (!"client_credentials".equals(grant)) throw new AuthError(403, "INVALID_SCOPE");
+        if ("learning-service".equals(client)) {
+            if (!"grade-source:read".equals(scope)) throw new AuthError(403, "INVALID_SCOPE");
+            return Map.of(
+                    "access_token",
+                    tokens.gradeSourceGrant(),
+                    "token_type",
+                    "Bearer",
+                    "expires_in",
+                    WorkloadTokens.TTL);
+        }
+        if ("submission-service".equals(client)
+                && ("submission:config".equals(scope) || "submission:admission".equals(scope))) {
+            return Map.of(
+                    "access_token",
+                    tokens.submissionGrant(scope),
+                    "token_type",
+                    "Bearer",
+                    "expires_in",
+                    WorkloadTokens.TTL);
+        }
+        if (!"session:inspect".equals(scope)) throw new AuthError(403, "INVALID_SCOPE");
         return Map.of(
                 "access_token",
                 tokens.introspectionGrant(client),
