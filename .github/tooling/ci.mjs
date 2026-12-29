@@ -74,7 +74,7 @@ export function plan(files, contents = checkoutContents) {
     const [, service] = path.split("/");
     if (/^(ai|backend\/ai-tutor-service)\//i.test(path))
       throw Error("AI module requires a mapped mock test runner before integration");
-    if (/^backend\/[^/]+\/.*\/db\/migration\//.test(path) && !["auth-service", "user-service"].includes(service))
+    if (/^backend\/[^/]+\/.*\/db\/migration\//.test(path) && !["auth-service", "user-service", "problem-service"].includes(service))
       throw Error("Missing database upgrade fixture for " + service);
     if (path.startsWith("backend/") && services.includes(service)) {
       backend(identity.includes(service) ? identity : grading.includes(service) ? grading : services);
