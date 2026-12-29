@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,6 +36,22 @@ function fixture(t, legacy = "baseline\n") {
   });
   return { git, commit, base, run };
 }
+
+test("Maven wrapper accepts raw CRLF but still rejects whitespace before CR", (t) => {
+  const f = fixture(t);
+  const attrs = readFileSync(new URL("../../.gitattributes", import.meta.url), "utf8");
+  const base = f.commit(".gitattributes", attrs);
+  const wrapper = "backend/example/mvnw.cmd";
+  mkdirSync(path.join(f.git("rev-parse", "--show-toplevel"), "backend/example"), { recursive: true });
+  f.commit(wrapper, "@echo off\r\n");
+  assert.equal(f.run({ BASE_SHA: base }).status, 0);
+  f.commit(wrapper, "@echo off \r\n");
+  f.commit("backend/example/other.cmd", "@echo off\r\n");
+  const result = f.run({ BASE_SHA: base });
+  assert.equal(result.status, 2);
+  assert.match(result.stdout, /mvnw\.cmd:1: trailing whitespace/);
+  assert.match(result.stdout, /other\.cmd:1: trailing whitespace/);
+});
 
 test("initial multi-commit push catches whitespace from an earlier commit", (t) => {
   const f = fixture(t);

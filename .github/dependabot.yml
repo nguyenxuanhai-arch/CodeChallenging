@@ -43,7 +43,7 @@ updates:
         update-types:
           - version-update:semver-minor
     groups:
-      # First matching group wins. Keep wrapper scripts separate from Maven itself.
+      # Keep Maven and its wrapper out of both general groups, regardless of order.
       backend-maven:
         applies-to: version-updates
         patterns:
@@ -54,10 +54,16 @@ updates:
           - "org.apache.maven.wrapper:maven-wrapper"
       backend-patch:
         applies-to: version-updates
+        exclude-patterns:
+          - "org.apache.maven:apache-maven"
+          - "org.apache.maven.wrapper:maven-wrapper"
         update-types:
           - patch
       backend-minor:
         applies-to: version-updates
+        exclude-patterns:
+          - "org.apache.maven:apache-maven"
+          - "org.apache.maven.wrapper:maven-wrapper"
         update-types:
           - minor
   - package-ecosystem: npm

@@ -1,0 +1,2 @@
+# Maven Wrapper updates may store CRLF directly in the Git blob.
+backend/*/mvnw.cmd whitespace=trailing-space,space-before-tab,cr-at-eol
