@@ -1,4 +1,8 @@
 apis:
+  admin@v1:
+    root: ../../backend/contracts/http/v1/admin.openapi.json
+  internal@v1:
+    root: ../../backend/contracts/http/v1/internal.openapi.json
   public@v1:
     root: ../../backend/contracts/http/v1/public.openapi.json
 

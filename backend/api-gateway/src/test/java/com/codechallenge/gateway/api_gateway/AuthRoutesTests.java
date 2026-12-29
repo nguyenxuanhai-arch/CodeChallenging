@@ -32,6 +32,31 @@ class AuthRoutesTests {
             var routes = app.getBean("problems", org.springframework.cloud.gateway.route.RouteLocator.class);
             var route = routes.getRoutes().blockFirst(java.time.Duration.ofSeconds(5));
             assertEquals("problem-v1", route.getId());
+            var admin = routes.getRoutes()
+                    .filter(r -> r.getId().equals("problem-admin-v1"))
+                    .blockFirst();
+            var oversized = org.springframework.mock.web.server.MockServerWebExchange.from(
+                    org.springframework.mock.http.server.reactive.MockServerHttpRequest.post(
+                                    "/api/v1/admin/problems/p/versions/v/test-suites")
+                            .header("Content-Length", "41943041"));
+            admin.getFilters()
+                    .getFirst()
+                    .filter(oversized, ignored -> Mono.error(new AssertionError("Forwarded oversized request")))
+                    .block();
+            assertEquals(
+                    org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE,
+                    oversized.getResponse().getStatusCode());
+            for (String path : java.util.List.of(
+                    "/api/v1/admin/problems",
+                    "/api/v1/admin/test-suites/s",
+                    "/internal/v1/problem/test-suites/s/attempts/a",
+                    "/api/v1/admin/users")) {
+                var exchange = org.springframework.mock.web.server.MockServerWebExchange.from(
+                        org.springframework.mock.http.server.reactive.MockServerHttpRequest.get(path));
+                assertEquals(
+                        path.startsWith("/api/v1/admin/p") || path.startsWith("/api/v1/admin/t"),
+                        Mono.from(admin.getPredicate().apply(exchange)).block());
+            }
             for (String path : new String[] {"/api/v1/problems", "/api/v1/problems/p/versions/v"}) {
                 var exchange = org.springframework.mock.web.server.MockServerWebExchange.from(
                         org.springframework.mock.http.server.reactive.MockServerHttpRequest.get(path));

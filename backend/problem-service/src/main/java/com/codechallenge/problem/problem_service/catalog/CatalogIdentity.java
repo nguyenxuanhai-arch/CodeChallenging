@@ -16,7 +16,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 @Service
-class CatalogIdentity {
+public class CatalogIdentity {
     private final RestClient auth;
     private final String secret;
 
@@ -27,7 +27,7 @@ class CatalogIdentity {
         }
     }
 
-    private record Inspection(Boolean active, UUID sub) {}
+    public record Inspection(Boolean active, UUID sub, java.util.List<String> roles) {}
 
     CatalogIdentity(
             RestClient.Builder builder,
@@ -50,6 +50,11 @@ class CatalogIdentity {
     }
 
     UUID current(HttpHeaders headers) {
+        Inspection result = inspect(headers);
+        return result == null ? null : result.sub();
+    }
+
+    public Inspection inspect(HttpHeaders headers) {
         var values = headers.get(HttpHeaders.AUTHORIZATION);
         if (values == null) return null;
         if (values.size() != 1 || !values.getFirst().matches("Bearer [^,\\s]+")) throw CatalogError.unauthorized();
@@ -79,7 +84,7 @@ class CatalogIdentity {
             if (result == null || result.active() == null) throw CatalogError.unavailable();
             if (!result.active()) throw CatalogError.unauthorized();
             if (result.sub() == null) throw CatalogError.unavailable();
-            return result.sub();
+            return result;
         } catch (RestClientException | IllegalStateException e) {
             throw CatalogError.unavailable();
         }
