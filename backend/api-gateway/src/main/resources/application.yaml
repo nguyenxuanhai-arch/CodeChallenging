@@ -10,7 +10,7 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+      defaultZone: ${EUREKA_URL:https://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
 
@@ -38,3 +38,16 @@ spring:
                 - SetPath=/actuator/health
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
+---
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            ssl:
+              trusted-x509-certificates:
+                - ${IDENTITY_PEER_CERT}

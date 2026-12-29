@@ -1,7 +1,6 @@
 package com.codechallenge.user.user_service.profile;
 
 import java.util.UUID;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@Profile("identity")
 class ProfileController {
     private final JdbcTemplate db;
     private final ProfileIdentity identity;

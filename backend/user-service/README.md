@@ -4,20 +4,9 @@
 
 ## Chạy trên máy phát triển
 
-Cấu hình `local,identity` chạy Auth, User và Gateway trên HTTPS loopback với địa chỉ cố định. Chỉ dùng dữ liệu thử. Kiểm tra DB Auth trước khi bật vì worker sẽ xử lý cả các mục outbox đang chờ. Nếu chỉ chạy `local`, các endpoint nội bộ và worker không được bật.
+Dùng [cấu hình backend chung](../README.md#khởi-động-từ-intellij). Auth tự xử lý outbox đang chờ. Chỉ dùng DB thử. Gateway tra cứu User và Auth qua Eureka. Gọi `GET /api/v1/me/profile` qua HTTPS sau khi [xác minh đăng ký](../auth-service/README.md#xác-minh-đăng-ký-email).
 
-1. Dùng JDK 21 có keytool. Chuẩn bị `.env.local` cho từng module theo [hướng dẫn backend](../README.md). Mỗi DB có schema riêng do role ứng dụng sở hữu. Nếu dùng PostgreSQL tự quản, tạo schema `user_v1` trong User DB cho role User và `auth_v1` trong Auth DB cho role Auth. Setup Docker tạo cả hai schema.
-2. Từ gốc chạy `python scripts/identity_env.py` một lần. Script tạo `.env.identity` riêng từng module từ cấu hình local, chứng thư 90 ngày và mật khẩu ngẫu nhiên. Các file riêng nằm ngoài Git. Không gửi file, không đưa vào log hoặc artifact. Khi đổi cấu hình, dừng ba JVM, chuyển ba file cũ ra nơi lưu riêng rồi sinh lại đồng bộ.
-3. IntelliJ → Run → Edit Configurations → chọn lần lượt AuthServiceApplication, UserServiceApplication, ApiGatewayApplication. Trong Environment variables chọn file `.env.identity` của chính module. Xóa giá trị Active profiles cũ nếu đang ghi đè biến trong file. Chạy cả ba, không cần Discovery ở chế độ này.
-4. Gọi Gateway tại `https://127.0.0.1:8080` nếu dùng cổng mẫu. Chỉ tin cậy chứng thư api-gateway.pem vừa tạo trong thư mục identity tương ứng dưới backend/build cho client thử. Không tắt xác minh TLS. Đăng ký và [xác minh trong cùng trình duyệt](../auth-service/README.md#xác-minh-đăng-ký-email) rồi đăng nhập. GET /api/v1/me/profile với bearer trả hồ sơ cùng userId sau khi đồng bộ.
-
-| Biến trong file được sinh | Nơi dùng |
-| --- | --- |
-| IDENTITY_TLS_STORE, IDENTITY_TLS_PASSWORD | Mỗi service có đường dẫn PKCS12 và mật khẩu riêng. |
-| IDENTITY_PEER_CERT | Auth tin cậy chứng thư User. User và Gateway tin cậy chứng thư Auth. |
-| IDENTITY_USER_CERT | Gateway xác minh User khi định tuyến hồ sơ. |
-| IDENTITY_AUTH_URL, IDENTITY_USER_URL | URL HTTPS đích. Chỉ cấp cho service cần gọi. |
-| IDENTITY_GATEWAY_SECRET, IDENTITY_USER_SECRET | Mỗi client giữ một bí mật của mình. Auth giữ cả hai để xác thực client. |
+Mỗi client có bí mật riêng. Auth nhận `IDENTITY_GATEWAY_SECRET` và `IDENTITY_USER_SECRET` để kiểm tra đúng workload. Chỉ cấp cho từng client giá trị của chính nó.
 
 ## Hợp đồng tích hợp thử
 

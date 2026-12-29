@@ -42,6 +42,20 @@ class CredentialConfigTest(unittest.TestCase):
                 self.assertEqual(local.read_env(path)['SERVER_PORT'], '18080')
                 self.assertEqual(local.service_settings('api-gateway')['SERVER_PORT'], '8080')
 
+    def test_registry_requires_secure_port_for_every_client(self):
+        ports = {name: 9000 + i for i, name in enumerate(local.SERVICES)}
+        apps = [{"name": name.upper(), "instance": [{"status": "UP",
+                 "port": {"$": port, "@enabled": "false"},
+                 "securePort": {"$": port, "@enabled": "true"}}]}
+                for name, port in ports.items() if name != 'discovery-server']
+        with patch.object(local, 'service_ports', return_value=ports), patch.object(
+                local, 'http', return_value=(200, {"applications": {"application": apps}})):
+            self.assertTrue(local.registered())
+            apps[0]["instance"][0]["securePort"]["@enabled"] = "false"
+            self.assertFalse(local.registered())
+            apps[0]["instance"][0].pop("securePort")
+            self.assertFalse(local.registered())
+
     def test_auth_mail_configuration(self):
         settings = {'AUTH_SMTP_MODE': 'mailpit', 'MAILPIT_HOST': '127.0.0.1',
                     'MAILPIT_SMTP_PORT': '11025'}
@@ -76,10 +90,10 @@ class CredentialConfigTest(unittest.TestCase):
             self.assertEqual({key: settings[key] for key in passwords}, passwords)
             with patch.object(local, 'cfg', settings, create=True):
                 auth = local.service_env('auth-service')
-            self.assertEqual(auth['DB_USERNAME'], 'auth_dev')
+            self.assertEqual(auth['SPRING_DATASOURCE_USERNAME'], 'auth_dev')
             self.assertEqual(auth['SPRING_DATASOURCE_URL'], 'jdbc:postgresql://127.0.0.1:25432/auth_local')
             self.assertEqual(auth['SERVER_PORT'], '18081')
-            self.assertEqual(auth['EUREKA_URL'], 'http://127.0.0.1:18761/eureka/')
+            self.assertEqual(auth['EUREKA_URL'], 'https://127.0.0.1:18761/eureka/')
 
     def test_grafana_credentials(self):
         with TemporaryDirectory() as directory:

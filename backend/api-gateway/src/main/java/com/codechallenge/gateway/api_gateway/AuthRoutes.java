@@ -11,7 +11,8 @@ class AuthRoutes {
     private static final String ROOT = "/api/v1/auth/";
 
     @Bean
-    RouteLocator authApi(RouteLocatorBuilder builder, @Value("${gateway.auth-uri:lb://AUTH-SERVICE}") String uri) {
+    RouteLocator authApi(
+            RouteLocatorBuilder builder, @Value("${gateway.auth-uri:lb:https://auth-service}") String uri) {
         return builder.routes()
                 .route("auth-v1", route -> route.path(
                                 ROOT + "registrations",

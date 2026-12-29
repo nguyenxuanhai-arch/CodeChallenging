@@ -8,12 +8,14 @@ from pathlib import Path
 import re
 import secrets
 import signal
+import ssl
+import sys
 import socket
 import subprocess as sp
 import time
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
-from urllib.request import build_opener, ProxyHandler, Request
+from urllib.request import build_opener, HTTPSHandler, ProxyHandler, Request
 
 HERE = Path(__file__).resolve().parent
 BACKEND = HERE.parents[2] / 'backend'
@@ -198,17 +200,17 @@ def service_settings(name):
     if os.environ.get('CC_OBSERVE') == '1':
         env['SPRING_PROFILES_ACTIVE'] = 'local,observe'
     if name != 'discovery-server':
-        env['EUREKA_URL'] = f"http://{host}:{ports['discovery-server']}/eureka/"
+        env['EUREKA_URL'] = f"https://{host}:{ports['discovery-server']}/eureka/"
     if owner in OWNERS:
         username, database = database_identity(owner)
-        env.update(DB_USERNAME=username, DB_PASSWORD=cfg[owner.upper() + '_DATABASE_PASSWORD'],
+        env.update(SPRING_DATASOURCE_USERNAME=username, SPRING_DATASOURCE_PASSWORD=cfg[owner.upper() + '_DATABASE_PASSWORD'],
                    SPRING_DATASOURCE_URL=f"jdbc:postgresql://{cfg['POSTGRES_HOST']}:{cfg['POSTGRES_PORT']}/{database}")
     if owner in ('submission', 'judging'):
         prefix = ('RABBITMQ_SUBMISSION_PUBLISHER_' if owner == 'submission'
                   else 'RABBITMQ_JUDGING_CONSUMER_')
-        env.update(AMQP_USER=cfg[prefix + 'USERNAME'], AMQP_PASSWORD=cfg[prefix + 'PASSWORD'],
+        env.update(SPRING_RABBITMQ_USERNAME=cfg[prefix + 'USERNAME'], SPRING_RABBITMQ_PASSWORD=cfg[prefix + 'PASSWORD'],
                    SPRING_RABBITMQ_PORT=cfg['RABBITMQ_AMQP_PORT'],
-                   SPRING_RABBITMQ_HOST=cfg['RABBITMQ_HOST'], AMQP_VHOST=cfg['RABBITMQ_VHOST'])
+                   SPRING_RABBITMQ_HOST=cfg['RABBITMQ_HOST'], SPRING_RABBITMQ_VIRTUAL_HOST=cfg['RABBITMQ_VHOST'])
     return env
 
 
@@ -262,7 +264,7 @@ def auth_test_database(env):
     try:
         port = sp.check_output(['docker', 'port', container, '5432/tcp'], text=True)
         port = int(port.strip().rsplit(':', 1)[-1])
-        env.update(DB_USERNAME='postgres', DB_PASSWORD=password,
+        env.update(SPRING_DATASOURCE_USERNAME='postgres', SPRING_DATASOURCE_PASSWORD=password,
                    SPRING_DATASOURCE_URL=f'jdbc:postgresql://127.0.0.1:{port}/auth_test')
         for _ in range(60):
             if sp.run(['docker', 'exec', container, 'pg_isready', '-q',
@@ -283,6 +285,7 @@ def build():
         folder = BACKEND / name
         cmd = [str(folder / 'mvnw.cmd')] if os.name == 'nt' else ['sh', 'mvnw']
         env = service_env(name)
+        env['SPRING_PROFILES_ACTIVE'] = 'test'
         if name != 'discovery-server':
             env['EUREKA_CLIENT_ENABLED'] = 'false'
         print('Maven verify', name, flush=True)
@@ -295,9 +298,13 @@ def build():
 
 
 def http(port, path='/actuator/health', method='GET'):
-    req = Request(f"http://{cfg['LOCAL_BIND_ADDRESS']}:{port}{path}", headers={'Accept': 'application/json'}, method=method)
+    ca = BACKEND / 'build/tls/ca.pem'
+    if not ca.is_file():
+        return 0, {}
+    client = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context(cafile=str(ca))))
+    req = Request(f"https://{cfg['LOCAL_BIND_ADDRESS']}:{port}{path}", headers={'Accept': 'application/json'}, method=method)
     try:
-        with HTTP.open(req, timeout=4) as response:
+        with client.open(req, timeout=4) as response:
             return response.status, json.load(response)
     except HTTPError as err:
         return err.code, {}
@@ -324,7 +331,8 @@ def registered():
     _, data = http(ports['discovery-server'], '/eureka/apps')
     apps = data.get('applications', {}).get('application', [])
     online = {app['name'].lower() for app in apps for instance in app['instance']
-              if instance['status'] == 'UP' and int(instance['port']['$']) == ports.get(app['name'].lower())}
+              if instance['status'] == 'UP' and str(instance.get('securePort', {}).get('@enabled')).lower() == 'true'
+              and int(instance['securePort'].get('$', -1)) == ports.get(app['name'].lower())}
     return online == set(ports) - {'discovery-server'}
 
 
@@ -350,6 +358,20 @@ def check_port(port):
         probe.bind(('127.0.0.1', port))
 
 
+def runtime_tls():
+    sys.path.insert(0, str(BACKEND.parent / 'scripts'))
+    from platform_env import TLS, setup as configure_tls
+    init_service_env_files()
+    if not TLS.exists():
+        configure_tls()
+    values = {}
+    for name in SERVICES:
+        env = read_env(BACKEND / name / '.env.local')
+        values[name] = {k: v for k, v in env.items() if k.startswith(
+            ('SERVER_SSL_', 'EUREKA_CLIENT_TLS_', 'IDENTITY_'))}
+    return values
+
+
 def start():
     existing = running()
     if existing:
@@ -358,12 +380,14 @@ def start():
         check_port(port)
         if len(list((BACKEND / name / 'target').glob(name + '-*.jar'))) != 1:
             raise SystemExit('Run build first: ' + name)
+    tls_settings = runtime_tls()
     for name, port in service_ports().items():
         folder = BACKEND / name
         jar, = (folder / 'target').glob(name + '-*.jar')
         marker = secrets.token_hex(16)
         (BUILD / (name + '.id')).write_text(marker)
         env = service_env(name)
+        env.update(tls_settings[name])
         if name == 'auth-service':
             auth_runtime_env(env)
         with (BUILD / (name + '.log')).open('w') as out:
@@ -448,6 +472,10 @@ if __name__ == '__main__':
         setup()
     elif args.action == 'init-service-env':
         init_service_env_files()
+        sys.path.insert(0, str(BACKEND.parent / 'scripts'))
+        import platform_env
+        if not platform_env.TLS.exists():
+            platform_env.setup()
     elif args.action == 'build':
         build()
     elif args.action == 'start':

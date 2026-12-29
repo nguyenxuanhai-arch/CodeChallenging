@@ -6,7 +6,7 @@ Chỉ dùng dữ liệu giả. Các ứng dụng chạy trực tiếp trên máy
 
 Prometheus và Grafana dùng chung [Compose của platform](../platform/compose.yml) với PostgreSQL, RabbitMQ và Mailpit trong project `codechallenging-local`. Profile `monitoring` là tùy chọn. Khi chỉ cần bật giám sát, chạy riêng lệnh Docker Compose bên dưới từ thư mục `infrastructure/docker/platform`. Lần đầu bật sẽ tạo hai container dịch vụ nếu chưa có. Các lần sau dùng lại container hiện có.
 
-Chọn một trong hai cách khởi động backend dưới đây. Khi đổi cổng HTTP trong `.env` của platform, cập nhật target tương ứng trong [prometheus.yml](prometheus.yml). Script kiểm chứng đọc cổng từ `.env`.
+Chọn một trong hai cách khởi động backend dưới đây. Khi đổi cổng HTTPS trong `.env` của platform, cập nhật target tương ứng trong [prometheus.yml](prometheus.yml). Script kiểm chứng đọc cổng từ `.env`.
 
 ### Tài khoản Grafana
 
@@ -56,7 +56,7 @@ Từ `infrastructure/docker/platform`:
 docker compose --env-file .env --profile monitoring up -d prometheus grafana
 ```
 
-**Nếu đang chạy [Identity qua HTTPS](../../../backend/user-service/README.md)**, giữ cấu hình chứng thư và quyền hiện có. Thêm `observe` vào `local,identity` chỉ bật endpoint. Ba target Gateway, Auth và User cần cấu hình scrape HTTPS với chứng thư tin cậy tương ứng. Cấu hình HTTP đi kèm chưa hỗ trợ trường hợp này. Không tắt xác minh TLS.
+Prometheus đọc CA local qua volume chỉ đọc. Chuẩn bị chứng thư trong backend/build/tls trước khi bật monitoring. Khi đổi CA, tạo lại container Prometheus để nạp đúng file. Giữ kiểm tra tên máy chủ localhost.
 
 ### Backend chạy bằng script
 
@@ -88,7 +88,7 @@ Mỗi dòng PromQL báo số mẫu tức thời và số mẫu hữu hạn. Giá
 
 ### Kiểm tra và dừng giám sát
 
-Chờ ít nhất 20 giây. Mở [Grafana](http://127.0.0.1:13000/d/service-monitoring) và [Prometheus targets](http://127.0.0.1:19090/targets). Với bảy ứng dụng HTTP ở cổng mặc định, kiểm tra cả bảy target đều UP. Grafana yêu cầu đăng nhập. Không đưa hai cổng này qua reverse proxy. Biểu đồ chưa có số đo sẽ để trống.
+Chờ ít nhất 20 giây. Mở [Grafana](http://127.0.0.1:13000/d/service-monitoring) và [Prometheus targets](http://127.0.0.1:19090/targets). Với bảy ứng dụng HTTPS ở cổng mặc định, kiểm tra cả bảy target đều UP. Grafana yêu cầu đăng nhập. Không đưa hai cổng này qua reverse proxy. Biểu đồ chưa có số đo sẽ để trống.
 
 Từ `infrastructure/docker/platform`, chạy `python ../observability/verify.py --monitoring` để kiểm tra tự động. Để dừng riêng giám sát, chạy `docker compose --env-file .env --profile monitoring stop grafana prometheus`. Nếu đã dùng launcher, dừng Java bằng `& $py platform_stack.py stop` khi cần và xóa biến của phiên bằng `Remove-Item Env:CC_OBSERVE`. Nếu dùng IntelliJ, dừng ứng dụng trong IDE.
 

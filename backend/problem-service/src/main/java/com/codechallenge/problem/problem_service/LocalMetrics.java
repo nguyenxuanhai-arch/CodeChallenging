@@ -7,7 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-@Profile("local & observe & !identity")
+@Profile("local & observe")
 class LocalMetrics {
     @Bean
     SecurityFilterChain localEndpoints(HttpSecurity http) throws Exception {

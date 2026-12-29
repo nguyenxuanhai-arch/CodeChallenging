@@ -43,6 +43,12 @@ services:
       - "127.0.0.1:${PROMETHEUS_PORT:-19090}:9090"
     volumes:
       - ../observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - type: bind
+        source: ../../../backend/build/tls/ca.pem
+        target: /etc/prometheus/platform-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=7d
