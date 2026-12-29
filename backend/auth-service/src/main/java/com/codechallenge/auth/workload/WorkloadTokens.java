@@ -66,7 +66,7 @@ public class WorkloadTokens {
         if (authorization == null || !authorization.startsWith("Bearer ")) throw AuthError.denied();
         try {
             var jwt = decoder.decode(authorization.substring(7));
-            if (!List.of("user-service", "api-gateway").contains(jwt.getSubject())
+            if (!List.of("user-service", "api-gateway", "problem-service").contains(jwt.getSubject())
                     || !List.of("auth-service").equals(jwt.getAudience())
                     || !"session:inspect".equals(jwt.getClaimAsString("scope"))
                     || jwt.getExpiresAt() == null

@@ -11,6 +11,24 @@ import platform_stack as local
 from platform_stack import check_port
 
 
+class CatalogReportTest(unittest.TestCase):
+    def test_build_requires_executed_catalog_tests(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            reports = root / 'target/surefire-reports'
+            reports.mkdir(parents=True)
+            with self.assertRaises(SystemExit):
+                local.require_catalog_tests(root)
+            for tests, skipped in [(0, 0), (2, 1), (2, 0)]:
+                (reports / 'TEST-example.CatalogTests.xml').write_text(
+                    f'<testsuite tests="{tests}" skipped="{skipped}" failures="0" errors="0"/>', encoding='utf-8')
+                if not tests or skipped:
+                    with self.assertRaises(SystemExit):
+                        local.require_catalog_tests(root)
+                else:
+                    local.require_catalog_tests(root)
+
+
 class CredentialConfigTest(unittest.TestCase):
     def test_service_env_is_initialized_once_and_scopes_credentials(self):
         with TemporaryDirectory() as directory:

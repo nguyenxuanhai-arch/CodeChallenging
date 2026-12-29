@@ -117,7 +117,24 @@ function hasBaseline(sha) {
 const replay = base && hasBaseline(base);
 if (base && !replay) console.log("First release: no backend/contracts at " + base + "; checking current contracts only");
 const baseline = replay ? previous("fixtures/http.json").filter(f => f.valid) : [];
-for (const fixture of [...readJson("fixtures/http.json"), ...baseline]) {
+const current = readJson("fixtures/http.json");
+const previousVersion = replay && previous(catalog.file).info.version;
+
+test("Chi tiết đề hiện hành bắt buộc có hai giới hạn dương", () => {
+  const sample = current.find(f => f.operationId === "getProblemVersion" && f.valid).data;
+  const validate = ajv.compile({ $defs: definitions, $ref: "#/$defs/ProblemDetail" });
+  const { limits, ...legacy } = sample;
+  assert.ok(validate(sample));
+  assert.equal(validate(legacy), false);
+  for (const field of ["timeLimitMs", "memoryLimitMiB"]) {
+    const incomplete = { ...limits };
+    delete incomplete[field];
+    assert.equal(validate({ ...sample, limits: incomplete }), false);
+    assert.equal(validate({ ...sample, limits: { ...limits, [field]: 0 } }), false);
+  }
+});
+
+for (const fixture of [...current, ...baseline]) {
   test(fixture.name, () => {
     const operation = operations.get(fixture.operationId);
     assert.ok(operation, `Không tìm thấy ${fixture.operationId}`);
@@ -125,6 +142,17 @@ for (const fixture of [...readJson("fixtures/http.json"), ...baseline]) {
     const message = fixture.part === "request" ? operation.requestBody : operation.responses[fixture.status];
     const schema = message?.content?.["application/json"]?.schema;
     assert.ok(schema, `Thiếu schema JSON cho ${fixture.operationId} ${fixture.part} ${fixture.status ?? ""}`);
+    // Archived 1.0.0 responses predate limits. Validate their original shape and
+    // replay every other field against the current contract without relaxing it.
+    if (previousVersion === "1.0.0" && baseline.includes(fixture)
+        && fixture.operationId === "getProblemVersion" && fixture.part === "response" && fixture.status === "200") {
+      const old = fixtureSchema(previous(catalog.file).components.schemas);
+      assert.ok(ajv.compile({ $defs: old, $ref: "#/$defs/ProblemDetail" })(fixture.data));
+      const sample = current.find(f => f.operationId === fixture.operationId && f.valid);
+      const upgraded = { limits: sample.data.limits, ...fixture.data };
+      assert.ok(ajv.compile({ $defs: definitions, ...fixtureSchema(schema) })(upgraded));
+      return;
+    }
     const validate = ajv.compile({ $defs: definitions, ...fixtureSchema(schema) });
     assert.equal(validate(fixture.data), fixture.valid, ajv.errorsText(validate.errors));
     if (fixture.keyword) assert.ok(validate.errors?.some(({ keyword }) => keyword === fixture.keyword));

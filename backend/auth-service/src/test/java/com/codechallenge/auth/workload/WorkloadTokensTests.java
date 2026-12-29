@@ -11,7 +11,7 @@ class WorkloadTokensTests {
     @Test
     void separatesProvisionerFromInspectors() throws Exception {
         var tokens = new WorkloadTokens();
-        for (var client : java.util.List.of("api-gateway", "user-service")) {
+        for (var client : java.util.List.of("api-gateway", "user-service", "problem-service")) {
             var bearer = "Bearer " + tokens.introspectionGrant(client);
             assertDoesNotThrow(() -> tokens.requireInspector(bearer));
         }

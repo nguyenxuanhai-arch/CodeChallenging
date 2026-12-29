@@ -80,6 +80,7 @@
       "statement": "Tính tổng hai số nguyên.",
       "languages": ["PYTHON"],
       "examples": [{ "input": "2 3", "output": "5" }],
+      "limits": { "timeLimitMs": 1000, "memoryLimitMiB": 256 },
       "inputSpec": "Hai số nguyên cách nhau bởi khoảng trắng.",
       "outputSpec": "Tổng của hai số.",
       "constraints": "Mỗi số nằm trong đoạn từ 0 đến 100."
@@ -104,6 +105,7 @@
       "statement": "Tính tổng hai số nguyên.",
       "languages": ["PYTHON"],
       "examples": [{ "input": "2 3", "output": "5" }],
+      "limits": { "timeLimitMs": 1000, "memoryLimitMiB": 256 },
       "inputSpec": "Hai số nguyên cách nhau bởi khoảng trắng.",
       "outputSpec": "Tổng của hai số.",
       "constraints": "Mỗi số nằm trong đoạn từ 0 đến 100.",
