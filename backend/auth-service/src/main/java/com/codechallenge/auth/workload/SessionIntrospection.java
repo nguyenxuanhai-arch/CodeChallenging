@@ -26,12 +26,19 @@ class SessionIntrospection {
             WorkloadTokens tokens,
             SessionService sessions,
             @Value("${identity.user-secret}") String user,
-            @Value("${identity.gateway-secret}") String gateway) {
+            @Value("${identity.gateway-secret}") String gateway,
+            @Value("${identity.problem-secret:}") String problem) {
         if (user.isBlank() || gateway.isBlank() || user.length() < 32 || gateway.length() < 32 || user.equals(gateway))
             throw new IllegalArgumentException("Distinct workload credentials required");
         this.tokens = tokens;
         this.sessions = sessions;
-        clients = Map.of("user-service", user, "api-gateway", gateway);
+        var allowed = new java.util.HashMap<>(Map.of("user-service", user, "api-gateway", gateway));
+        if (!problem.isEmpty()) {
+            if (problem.isBlank() || problem.length() < 32 || allowed.containsValue(problem))
+                throw new IllegalArgumentException("Distinct workload credentials required");
+            allowed.put("problem-service", problem);
+        }
+        clients = Map.copyOf(allowed);
     }
 
     @GetMapping("/jwks")

@@ -6,7 +6,7 @@
 
 Dùng [cấu hình backend chung](../README.md#khởi-động-từ-intellij). Auth tự xử lý outbox đang chờ. Chỉ dùng DB thử. Gateway tra cứu User và Auth qua Eureka. Gọi `GET /api/v1/me/profile` qua HTTPS sau khi [xác minh đăng ký](../auth-service/README.md#xác-minh-đăng-ký-email).
 
-Mỗi client có bí mật riêng. Auth nhận `IDENTITY_GATEWAY_SECRET` và `IDENTITY_USER_SECRET` để kiểm tra đúng workload. Chỉ cấp cho từng client giá trị của chính nó.
+Mỗi client có bí mật riêng. Auth nhận `IDENTITY_GATEWAY_SECRET`, `IDENTITY_USER_SECRET` và `IDENTITY_PROBLEM_SECRET` để kiểm tra đúng workload. Chỉ cấp cho từng client giá trị của chính nó.
 
 ## Hợp đồng tích hợp thử
 

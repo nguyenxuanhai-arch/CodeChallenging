@@ -29,11 +29,24 @@ class AuthRoutesTests {
                                 "--gateway.auth-uri=http://127.0.0.1:" + upstream.port());
                 var client = HttpClient.newHttpClient()) {
             String base = "http://127.0.0.1:" + app.getEnvironment().getRequiredProperty("local.server.port");
+            var routes = app.getBean("problems", org.springframework.cloud.gateway.route.RouteLocator.class);
+            var route = routes.getRoutes().blockFirst(java.time.Duration.ofSeconds(5));
+            assertEquals("problem-v1", route.getId());
+            for (String path : new String[] {"/api/v1/problems", "/api/v1/problems/p/versions/v"}) {
+                var exchange = org.springframework.mock.web.server.MockServerWebExchange.from(
+                        org.springframework.mock.http.server.reactive.MockServerHttpRequest.get(path));
+                assertEquals(
+                        true,
+                        reactor.core.publisher.Mono.from(route.getPredicate().apply(exchange))
+                                .block());
+            }
             for (String path : new String[] {
                 "/api/v1/auth/sessions",
                 "/api/v1/auth/sessions/refresh",
                 "/api/v1/auth/oauth/github/callback?error=denied",
                 "/internal/v1/introspect",
+                "/api/v1/problems",
+                "/api/v1/problems/one/versions/two",
                 "/api/v1/auth/internal",
                 "/api/auth/login"
             }) {

@@ -82,7 +82,9 @@ test("client, service, migration and combined scopes", () => {
 });
 test("both sides of move, deletion, shared contract and fallback", () => {
   assert.throws(() => plan(["backend/ai-tutor-service/src/tutor.py"]));
-  assert.throws(() => plan(["backend/problem-service/src/main/resources/db/migration/V1.sql"]));
+  const catalog = plan(["backend/problem-service/src/main/resources/db/migration/V1__problem_catalog.sql"]);
+  assert.ok(catalog.jobs.includes("migration") && catalog.modules.includes("problem-service"));
+  assert.throws(() => plan(["backend/submission-service/src/main/resources/db/migration/V1.sql"]));
   const old = "backend/submission-service/removed.java";
   assert.ok(plan([old]).modules.includes("judging-service"));
   assert.ok(plan([old, "frontend/new.js"]).jobs.includes("frontend"));

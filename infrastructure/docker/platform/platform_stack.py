@@ -13,6 +13,7 @@ import sys
 import socket
 import subprocess as sp
 import time
+from xml.etree import ElementTree
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPSHandler, ProxyHandler, Request
@@ -173,7 +174,7 @@ GRANT CONNECT ON DATABASE {db} TO {role};
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT CREATE, USAGE ON SCHEMA public TO {role};
 """)
-        if owner in ('auth', 'user'):
+        if owner in ('auth', 'user', 'problem'):
             sql(cfg['POSTGRES_SUPERUSER_USERNAME'], db, cfg['POSTGRES_SUPERUSER_PASSWORD'],
                 f'CREATE SCHEMA IF NOT EXISTS {owner}_v1 AUTHORIZATION {role};')
     sql(cfg['POSTGRES_SUPERUSER_USERNAME'], 'postgres', cfg['POSTGRES_SUPERUSER_PASSWORD'],
@@ -254,28 +255,37 @@ def init_service_env_files():
 
 
 @contextmanager
-def auth_test_database(env):
-    """Run Auth tests on a disposable DB, never against the local account store."""
+def test_database(env, database):
+    """Use a separate disposable database for each module with integration tests."""
     password = secrets.token_hex(48)
     container = sp.check_output([
         'docker', 'run', '--rm', '-d', '-p', '127.0.0.1::5432',
-        '-e', 'POSTGRES_PASSWORD', '-e', 'POSTGRES_DB=auth_test', 'postgres:16',
+        '-e', 'POSTGRES_PASSWORD', '-e', f'POSTGRES_DB={database}', 'postgres:16',
     ], env={**os.environ, 'POSTGRES_PASSWORD': password}, text=True).strip()
     try:
         port = sp.check_output(['docker', 'port', container, '5432/tcp'], text=True)
         port = int(port.strip().rsplit(':', 1)[-1])
         env.update(SPRING_DATASOURCE_USERNAME='postgres', SPRING_DATASOURCE_PASSWORD=password,
-                   SPRING_DATASOURCE_URL=f'jdbc:postgresql://127.0.0.1:{port}/auth_test')
+                   SPRING_DATASOURCE_URL=f'jdbc:postgresql://127.0.0.1:{port}/{database}')
         for _ in range(60):
             if sp.run(['docker', 'exec', container, 'pg_isready', '-q',
-                       '-h', '127.0.0.1', '-U', 'postgres', '-d', 'auth_test']).returncode == 0:
+                       '-h', '127.0.0.1', '-U', 'postgres', '-d', database]).returncode == 0:
                 break
             time.sleep(1)
         else:
-            raise SystemExit('Auth test database not ready')
+            raise SystemExit(f'{database} not ready')
         yield
     finally:
         sp.run(['docker', 'stop', container], check=True, stdout=sp.DEVNULL)
+
+
+def require_catalog_tests(folder):
+    reports = list((folder / 'target/surefire-reports').glob('TEST-*.CatalogTests.xml'))
+    if len(reports) != 1:
+        raise SystemExit('Missing CatalogTests report')
+    suite = ElementTree.parse(reports[0]).getroot()
+    if int(suite.attrib['tests']) == 0 or any(int(suite.attrib[k]) for k in ('errors', 'failures', 'skipped')):
+        raise SystemExit('Missing, failed or skipped catalog tests')
 
 
 def build():
@@ -289,12 +299,15 @@ def build():
         if name != 'discovery-server':
             env['EUREKA_CLIENT_ENABLED'] = 'false'
         print('Maven verify', name, flush=True)
-        database = auth_test_database(env) if name == 'auth-service' else nullcontext()
+        db = {'auth-service': 'auth_test', 'problem-service': 'problem_test'}.get(name)
+        database = test_database(env, db) if db else nullcontext()
         with database, (BUILD / (name + '-verify.log')).open('w') as out:
             result = sp.run(cmd + ['-B', 'clean', 'verify'], cwd=folder, env=env,
                             stdout=out, stderr=sp.STDOUT)
         if result.returncode:
             raise SystemExit(f'See build/{name}-verify.log')
+        if name == 'problem-service':
+            require_catalog_tests(folder)
 
 
 def http(port, path='/actuator/health', method='GET'):
@@ -368,7 +381,7 @@ def runtime_tls():
     for name in SERVICES:
         env = read_env(BACKEND / name / '.env.local')
         values[name] = {k: v for k, v in env.items() if k.startswith(
-            ('SERVER_SSL_', 'EUREKA_CLIENT_TLS_', 'IDENTITY_'))}
+            ('SERVER_SSL_', 'EUREKA_CLIENT_TLS_', 'IDENTITY_', 'PROBLEM_CURSOR_'))}
     return values
 
 
@@ -430,8 +443,9 @@ def smoke():
     require(registered(), 'Eureka 6/6')
     require(up(gateway_port, '/local/problem-health'), 'Gateway -> Problem')
     for path in ['/internal/v1/problem/test', '/api/v1/admin/test', '/actuator/gateway/routes',
-                 '/api/v1/problems', '/api/problems/1/test-cases', '/internal/v1/introspect']:
+                 '/api/problems/1/test-cases', '/internal/v1/introspect']:
         require(http(gateway_port, path)[0] == 404, 'No public route ' + path)
+    require(http(gateway_port, '/api/v1/problems')[0] == 200, 'Gateway -> Problem catalog')
     require(http(gateway_port, '/local/problem-health', 'POST')[0] == 404, 'Probe GET only')
     code = http(gateway_port, '/api/auth/login', 'POST')[0]
     require(code == 404, 'No legacy login route')

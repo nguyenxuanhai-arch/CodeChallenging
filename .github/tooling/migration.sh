@@ -13,7 +13,7 @@ migrate() {
   java -cp "$libs/*" .github/tooling/Migrate.java "$1" "$schema" "$2"
 }
 
-for domain in auth user; do
+for domain in auth user problem; do
   service="backend/$domain-service"
   directory="$service/src/main/resources/db/migration"
   schema="${domain}_v1"
@@ -43,9 +43,12 @@ for domain in auth user; do
   if [[ $domain == auth ]]; then
     sql -c "INSERT INTO auth_v1.account(state,email_key) VALUES ('ACTIVE','fixture@example.invalid')"
     query="SELECT count(*) FROM auth_v1.account WHERE email_key='fixture@example.invalid' AND state='ACTIVE'"
-  else
+  elif [[ $domain == user ]]; then
     sql -c "INSERT INTO user_v1.profile(user_id,display_name) VALUES(gen_random_uuid(),'fixture')"
     query="SELECT count(*) FROM user_v1.profile WHERE display_name='fixture'"
+  else
+    sql -c "INSERT INTO problem_v1.problem(problem_id,slug,visibility,state) VALUES('sample','sample','PUBLIC','DRAFT')"
+    query="SELECT count(*) FROM problem_v1.problem WHERE problem_id='sample' AND slug='sample' AND visibility='PUBLIC' AND state='DRAFT'"
   fi
 
   # Upgrade an existing schema or revalidate the fresh install with seeded data.

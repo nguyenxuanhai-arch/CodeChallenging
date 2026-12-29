@@ -33,9 +33,9 @@ Trên Linux dùng `python3 -m venv build/venv` và thay `& $py` bằng `build/ve
 
 - `setup` tạo `.env` từ [file mẫu](.env.example), điền cấu hình kết nối mặc định và sinh 11 mật khẩu riêng (gồm Grafana) khi chạy lần đầu. Với file đang dùng, setup bổ sung biến còn thiếu và giữ nguyên mật khẩu. Giữ file `.env` thật cùng volume local.
 - `setup` cũng là bước seed có thể chạy lại. Tạo sáu DB, role và tài nguyên kiểm tra AMQP. Không nạp SQL tham khảo. Auth chạy migration Flyway khi khởi động. Chỉ dùng DB thử và dữ liệu giả.
-- `build` chạy clean verify, cần DB đã setup. Riêng Auth dùng container PostgreSQL 16 tạm với DB auth_test trên cổng loopback ngẫu nhiên, tự dừng và xóa sau kiểm thử. `start` chỉ mở JVM, đợi health từng ứng dụng, 6 client Eureka và probe Gateway. `stop` chỉ dừng JVM do script tạo. Dùng `docker compose --env-file .env stop` khi muốn dừng hạ tầng Docker.
+- `build` chạy clean verify, cần DB đã setup. Auth và Problem dùng hai container PostgreSQL 16 tạm trên cổng loopback ngẫu nhiên với DB `auth_test` và `problem_test`. Build dừng nếu thiếu báo cáo CatalogTests hoặc có ca bị bỏ qua. Container tự xóa sau kiểm thử. `start` chỉ mở JVM, đợi health từng ứng dụng, 6 client Eureka và probe Gateway. `stop` chỉ dừng JVM do script tạo. Dùng `docker compose --env-file .env stop` khi muốn dừng hạ tầng Docker.
 - `smoke` cần bảy health UP, đúng service và port, GET `/local/problem-health` qua Gateway trả UP, route ngoài danh sách trả 404. Ghi một dòng giả trên từng DB rồi rollback. Kiểm 30 kết nối chéo bị từ chối. Phát message ngẫu nhiên, kiểm confirm, consume, ACK và bốn lỗi ACL 403.
-- Gateway chuyển tiếp Auth và hồ sơ cá nhân qua Eureka trên HTTPS. Xem [cấu hình chung](../../../backend/README.md). Setup tạo schema auth_v1 và user_v1 theo từng chủ DB. Flyway chạy tại các service sở hữu migration.
+- Gateway chuyển tiếp Auth, hồ sơ cá nhân và danh mục đề qua Eureka trên HTTPS. Xem [cấu hình chung](../../../backend/README.md). Setup tạo schema auth_v1, user_v1 và problem_v1 theo từng chủ DB. Flyway chạy tại các service sở hữu migration.
 
 Project mới dùng volume PostgreSQL riêng. Nếu còn stack local tên cũ chạy, dừng stack đó để nhường cổng. Volume cũ được giữ nguyên. Setup tiếp tục dùng file .env hiện có.
 
