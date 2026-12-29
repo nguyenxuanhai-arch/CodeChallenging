@@ -1,16 +1,15 @@
 package com.codechallenge.gateway.api_gateway;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ssl.SslBundles;
+import org.springframework.cloud.client.loadbalancer.reactive.ReactorLoadBalancerExchangeFilterFunction;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.reactive.JdkClientHttpConnector;
@@ -20,7 +19,6 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 @Configuration
-@Profile("identity")
 class ProfileRoutes {
     private record Grant(@JsonProperty("access_token") String token) {}
 
@@ -31,16 +29,14 @@ class ProfileRoutes {
             RouteLocatorBuilder builder,
             WebClient.Builder clients,
             SslBundles bundles,
-            @Value("${identity.auth-url}") URI authUrl,
-            @Value("${identity.user-url}") URI userUrl,
+            ReactorLoadBalancerExchangeFilterFunction discovery,
             @Value("${identity.gateway-secret}") String secret) {
-        if (!"https".equals(authUrl.getScheme()) || !"https".equals(userUrl.getScheme()))
-            throw new IllegalArgumentException("Identity HTTPS required");
         var http = HttpClient.newBuilder()
                 .sslContext(bundles.getBundle("peer").createSslContext())
                 .connectTimeout(Duration.ofSeconds(2))
                 .build();
-        var auth = clients.baseUrl(authUrl + "/internal/v1")
+        var auth = clients.baseUrl("https://auth-service/internal/v1")
+                .filter(discovery)
                 .clientConnector(new JdkClientHttpConnector(http))
                 .build();
         return builder.routes()
@@ -63,7 +59,7 @@ class ProfileRoutes {
                                             ? chain.filter(exchange)
                                             : reject(exchange, status));
                         }))
-                        .uri(userUrl))
+                        .uri("lb:https://user-service"))
                 .build();
     }
 

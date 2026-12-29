@@ -10,7 +10,7 @@ Chạy Java riêng theo [hướng dẫn backend](../../../backend/README.md), v�
 
 ## Giám sát tùy chọn
 
-Prometheus và Grafana nằm trong cùng project `codechallenging-local`. Chạy `python platform_stack.py init-env` để bổ sung tài khoản và cổng vào `.env` hiện có. Xem [hướng dẫn giám sát](../observability/README.md), rồi chạy `docker compose --env-file .env --profile monitoring up -d prometheus grafana` từ thư mục này. Khi chạy Java qua launcher, đặt `$env:CC_OBSERVE = '1'` trước bước `start`. Nếu dùng IntelliJ, xem cách bật profile trong hướng dẫn giám sát. Không chạy cả hai cách trên cùng cổng.
+Prometheus và Grafana nằm trong cùng project `codechallenging-local`. Chuẩn bị CA bằng bước `init-service-env` sau setup trước khi bật monitoring. Chạy `python platform_stack.py init-env` để bổ sung tài khoản và cổng vào `.env` hiện có. Xem [hướng dẫn giám sát](../observability/README.md), rồi chạy `docker compose --env-file .env --profile monitoring up -d prometheus grafana` từ thư mục này. Khi chạy Java qua launcher, đặt `$env:CC_OBSERVE = '1'` trước bước `start`. Nếu dùng IntelliJ, xem cách bật profile trong hướng dẫn giám sát. Không chạy cả hai cách trên cùng cổng.
 
 ## Kiểm thử tích hợp trên máy phát triển
 
@@ -35,7 +35,7 @@ Trên Linux dùng `python3 -m venv build/venv` và thay `& $py` bằng `build/ve
 - `setup` cũng là bước seed có thể chạy lại. Tạo sáu DB, role và tài nguyên kiểm tra AMQP. Không nạp SQL tham khảo. Auth chạy migration Flyway khi khởi động. Chỉ dùng DB thử và dữ liệu giả.
 - `build` chạy clean verify, cần DB đã setup. Riêng Auth dùng container PostgreSQL 16 tạm với DB auth_test trên cổng loopback ngẫu nhiên, tự dừng và xóa sau kiểm thử. `start` chỉ mở JVM, đợi health từng ứng dụng, 6 client Eureka và probe Gateway. `stop` chỉ dừng JVM do script tạo. Dùng `docker compose --env-file .env stop` khi muốn dừng hạ tầng Docker.
 - `smoke` cần bảy health UP, đúng service và port, GET `/local/problem-health` qua Gateway trả UP, route ngoài danh sách trả 404. Ghi một dòng giả trên từng DB rồi rollback. Kiểm 30 kết nối chéo bị từ chối. Phát message ngẫu nhiên, kiểm confirm, consume, ACK và bốn lỗi ACL 403.
-- Gateway mở probe local và các đường dẫn Auth v1 qua Eureka. GET /api/v1/auth/sessions thiếu bearer trả 401. Luồng danh tính HTTPS có [cấu hình thử riêng](../../../backend/user-service/README.md). Auth không còn API JWT cũ. Setup tạo schema auth_v1 và user_v1 theo từng chủ DB. Flyway của User chạy khi bật identity.
+- Gateway chuyển tiếp Auth và hồ sơ cá nhân qua Eureka trên HTTPS. Xem [cấu hình chung](../../../backend/README.md). Setup tạo schema auth_v1 và user_v1 theo từng chủ DB. Flyway chạy tại các service sở hữu migration.
 
 Project mới dùng volume PostgreSQL riêng. Nếu còn stack local tên cũ chạy, dừng stack đó để nhường cổng. Volume cũ được giữ nguyên. Setup tiếp tục dùng file .env hiện có.
 
@@ -75,7 +75,7 @@ Probe phục vụ kiểm tra kết nối và quyền. Launcher cấp cấu hình
 
 ### Debug bằng VS Code
 
-Mỗi module backend có `.env.local.example` và dùng `.env.local` ngay trong thư mục service khi chạy riêng. Sau `setup`, chạy `platform_stack.py init-service-env` để tạo các file còn thiếu bằng tài khoản của môi trường hiện tại. Lệnh giữ nguyên file đã có. Sau lần khởi tạo, chỉnh file của service cần chạy. Launcher chạy cả stack đọc `infrastructure/docker/platform/.env`.
+Mỗi module backend có `.env.local.example` và dùng `.env.local` ngay trong thư mục service khi chạy riêng. Sau `setup`, chạy `platform_stack.py init-service-env` để tạo các file còn thiếu bằng tài khoản của môi trường hiện tại. Khi chưa có CA, lệnh bổ sung cấu hình TLS, chuyển tên biến Spring và giữ thông tin kết nối đã cấp. Sau lần khởi tạo, chỉnh file của service cần chạy. Launcher chạy cả stack đọc `infrastructure/docker/platform/.env`.
 
 Nếu launcher đang chiếm cổng, chạy `platform_stack.py stop` để dừng các JVM tích hợp. Trong Run and Debug, chọn `<module> (local)` từ [launch.json](../../../.vscode/launch.json). Khởi động Discovery và dịch vụ đích trước khi thử Gateway. Với IDE khác, nạp `.env.local` vào cấu hình chạy Java. Các file thật được Git ignore. [Tài liệu Java Debugger của VS Code](https://code.visualstudio.com/docs/java/java-debugging#_launch)
 
@@ -84,7 +84,7 @@ Nếu launcher đang chiếm cổng, chạy `platform_stack.py stop` để dừn
 - Port bận hoặc JVM còn chạy: xem `status`, `jps -lv`, dùng `stop` cho bản do script tạo. Không dừng tiến trình lạ.
 - DB từ chối hoặc broker trả 401: kiểm tra đúng project, volume và file .env gốc. Khôi phục file đúng rồi chạy setup. Không xóa volume để sửa lỗi đăng nhập.
 - Maven lỗi: kiểm tra JDK 21, Maven Central và `build/<module>-verify.log`. Lỗi health xem `build/<module>.log`.
-- Gateway 503 hoặc thiếu đăng ký: xem [Eureka](http://127.0.0.1:8761), kiểm tra Problem 8083 và chờ cache Discovery cập nhật. Nếu 404, đối chiếu chính xác method, path và profile.
+- Gateway 503 hoặc thiếu đăng ký: xem [Eureka](https://127.0.0.1:8761), kiểm tra Problem 8083 và chờ cache Discovery cập nhật. Nếu 404, đối chiếu chính xác method, path và profile.
 - Nếu start ngắt giữa chừng, chạy stop trước khi thử lại. Nếu container bị xóa, chạy setup để cấp lại topology trước khi start.
 
 ## Căn cứ

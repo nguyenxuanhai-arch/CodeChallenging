@@ -250,7 +250,7 @@ if __name__ == "__main__":
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         databases = {}
         for service in SERVICES:
-            tls.load_verify_locations(cafile=str(folder / "keys" / (service + ".pem")))
+            tls.load_verify_locations(cafile=str(folder / "keys" / "ca.pem"))
             if service == GATEWAY:
                 continue
             os.environ["POSTGRES_PASSWORD"] = secrets.token_hex(32)

@@ -1,15 +1,14 @@
 package com.codechallenge.auth.profile;
 
 import com.codechallenge.auth.workload.WorkloadTokens;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ssl.SslBundles;
-import org.springframework.context.annotation.Profile;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerInterceptor;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,7 +18,7 @@ import org.springframework.web.client.RestClientException;
 
 @Component
 @EnableScheduling
-@Profile("identity")
+@org.springframework.context.annotation.Profile("!test")
 class ProfileDelivery implements ProfileOutbox.ProfileWriter {
     private static final Logger LOG = LoggerFactory.getLogger(ProfileDelivery.class);
     private final RestClient client;
@@ -31,8 +30,8 @@ class ProfileDelivery implements ProfileOutbox.ProfileWriter {
             WorkloadTokens tokens,
             RestClient.Builder clients,
             SslBundles bundles,
-            @Value("${identity.user-url}") URI user) {
-        if (!"https".equals(user.getScheme())) throw new IllegalArgumentException("User HTTPS required");
+            LoadBalancerClient discovery) {
+
         this.outbox = outbox;
         this.tokens = tokens;
         var http = HttpClient.newBuilder()
@@ -41,12 +40,13 @@ class ProfileDelivery implements ProfileOutbox.ProfileWriter {
                 .build();
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(4));
-        client = clients.baseUrl(user.toString())
+        client = clients.baseUrl("https://user-service")
                 .requestInterceptor((req, body, next) -> {
                     String id = org.slf4j.MDC.get("requestId");
                     if (id != null) req.getHeaders().set("X-Request-ID", id);
                     return next.execute(req, body);
                 })
+                .requestInterceptor(new LoadBalancerInterceptor(discovery))
                 .requestFactory(factory)
                 .build();
     }
@@ -57,7 +57,7 @@ class ProfileDelivery implements ProfileOutbox.ProfileWriter {
             for (int i = 0; i < 20; i++) {
                 if (!outbox.deliverNext(this)) break;
             }
-        } catch (RestClientException | org.springframework.dao.DataAccessException ex) {
+        } catch (RestClientException | IllegalStateException | org.springframework.dao.DataAccessException ex) {
             LOG.warn(
                     "Profile delivery pending. Retrying after delay ({})",
                     ex.getClass().getSimpleName());

@@ -7,13 +7,15 @@ import math
 from pathlib import Path
 import re
 import secrets
+import ssl
 from time import sleep
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import build_opener, ProxyHandler, Request
+from urllib.request import build_opener, HTTPSHandler, ProxyHandler, Request
 
 client = build_opener(ProxyHandler({}))
 base = 'http://127.0.0.1:'
+service_base = 'https://127.0.0.1:'
 marker = 'log-probe-' + secrets.token_hex(16)
 
 
@@ -22,7 +24,7 @@ def read(port, path, headers=None):
         return json.load(response)
 
 
-def exercise(index, gateway):
+def exercise(index, gateway, secure):
     headers = {'Authorization': 'Bearer ' + marker, 'Cookie': 'session=' + marker,
                'X-Request-ID': marker, 'baggage': 'secret=' + marker,
                'traceparent': '00-' + '1' * 32 + '-' + '2' * 16 + '-01'}
@@ -31,9 +33,9 @@ def exercise(index, gateway):
         data = json.dumps(dict(password=marker, code=marker, hiddenTest=marker,
                                prompt=marker, transcript=marker)).encode()
         headers['Content-Type'] = 'application/json'
-    request = Request(base + str(gateway) + '/api/v1/auth/sessions', data, headers)
+    request = Request(service_base + str(gateway) + '/api/v1/auth/sessions', data, headers)
     try:
-        client.open(request, timeout=15).close()
+        secure.open(request, timeout=15).close()
     except HTTPError as error:
         if error.code not in (400, 401, 422):
             raise
@@ -43,11 +45,13 @@ def exercise(index, gateway):
 
 
 def verify(folder, settings):
+    ca = Path(__file__).resolve().parents[3] / 'backend/build/tls/ca.pem'
+    secure = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context(cafile=str(ca))))
     ports = [int(settings[name + '_PORT']) for name in (
         'DISCOVERY_SERVER', 'API_GATEWAY', 'AUTH_SERVICE', 'USER_SERVICE',
         'PROBLEM_SERVICE', 'SUBMISSION_SERVICE', 'JUDGING_SERVICE')]
     with ThreadPoolExecutor(max_workers=4) as pool:
-        cases = list(pool.map(lambda index: exercise(index, ports[1]), range(8)))
+        cases = list(pool.map(lambda index: exercise(index, ports[1], secure), range(8)))
     sleep(1)
     records = []
     leaks = 0
@@ -77,7 +81,7 @@ def verify(folder, settings):
     if missing or leaks or any(len({case[i] for case in cases}) != len(cases) for i in (0,1)):
         raise AssertionError('Correlation, isolation or redaction failure')
     for port in ports:
-        with client.open(base + str(port) + '/actuator/prometheus', timeout=8) as result:
+        with secure.open(service_base + str(port) + '/actuator/prometheus', timeout=8) as result:
             metrics = result.read().decode()
         if 'jvm_memory_used_bytes' not in metrics or marker in metrics or re.search(
                 r'[,{}](?:requestId|traceId|receiptId|judgingRunId|userId|eventId|attemptId)=', metrics, re.I):

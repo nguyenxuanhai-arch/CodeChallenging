@@ -1,7 +1,6 @@
 package com.codechallenge.user.user_service.profile;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.Instant;
@@ -9,7 +8,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ssl.SslBundles;
-import org.springframework.context.annotation.Profile;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerInterceptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -23,7 +23,6 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@Profile("identity")
 class ProfileIdentity {
     private final NimbusJwtDecoder decoder;
     private final RestClient auth;
@@ -34,11 +33,11 @@ class ProfileIdentity {
     private record Inspection(Boolean active, UUID sub) {}
 
     ProfileIdentity(
-            @Value("${identity.auth-url}") URI url,
+            LoadBalancerClient discovery,
             @Value("${identity.user-secret}") String secret,
             RestClient.Builder clients,
             SslBundles bundles) {
-        if (!"https".equals(url.getScheme())) throw new IllegalArgumentException("Auth HTTPS required");
+
         this.secret = secret;
         var http = HttpClient.newBuilder()
                 .sslContext(bundles.getBundle("peer").createSslContext())
@@ -46,16 +45,19 @@ class ProfileIdentity {
                 .build();
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(4));
-        auth = clients.baseUrl(url + "/internal/v1")
+        auth = clients.baseUrl("https://auth-service/internal/v1")
                 .requestInterceptor((req, body, next) -> {
                     String id = org.slf4j.MDC.get("requestId");
                     if (id != null) req.getHeaders().set("X-Request-ID", id);
                     return next.execute(req, body);
                 })
+                .requestInterceptor(new LoadBalancerInterceptor(discovery))
                 .requestFactory(factory)
                 .build();
-        decoder = NimbusJwtDecoder.withJwkSetUri(url + "/internal/v1/jwks")
-                .restOperations(new RestTemplate(factory))
+        var keys = new RestTemplate(factory);
+        keys.getInterceptors().add(new LoadBalancerInterceptor(discovery));
+        decoder = NimbusJwtDecoder.withJwkSetUri("https://auth-service/internal/v1/jwks")
+                .restOperations(keys)
                 .build();
         decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("auth-service"));
     }
@@ -107,7 +109,7 @@ class ProfileIdentity {
             if (!result.active()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
             if (result.sub() == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
             return result.sub();
-        } catch (RestClientException ex) {
+        } catch (RestClientException | IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         }
     }

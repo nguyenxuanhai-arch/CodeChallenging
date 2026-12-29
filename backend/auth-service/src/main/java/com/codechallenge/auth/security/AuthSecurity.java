@@ -9,7 +9,6 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 class AuthSecurity {
     @Bean
-    @org.springframework.context.annotation.Profile("identity")
     @org.springframework.core.annotation.Order(1)
     SecurityFilterChain workloads(HttpSecurity http) throws Exception {
         return http.securityMatcher("/internal/v1/token", "/internal/v1/introspect", "/internal/v1/jwks")
