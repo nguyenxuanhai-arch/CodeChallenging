@@ -41,7 +41,7 @@ def versions():
         jars.append(jar)
     scripts = {args[0] for args in STEPS.values()} | {
         Path(__file__).resolve(), HERE / 'test_contract.py', PLATFORM / 'platform_stack.py',
-        BACKEND.parent / 'scripts/identity_env.py'}
+        BACKEND.parent / 'scripts/platform_env.py'}
     return {'apps': fingerprint(jars), 'scripts': fingerprint(scripts)}
 
 

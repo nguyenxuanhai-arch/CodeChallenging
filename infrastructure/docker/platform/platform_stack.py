@@ -360,7 +360,7 @@ def check_port(port):
 
 def runtime_tls():
     sys.path.insert(0, str(BACKEND.parent / 'scripts'))
-    from identity_env import TLS, setup as configure_tls
+    from platform_env import TLS, setup as configure_tls
     init_service_env_files()
     if not TLS.exists():
         configure_tls()
@@ -473,9 +473,9 @@ if __name__ == '__main__':
     elif args.action == 'init-service-env':
         init_service_env_files()
         sys.path.insert(0, str(BACKEND.parent / 'scripts'))
-        import identity_env
-        if not identity_env.TLS.exists():
-            identity_env.setup()
+        import platform_env
+        if not platform_env.TLS.exists():
+            platform_env.setup()
     elif args.action == 'build':
         build()
     elif args.action == 'start':

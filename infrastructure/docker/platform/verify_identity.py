@@ -15,7 +15,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-from identity_env import AUTH, USER, GATEWAY, KEYTOOL, ROOT, SERVICES, generate
+from platform_env import AUTH, USER, GATEWAY, KEYTOOL, ROOT, SERVICES, generate
 
 
 def docker(*args):
