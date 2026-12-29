@@ -114,7 +114,8 @@ class ManagementTests {
         legacy.update("INSERT INTO problem_version_topic VALUES ('a2','topic')");
         legacy.update("INSERT INTO problem_version_tag VALUES ('a2','tag')");
         legacy.update("INSERT INTO public_example VALUES ('a2',1,'example','in','out')");
-        String links = """
+        String links =
+                """
                 SELECT topic_id,tag_id,ordinal,test_suite_version_id,input,output FROM problem_version_topic
                 JOIN problem_version_tag USING (problem_version_id)
                 JOIN public_example USING (problem_version_id) WHERE problem_version_id='a2'
@@ -134,14 +135,14 @@ class ManagementTests {
         assertEquals(before, legacy.queryForList(snapshot, String.class));
         assertEquals(linked, legacy.queryForMap(links));
         assertEquals(
-                "a1", legacy.queryForObject("SELECT current_version_id FROM problem WHERE problem_id='a'", String.class));
+                "a1",
+                legacy.queryForObject("SELECT current_version_id FROM problem WHERE problem_id='a'", String.class));
         assertEquals(
                 List.of("a1:PUBLISHED", "a2:ARCHIVED", "a3:DRAFT", "b1:DRAFT"),
                 legacy.queryForList(
                         "SELECT problem_version_id || ':' || state FROM version_control ORDER BY problem_version_id",
                         String.class));
     }
-
 
     HttpHeaders headers() {
         var h = new HttpHeaders();
