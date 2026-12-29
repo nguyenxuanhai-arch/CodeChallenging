@@ -1,0 +1,16 @@
+{
+  "runtimeArtifacts": {
+    "C": "sha256:c46424fed5633fe58169420b546358da981b4bb9cc73090229c8ac4d1a594967",
+    "CPP": "sha256:c46424fed5633fe58169420b546358da981b4bb9cc73090229c8ac4d1a594967",
+    "JAVA": "sha256:7c951ee6a0df599b57a9e2f327a34a1ab91ace271f5302f2636b56ce022aabe9",
+    "PYTHON": "sha256:d2987dfddff16d00cb6955932cf8473f47d58f166d615a19f203588aafda0ea5"
+  },
+  "toolchains": {
+    "C": "gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "CPP": "g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "JAVA": "javac 21.0.13.1 / openjdk 21.0.13.1 2026-11-17",
+    "PYTHON": "Python 3.12.3"
+  },
+  "configuration": "sha256:35dd2fe1a179e9e153eaf7501b38ec532fc8f49cb284451cb42bff2a7bf35d44",
+  "fixtures": "sha256:24df7654a16c5dd89f6dd8a3876daa5ad4fac4a825a1d97d1c7ca0e969471409"
+}
