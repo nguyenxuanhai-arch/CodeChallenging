@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: 08:00
+      time: "08:00"
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 2
     commit-message:
@@ -29,7 +29,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: 08:00
+      time: "08:00"
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 2
     commit-message:
@@ -51,7 +51,7 @@ updates:
     directory: /.github/tooling
     schedule:
       interval: monthly
-      time: 08:00
+      time: "08:00"
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 1
     commit-message:
@@ -70,7 +70,7 @@ updates:
     directory: /tools/java-quality
     schedule:
       interval: monthly
-      time: 08:00
+      time: "08:00"
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 1
     commit-message:
@@ -89,7 +89,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
-      time: 08:00
+      time: "08:00"
       timezone: Asia/Ho_Chi_Minh
     open-pull-requests-limit: 1
     commit-message:
