@@ -38,7 +38,20 @@ updates:
       - dependency-name: "*"
         update-types:
           - version-update:semver-major
+      # Spring Boot 3.5.x requires Spring Cloud 2025.0.x. Review both together.
+      - dependency-name: "org.springframework.cloud:spring-cloud-dependencies"
+        update-types:
+          - version-update:semver-minor
     groups:
+      # First matching group wins. Keep wrapper scripts separate from Maven itself.
+      backend-maven:
+        applies-to: version-updates
+        patterns:
+          - "org.apache.maven:apache-maven"
+      backend-maven-wrapper:
+        applies-to: version-updates
+        patterns:
+          - "org.apache.maven.wrapper:maven-wrapper"
       backend-patch:
         applies-to: version-updates
         update-types:
