@@ -13,7 +13,7 @@ migrate() {
   java -cp "$libs/*" .github/tooling/Migrate.java "$1" "$schema" "$2"
 }
 
-for domain in auth user problem; do
+for domain in auth user problem submission; do
   service="backend/$domain-service"
   directory="$service/src/main/resources/db/migration"
   schema="${domain}_v1"
@@ -46,6 +46,12 @@ for domain in auth user problem; do
   elif [[ $domain == user ]]; then
     sql -c "INSERT INTO user_v1.profile(user_id,display_name) VALUES(gen_random_uuid(),'fixture')"
     query="SELECT count(*) FROM user_v1.profile WHERE display_name='fixture'"
+  elif [[ $domain == submission ]]; then
+    sql -c "INSERT INTO submission_v1.submission_request
+      (operation_id,user_id,request_key,fingerprint,receipt_id,state)
+      VALUES (gen_random_uuid(),gen_random_uuid(),'cc67-fixture','fixture',gen_random_uuid(),'REGISTERING')"
+    query="SELECT count(*) FROM submission_v1.submission_request
+      WHERE request_key='cc67-fixture' AND fingerprint='fixture' AND state='REGISTERING'"
   else
     sql -c "INSERT INTO problem_v1.problem(problem_id,slug,visibility,state) VALUES('sample','sample','PUBLIC','DRAFT')"
     query="SELECT count(*) FROM problem_v1.problem WHERE problem_id='sample' AND slug='sample' AND visibility='PUBLIC' AND state='DRAFT'"
