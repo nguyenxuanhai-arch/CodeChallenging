@@ -14,13 +14,19 @@ Quy trình này áp dụng cho mã, cấu hình và tài liệu. [CC-9](https://
 | Nhánh | Mục đích và đích PR |
 | --- | --- |
 | `main` | Phiên bản phát hành; nhận PR phát hành từ `develop` |
-| `develop` | Tích hợp công việc; nhận PR từ nhánh tác vụ |
+| `develop` | Nhánh mặc định, nhận PR từ nhánh tác vụ và Dependabot |
 | `feature/CC-<số>-<mô-tả>` | Chức năng mới, tách từ `develop` |
 | `fix/CC-<số>-<mô-tả>` | Sửa lỗi, tách từ `develop` |
 | `docs/CC-<số>-<mô-tả>` | Tài liệu, tách từ `develop` |
 | `chore/CC-<số>-<mô-tả>` | Công cụ, CI, cấu hình repository, tách từ `develop` |
 
 Ví dụ: `chore/CC-128-repository-foundation`. Dùng issue key thật, giữ `CC` viết hoa và mô tả ngắn. Nhánh hotfix trực tiếp từ phiên bản phát hành cần được thống nhất riêng, kèm cách đồng bộ lại vào `develop`.
+
+## Cập nhật dependency
+
+Giữ `develop` làm nhánh mặc định để [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) theo dõi cả bản vá bảo mật và cập nhật định kỳ. Chỉ đưa thay đổi lên `main` qua PR phát hành. Đánh giá lại phạm vi cảnh báo trước khi phát hành bản đầu tiên.
+
+PR do `dependabot[bot]` tạo không bắt buộc có mã Jira. Chủ dự án trực tiếp review và quyết định merge sau khi CI đạt.
 
 ## Commit và Pull Request
 
