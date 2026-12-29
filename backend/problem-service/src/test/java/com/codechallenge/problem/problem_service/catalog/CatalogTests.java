@@ -49,7 +49,7 @@ class CatalogTests {
                 System.getenv().getOrDefault("SPRING_DATASOURCE_USERNAME", System.getenv("DB_USERNAME")),
                 System.getenv().getOrDefault("SPRING_DATASOURCE_PASSWORD", System.getenv("DB_PASSWORD")));
         var flyway = Flyway.configure().dataSource(source).schemas(schema).load();
-        assertEquals(1, flyway.migrate().migrationsExecuted);
+        assertEquals(2, flyway.migrate().migrationsExecuted);
         db = new JdbcTemplate(source);
         db.execute(
                 """
@@ -203,6 +203,20 @@ class CatalogTests {
         assertEquals(
                 "Tổng hai số",
                 db.queryForObject("SELECT title FROM problem_version WHERE problem_version_id='v4'", String.class));
+    }
+
+    @Test
+    void publicationGuardsUseCatalogSchemaWithoutCallerSearchPath() {
+        String schema = db.queryForObject("SELECT current_schema()", String.class);
+        var tx = new org.springframework.transaction.support.TransactionTemplate(
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(db.getDataSource()));
+        tx.executeWithoutResult(status -> {
+            db.execute("SET LOCAL search_path TO pg_catalog");
+            assertEquals(
+                    1, db.update("UPDATE " + schema + ".problem SET current_version_id='v2' WHERE problem_id='p2'"));
+            assertEquals(1, db.update("INSERT INTO " + schema + ".problem_version_tag VALUES ('v4','dp')"));
+            status.setRollbackOnly();
+        });
     }
 
     @Test
