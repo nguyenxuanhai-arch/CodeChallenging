@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.core.io.ClassPathResource;
@@ -36,10 +35,13 @@ class RuntimeRegistryTest {
     }
 
     @Test
-    @EnabledIfSystemProperty(named = "cc76.report", matches = ".+")
     void resolvesEveryObservedDockerExecution() throws IOException {
         var mapper = new ObjectMapper();
-        var report = mapper.readTree(Files.readAllBytes(Path.of(System.getProperty("cc76.report"))));
+        String path = System.getProperty("cc76.report");
+        var report = mapper.readTree(
+                path == null
+                        ? new ClassPathResource("runtime-observed.json").getContentAsByteArray()
+                        : Files.readAllBytes(Path.of(path)));
         var lock = mapper.readTree(new ClassPathResource("runtime-lock.json").getContentAsByteArray());
         assertEquals(lock, report.required("lock"));
         var cases = mapper.readTree(new ClassPathResource("runtime-cases.json").getContentAsByteArray());

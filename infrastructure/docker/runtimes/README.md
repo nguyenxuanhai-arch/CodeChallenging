@@ -56,7 +56,9 @@ Chế độ --repeat chạy hai lần với thư mục và container mới trên
 Chỉ xác nhận hai lượt khớp khi lệnh kết thúc thành công và in Matched kèm hai ID.
 Hai lượt này chưa thay thế hai môi trường sạch E07.
 
-Trong backend/judging-service, đối chiếu báo cáo với RuntimeRegistry bằng lệnh sau.
+Mặc định, Maven kiểm tra metadata 37 ca đã ghi trong runtime-observed.json từ lượt Docker 937ca1f622a74b788b7344a60bf0a6e2.
+CI đọc lại bằng chứng này, không chạy Docker trong test Java.
+Trong backend/judging-service, đối chiếu báo cáo mới với RuntimeRegistry bằng lệnh sau.
 Có thể thay report.json bằng tệp theo ID để kiểm tra một lượt cụ thể.
 
 ```sh
