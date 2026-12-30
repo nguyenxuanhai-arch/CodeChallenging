@@ -208,6 +208,10 @@ class VersionStore {
         db.update("DELETE FROM problem_version_tag WHERE problem_version_id=?", v);
     }
 
+    private void removeDraftExamples(String versionId) {
+        db.update("DELETE FROM public_example WHERE problem_version_id=?", versionId);
+    }
+
     void delete(Version version) {
         String v = version.problemVersionId();
         conflict(version.state().equals("DRAFT"));
@@ -228,6 +232,7 @@ class VersionStore {
             DELETE FROM test_content WHERE content_id IN (SELECT input_ref FROM removed UNION ALL SELECT expected_output_ref FROM removed)
             """,
                 v);
+        removeDraftExamples(v);
         db.update("DELETE FROM test_suite_version WHERE problem_version_id=?", v);
         removeLabels(v);
         db.update("DELETE FROM version_control WHERE problem_version_id=?", v);
@@ -257,6 +262,7 @@ class VersionStore {
                             version.contentRevision(),
                             v)
                     == 1);
+            removeDraftExamples(v);
             db.update(
                     """
                 INSERT INTO public_example SELECT ?,row_number() OVER(ORDER BY ordinal),test_suite_version_id,i.body,o.body

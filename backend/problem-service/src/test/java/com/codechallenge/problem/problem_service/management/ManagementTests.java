@@ -88,10 +88,7 @@ class ManagementTests {
         tx = new TransactionTemplate(new DataSourceTransactionManager(source));
     }
 
-    @Test
-    void upgradeKeepsOnlyNewestDraftPerProblemAndPreservesLegacyVersions() {
-        var schema = schemaName();
-        var source = dataSource(schema);
+    private JdbcTemplate legacyCatalog(String schema, DriverManagerDataSource source) {
         Flyway.configure().dataSource(source).schemas(schema).target("2").load().migrate();
         var legacy = new JdbcTemplate(source);
         legacy.update(
@@ -114,6 +111,69 @@ class ManagementTests {
         legacy.update("INSERT INTO problem_version_topic VALUES ('a2','topic')");
         legacy.update("INSERT INTO problem_version_tag VALUES ('a2','tag')");
         legacy.update("INSERT INTO public_example VALUES ('a2',1,'example','in','out')");
+        legacy.update("INSERT INTO public_example VALUES ('a3',1,'old','one','x'),('a3',2,'old','two','y')");
+        return legacy;
+    }
+
+    private JdbcTemplate migratedDraft() {
+        String schema = schemaName();
+        var source = dataSource(schema);
+        var legacy = legacyCatalog(schema, source);
+        Flyway.configure().dataSource(source).schemas(schema).load().migrate();
+        legacy.update("INSERT INTO problem_editor VALUES ('a',?,true,true)", user);
+        var transaction = new TransactionTemplate(new DataSourceTransactionManager(source));
+        service = new ManagementService(
+                legacy, transaction, new VersionStore(legacy), new SuiteStore(legacy), identity, judge);
+        p = "a";
+        v = "a3";
+        tag = service.read(headers(), "version", p, v, null).etag();
+        return legacy;
+    }
+
+    private void assertArchivedExample(JdbcTemplate legacy) {
+        assertEquals(
+                "in",
+                legacy.queryForObject("SELECT input FROM public_example WHERE problem_version_id='a2'", String.class));
+    }
+
+    @Test
+    void legacyDraftDeleteRemovesOnlyItsExamples() throws Exception {
+        var legacy = migratedDraft();
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
+                        new ManagementController(service))
+                .build();
+        var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                                "/api/v1/admin/problems/{p}/versions/{v}", p, v)
+                        .headers(headers()))
+                .andReturn()
+                .getResponse();
+        assertEquals(204, response.getStatus());
+        assertEquals(
+                0,
+                legacy.queryForObject(
+                        "SELECT count(*) FROM problem_version WHERE problem_version_id='a3'", Integer.class));
+        assertArchivedExample(legacy);
+    }
+
+    @Test
+    void legacyDraftPublishReplacesAllExamplesWithVerifiedSamples() {
+        var legacy = migratedDraft();
+        write("patch", null, draft);
+        String suite = prepare();
+        assertEquals("PUBLISHED", write("publish", null, change).get("state").asText());
+        assertEquals(
+                List.of(suite + ":1:1 2:3"),
+                legacy.queryForList(
+                        "SELECT test_suite_version_id || ':' || ordinal || ':' || input || ':' || output FROM public_example WHERE problem_version_id='a3'",
+                        String.class));
+        assertArchivedExample(legacy);
+    }
+
+    @Test
+    void upgradeKeepsOnlyNewestDraftPerProblemAndPreservesLegacyVersions() {
+        var schema = schemaName();
+        var source = dataSource(schema);
+        var legacy = legacyCatalog(schema, source);
         String links =
                 """
                 SELECT topic_id,tag_id,ordinal,test_suite_version_id,input,output FROM problem_version_topic
