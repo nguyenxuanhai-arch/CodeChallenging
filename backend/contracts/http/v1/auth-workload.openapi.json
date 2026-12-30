@@ -1,0 +1,265 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Auth workload API",
+    "version": "1.0.0",
+    "description": "CC-163 · D21 §4, D25 §3.3. Chỉ gọi nội bộ qua HTTPS. Không định tuyến qua Gateway công khai."
+  },
+  "servers": [
+    {
+      "url": "https://auth-service"
+    }
+  ],
+  "paths": {
+    "/internal/v1/token": {
+      "post": {
+        "operationId": "issueWorkloadToken",
+        "summary": "Cấp JWT RS256 cho đúng client và thao tác",
+        "description": "Auth suy ra audience từ scope. session:inspect dành cho Gateway, User và Problem tới Auth. Problem gọi Submission với lease:inspect và Judging với test-suite:verify. Chỉ client judging-<workerId> đã đăng ký được xin test-suite:read tới Problem, sub=judging-service, client_id và workerId do Auth xác định. Không nhận query, tham số lặp hoặc trường khác.",
+        "security": [
+          {
+            "clientBasic": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "grant_type",
+                  "scope"
+                ],
+                "properties": {
+                  "grant_type": {
+                    "type": "string",
+                    "const": "client_credentials"
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "session:inspect",
+                      "lease:inspect",
+                      "test-suite:verify",
+                      "test-suite:read"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JWT ngắn hạn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "access_token",
+                    "expires_in",
+                    "token_type"
+                  ],
+                  "properties": {
+                    "access_token": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "expires_in": {
+                      "type": "integer",
+                      "const": 60
+                    },
+                    "token_type": {
+                      "type": "string",
+                      "const": "Bearer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/internal/v1/jwks": {
+      "get": {
+        "operationId": "readWorkloadKeys",
+        "summary": "Đọc khóa công khai hiện hành của Auth",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "JWKS công khai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "keys"
+                  ],
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kid",
+                          "kty",
+                          "n",
+                          "e"
+                        ],
+                        "properties": {
+                          "kid": {
+                            "type": "string"
+                          },
+                          "kty": {
+                            "type": "string",
+                            "const": "RSA"
+                          },
+                          "n": {
+                            "type": "string"
+                          },
+                          "e": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "clientBasic": {
+        "type": "http",
+        "scheme": "basic"
+      }
+    },
+    "responses": {
+      "Invalid": {
+        "description": "Yêu cầu không hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "type",
+                "status",
+                "title",
+                "code",
+                "traceId"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "traceId": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Sai thông tin xác thực",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "type",
+                "status",
+                "title",
+                "code",
+                "traceId"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "traceId": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Grant hoặc scope không được cấp",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "type",
+                "status",
+                "title",
+                "code",
+                "traceId"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "traceId": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

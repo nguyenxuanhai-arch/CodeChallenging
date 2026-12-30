@@ -2,6 +2,25 @@
 
 [CC-57](https://haixuan.atlassian.net/browse/CC-57) · FR-01, NFR-01 · [Đề cương V6 §12](https://haixuan.atlassian.net/wiki/spaces/CC/pages/5931009) · [D20 §4.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668675) · [D21 §3.1](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888) · [D25 §3.3](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323679).
 
+## Cấp quyền workload cho luồng chấm
+
+[CC-163](https://haixuan.atlassian.net/browse/CC-163) · [OpenAPI nội bộ HTTP v1](../contracts/http/v1/auth-workload.openapi.json) · [D25 §3.3–3.4](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323679) · [D26 G07](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668904)
+
+Gọi trực tiếp Auth qua HTTPS nội bộ. POST `/internal/v1/token` dùng Basic với client đã đăng ký và form chỉ gồm `grant_type=client_credentials` cùng một `scope`. Không đưa credential vào URL, log hoặc broker. Auth suy ra đích, không nhận audience hay workerId tự khai. GET `/internal/v1/jwks` trả khóa công khai.
+
+| Client | Scope | Audience | Ràng buộc |
+| --- | --- | --- | --- |
+| api-gateway, user-service, problem-service | session:inspect | auth-service | Chỉ xác minh phiên |
+| problem-service | test-suite:verify | judging-service | Xác minh bộ test |
+| problem-service | lease:inspect | submission-service | Kiểm lease của attempt |
+| `judging-<workerId>` | test-suite:read | problem-service | sub là judging-service, client_id là client đã xác thực, workerId theo đăng ký |
+
+Đặt `IDENTITY_PROBLEM_SECRET` và, khi chạy Worker, `IDENTITY_JUDGING_WORKERS` riêng cho Auth. Biến thứ hai là danh sách `workerId:secret` cách nhau bằng dấu phẩy, để trống sẽ không đăng ký Worker. Ví dụ định danh worker-01 dùng client judging-worker-01. ID dài 1–96 ký tự ASCII, bắt đầu bằng chữ hoặc số, sau đó có thể có thêm gạch ngang hoặc gạch dưới. Dùng secret ngẫu nhiên riêng từ 32 ký tự, không chứa dấu phẩy. Mỗi Worker chỉ nhận secret của mình. Không commit giá trị thật.
+
+JWT RS256 có issuer auth-service, hạn 60 giây. Bên nhận kiểm chữ ký theo kid, issuer, hạn, subject, đích và scope. Khi đổi cấu hình phải khởi động lại Auth. Khóa ký hiện sinh lại theo tiến trình. Xóa client chặn cấp mới, JWT đã cấp có thể được bên giữ khóa công khai cũ chấp nhận tới khi hết hạn. Không giả định thu hồi tức thời hoặc xoay khóa không gián đoạn.
+
+`WorkloadHttpsTests` chạy Auth với chứng thư tạm do keytool của JDK tạo và client thử. `WorkloadTokensTests` kiểm đổi khóa, hết hạn và thu hồi quyền cấp. Trước khi mở luồng cần đối chiếu D25-E02/E08 trên cấu hình thật. CC-66 AC3 và D25-E03 còn cần Problem, Submission và Judging kiểm Worker, attempt, generation, hạn và phiên bản, từ chối khi không xác minh được và kiểm dấu dữ liệu L4 trên các đầu ra.
+
 ## Cấu trúc mã
 
 Package gốc là com.codechallenge.auth. Phiên bản HTTP nằm ở đường dẫn của controller.
