@@ -190,6 +190,35 @@ const covered = new Set(["catalog.json", catalog.file, eventCatalog.file,
   "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
   "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
 
+const workloadFile = "http/v1/auth-workload.openapi.json";
+covered.add("backend/contracts/" + workloadFile);
+
+test("CC-163 keeps workload issuance internal and binds a single scope", () => {
+  const api = readJson(workloadFile);
+  assert.deepEqual(Object.keys(api.paths).sort(), ["/internal/v1/jwks", "/internal/v1/token"]);
+  assert.equal(api.servers[0].url, "https://auth-service");
+  const grant = api.paths["/internal/v1/token"].post;
+  assert.deepEqual(grant.security, [{ clientBasic: [] }]);
+  assert.equal(api.components.securitySchemes.clientBasic.scheme, "basic");
+  const validate = ajv.compile(grant.requestBody.content["application/x-www-form-urlencoded"].schema);
+  const form = { grant_type: "client_credentials", scope: "test-suite:read" };
+  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify"]) {
+    assert.ok(validate({ ...form, scope }));
+  }
+  for (const extra of [{ workerId: "other" }, { audience: "other" }, { grant_type: "password" },
+    { scope: "profile:create" }, { scope: "test-suite:read lease:inspect" }]) {
+    assert.equal(validate({ ...form, ...extra }), false);
+  }
+  const token = ajv.compile(grant.responses[200].content["application/json"].schema);
+  const reply = { token_type: "Bearer", access_token: "fixture", expires_in: 60 };
+  assert.ok(token(reply));
+  assert.equal(token({ ...reply, expires_in: 3600 }), false);
+  assert.equal(token({ ...reply, secret: "fixture" }), false);
+  const keys = ajv.compile(api.paths["/internal/v1/jwks"].get.responses[200].content["application/json"].schema);
+  assert.ok(keys({ keys: [{ kty: "RSA", kid: "test", n: "fixture", e: "AQAB" }] }));
+  assert.equal(keys({ keys: [] }), false);
+});
+
 function checkCoverage(files, contents = path => checkoutContents(resolve(root, path))) {
   const missing = files.filter(path => !covered.has(path) && contractFile(path, contents));
   assert.deepEqual(missing, [], "Unvalidated contract(s): " + missing.join(", "));
