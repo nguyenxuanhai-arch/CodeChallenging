@@ -16,5 +16,6 @@ node_modules/
 Thumbs.db
 __pycache__/
 .vscode
+/.run/CodeChallenging Docker.run.xml
 /.codegraph
 .run
