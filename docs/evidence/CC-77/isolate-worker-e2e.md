@@ -73,3 +73,24 @@ giữ attempt đầu tới khi lease hết hạn và thành công ở attempt th
 Bằng chứng này áp dụng cho một Worker, một slot và runtime C trên VM thử.
 Nghiệm thu cả bốn ngôn ngữ trên đường tích hợp và kiểm tra tải nhiều slot
 cần lượt thử riêng.
+
+## Hồi quy sau review PR #109
+
+Ngày 31/12/2026, chạy nhánh fixture Python của `DockerFixtureIT` trên
+Linux 6.8.0-155-generic, cgroup v2, Isolate 2.6 và runtime Python 3.12.3
+đã ghim theo CC-76. Chương trình của hai ca stdin in `5`, thoát bình
+thường và không đọc 256 KiB đầu vào.
+
+| Ca | Kết quả |
+|---|---|
+| Đầu đọc đóng sớm, đáp án đúng | AC |
+| Đầu đọc đóng sớm, đáp án sai | WA |
+| `py_compile` báo IndentationError gắn với file nguồn | CE |
+| `py_compile` báo TabError gắn với file nguồn | CE |
+| Thiếu mô-đun trình biên dịch | SYSTEM_ERROR |
+
+Slot thử được dọn và không còn tiến trình của UID thử. Bộ test Judging
+chạy trên máy phát triển đạt 45/45, gồm bốn ca Docker, không skip.
+Trên VM thử, lệnh `./mvnw -Dtest=DockerFixtureIT -Dcc77.isolateRoot=/opt/cc77 test`
+chạy các bộ fixture runtime qua Isolate, trong đó nhánh Python bao gồm
+năm ca hồi quy trên.

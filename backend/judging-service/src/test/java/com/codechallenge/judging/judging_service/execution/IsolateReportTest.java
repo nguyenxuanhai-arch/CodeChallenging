@@ -1,7 +1,9 @@
 package com.codechallenge.judging.judging_service.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
@@ -59,5 +61,42 @@ class IsolateReportTest {
                 Set.of(Judge.Cause.WALL),
                 IsolateReport.parse(List.of("time:0.020", "time-wall:5.005", "cg-mem:2", "status:TO"), 1, 0, Judge.RUN)
                         .firstSignals());
+    }
+
+    @Test
+    void distinguishesClosedInputFromOtherWriteFailures() {
+        assertTrue(IsolateSandbox.closedInputPipe(new java.io.IOException("Broken pipe")));
+        assertTrue(IsolateSandbox.closedInputPipe(new java.io.IOException("Stream closed")));
+        assertFalse(IsolateSandbox.closedInputPipe(new java.io.IOException("Input/output error")));
+        assertFalse(IsolateSandbox.closedInputPipe(new java.io.IOException()));
+    }
+
+    @Test
+    void classifiesOnlySourceBoundPythonDiagnostics() {
+        assertTrue(
+                IsolateSandbox.sourceDiagnostic(
+                        "main.py",
+                        """
+              File "/work/main.py", line 1
+                if True
+                       ^
+            SyntaxError: expected ':'
+            """));
+        assertTrue(IsolateSandbox.sourceDiagnostic(
+                "main.py", "Sorry: IndentationError: expected an indented block (main.py, line 2)"));
+        assertTrue(IsolateSandbox.sourceDiagnostic(
+                "main.py", "Sorry: TabError: inconsistent use of tabs and spaces in indentation (main.py, line 3)"));
+        assertFalse(IsolateSandbox.sourceDiagnostic(
+                "main.py", "Sorry: IndentationError: invalid compiler library (py_compile.py, line 2)"));
+        assertFalse(IsolateSandbox.sourceDiagnostic(
+                "main.py", "/usr/bin/python3.12: No module named py_compile while compiling main.py"));
+        assertFalse(
+                IsolateSandbox.sourceDiagnostic(
+                        "main.py",
+                        """
+              File "/opt/compiler.py", line 2
+                main.py
+            SyntaxError: internal compiler failure
+            """));
     }
 }

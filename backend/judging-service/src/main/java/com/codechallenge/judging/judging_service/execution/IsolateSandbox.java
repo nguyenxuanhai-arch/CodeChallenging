@@ -259,22 +259,26 @@ final class IsolateSandbox implements Judge.Sandbox {
             var writer = threads.submit(() -> {
                 try (var stream = process.getOutputStream()) {
                     stream.write(input);
+                    return null;
+                } catch (IOException failure) {
+                    return failure;
                 }
-                return true;
             });
             try {
                 if (!process.waitFor(limits.wallMillis() + 3000, TimeUnit.MILLISECONDS))
                     throw new IOException("Supervisor deadline");
                 byte[] stdout = out.get();
                 byte[] stderr = err.get();
-                if (process.exitValue() == 0) writer.get();
-                var measurement =
-                        IsolateReport.parse(Files.readAllLines(meta), process.exitValue(), count.get(), limits);
+                int exit = process.exitValue();
+                var measurement = IsolateReport.parse(Files.readAllLines(meta), exit, count.get(), limits);
+                if (exit == 0) {
+                    var inputFailure = writer.get();
+                    // Isolate has exited. A submission may close stdin or finish without consuming the input.
+                    if (inputFailure != null && !closedInputPipe(inputFailure)) throw inputFailure;
+                }
                 if (build) {
-                    String diagnostic = new String(stderr, java.nio.charset.StandardCharsets.UTF_8);
-                    compilerDiagnostic =
-                            diagnostic.contains(profile.sourceFile.equals("main.py") ? "SyntaxError" : "error:")
-                                    && diagnostic.contains(profile.sourceFile);
+                    compilerDiagnostic = sourceDiagnostic(
+                            profile.sourceFile, new String(stderr, java.nio.charset.StandardCharsets.UTF_8));
                 }
                 return new Judge.Run(stdout, measurement);
             } catch (InterruptedException e) {
@@ -286,6 +290,23 @@ final class IsolateSandbox implements Judge.Sandbox {
                 if (process.isAlive()) process.destroyForcibly();
             }
         }
+    }
+
+    static boolean closedInputPipe(IOException failure) {
+        return "Broken pipe".equals(failure.getMessage()) || "Stream closed".equals(failure.getMessage());
+    }
+
+    private static final java.util.regex.Pattern PYTHON_DIAGNOSTIC =
+            java.util.regex.Pattern.compile("(?m)^(?:Sorry: )?(?:SyntaxError|IndentationError|TabError):[^\\r\\n]*$");
+    private static final java.util.regex.Pattern PYTHON_SOURCE =
+            java.util.regex.Pattern.compile("(?m)^(?:[ \\t]*File \"/work/main\\.py\", line [0-9]+(?:, [^\\r\\n]*)?$"
+                    + "|Sorry: (?:SyntaxError|IndentationError|TabError):[^\\r\\n]* "
+                    + "\\((?:/work/)?main\\.py, line [0-9]+\\)$)");
+
+    static boolean sourceDiagnostic(String source, String diagnostic) {
+        if (!"main.py".equals(source)) return diagnostic.contains("error:") && diagnostic.contains(source);
+        return PYTHON_DIAGNOSTIC.matcher(diagnostic).find()
+                && PYTHON_SOURCE.matcher(diagnostic).find();
     }
 
     private static byte[] capture(InputStream stream, Process process, AtomicLong count, int limit) throws IOException {

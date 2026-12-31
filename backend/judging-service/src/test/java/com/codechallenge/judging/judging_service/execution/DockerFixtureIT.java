@@ -71,6 +71,7 @@ class DockerFixtureIT {
                             .toList(),
                     profile.required("run").valueStream().map(JsonNode::asText).toList());
             verifyIsolateCases(root.resolve("slots"), runtime, cases);
+            if (language.equals("PYTHON")) verifyPythonRegressions(root.resolve("slots"), runtime);
             box = new IsolateSandbox(
                     root.resolve("slots"), 0, UUID.randomUUID(), runtime, source.getBytes(StandardCharsets.UTF_8));
         } else {
@@ -111,6 +112,50 @@ class DockerFixtureIT {
             }
             assertTrue(Files.notExists(slots.resolve("slot-0")));
         }
+    }
+
+    private static void verifyPythonRegressions(Path slots, IsolateSandbox.Profile runtime) throws IOException {
+        String large = "x".repeat(256 * 1024);
+        assertPythonVerdict(
+                "unread stdin with correct output", slots, runtime, "print(5)\n", large, "5", Judge.Verdict.AC);
+        assertPythonVerdict(
+                "unread stdin with wrong output", slots, runtime, "print(5)\n", large, "6", Judge.Verdict.WA);
+        assertPythonVerdict("invalid indentation", slots, runtime, "if True:\nprint(5)\n", "", "5", Judge.Verdict.CE);
+        assertPythonVerdict(
+                "mixed tabs and spaces",
+                slots,
+                runtime,
+                "if True:\n\tprint(5)\n        print(6)\n",
+                "",
+                "5",
+                Judge.Verdict.CE);
+        var broken = new IsolateSandbox.Profile(
+                runtime.runtimeRoot(),
+                runtime.sourceFile(),
+                List.of("python3.12", "-I", "-m", "cc77_fixture_missing_module", "/work/main.py"),
+                runtime.execute());
+        assertPythonVerdict(
+                "missing compiler module", slots, broken, "print(5)\n", "", "5", Judge.Verdict.SYSTEM_ERROR);
+    }
+
+    private static void assertPythonVerdict(
+            String name,
+            Path slots,
+            IsolateSandbox.Profile runtime,
+            String source,
+            String stdin,
+            String expected,
+            Judge.Verdict verdict)
+            throws IOException {
+        var test = new Judge.Test(stdin.getBytes(StandardCharsets.UTF_8), expected.getBytes(StandardCharsets.UTF_8));
+        var group = new Judge.Group(BigDecimal.ONE, List.of(test));
+        var plan = new Judge.Plan(
+                Judge.Scoring.ALL_OR_NOTHING, BigDecimal.ONE, List.of(group), OutputRule.TOKEN, Judge.RUN);
+        var box = new IsolateSandbox(slots, 0, UUID.randomUUID(), runtime, source.getBytes(StandardCharsets.UTF_8));
+        var result = new Judge().execute(plan, box, plan::leaseMillis);
+        assertEquals(verdict, result.verdict(), name);
+        assertTrue(Files.notExists(slots.resolve("slot-0")), name);
+        System.out.println("CC-77 Python 3.12: " + name + " -> " + result.verdict());
     }
 
     private static final class DockerBox implements Judge.Sandbox {
