@@ -101,7 +101,9 @@ class JudgingRelayTests {
                 db.update("UPDATE submission_outbox SET delivery_due=now() WHERE judging_run_id=?", id);
                 relay.dispatch();
                 assertNull(template.receive(queue));
-                assertEquals(0.0, metrics.get("judging.outbox.oldest.seconds").gauge().value());
+                assertEquals(
+                        0.0,
+                        metrics.get("judging.outbox.oldest.seconds").gauge().value());
                 assertEquals(0.0, metrics.get("judging.queued.stale").gauge().value());
             });
         } finally {
