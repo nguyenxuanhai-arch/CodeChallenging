@@ -338,7 +338,7 @@ test("CC-163 keeps workload issuance internal and binds a single scope", () => {
   assert.equal(api.components.securitySchemes.clientBasic.scheme, "basic");
   const validate = ajv.compile(grant.requestBody.content["application/x-www-form-urlencoded"].schema);
   const form = { grant_type: "client_credentials", scope: "test-suite:read" };
-  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "submission:admission", "grade-source:read"]) {
+  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "submission:admission", "grade-source:read", "attempt:claim", "attempt-source:read", "attempt-result:write"]) {
     assert.ok(validate({ ...form, scope }));
   }
   for (const extra of [{ workerId: "other" }, { audience: "other" }, { grant_type: "password" },

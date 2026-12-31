@@ -44,6 +44,11 @@ public class WorkloadTokens {
 
     String grant(String client, String scope) {
         if (client.startsWith("judging-")) {
+            if ("attempt:claim".equals(scope)
+                    || "attempt-source:read".equals(scope)
+                    || "attempt-result:write".equals(scope)) {
+                return issue("judging-service", "submission-service", scope, client);
+            }
             if ("test-suite:read".equals(scope)) {
                 return issue("judging-service", "problem-service", scope, client);
             }
