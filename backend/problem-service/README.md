@@ -57,6 +57,16 @@ Tên role và scope dưới đây là quy ước phía Problem để tích hợp
 
 ## Kiểm tra
 
+### Hồi quy HTTPS cho Worker (CC-66 AC3)
+
+Từ gốc repo, chạy `npm ci --prefix .github/tooling --ignore-scripts` và đóng gói Auth, Problem, API Gateway từ cùng checkout bằng Maven Wrapper của từng module. Chạy `python backend/problem-service/test_worker_https.py`. Cần Docker với PostgreSQL 16, JDK 21, Node 24+ và Python 3.11+ có `cryptography` (đã thử 49.0.0). Thư viện này chỉ dùng trong kiểm thử để tạo chứng thư tạm và kiểm chữ ký JWT qua JWKS, không thêm dependency ứng dụng.
+
+Script chạy ba JAR trên loopback với định tuyến dịch vụ tĩnh thay Eureka, credential giả riêng từng Worker và PostgreSQL tạm. Auth cấp token qua HTTPS. Problem kiểm JWT và gọi Submission mô phỏng theo OpenAPI nội bộ. Script đối chiếu schema, quyền, lease, lỗi phụ thuộc, đường Gateway và dấu dữ liệu giả trong log. Không dùng file env của ứng dụng.
+
+Bộ test đã công bố được dựng trực tiếp trong DB thử. Client thử đóng vai Worker. Ca này chưa kiểm chứng claim lease thật, xác minh lời giải tham chiếu, thực thi sandbox hoặc chấm lại với CC-67/68/76/77.
+
+### Kiểm tra module
+
 Lệnh `python infrastructure/docker/platform/platform_stack.py build` tự tạo DB thử riêng cho Problem và kiểm tra báo cáo CatalogTests. Khi chạy riêng module, chỉ dùng DB giả loopback tên `problem_test` hoặc `service_test`. Đặt `SPRING_DATASOURCE_URL` dạng `jdbc:postgresql://127.0.0.1:PORT/problem_test`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` và `EUREKA_CLIENT_ENABLED=false`. Từ module chạy `mvnw.cmd -B -ntp -DfailIfNoTests=true verify`. Kiểm tra báo cáo CatalogTests vì các ca DB bị bỏ qua nếu URL sai phạm vi. Mỗi lần chạy tạo schema ngẫu nhiên trong DB dùng một lần.
 
 AC1 kiểm tra phối hợp lọc, thứ tự, cursor và trạng thái giả. AC2 kiểm tra quyền bị thu hồi, bản nháp, sai phiên bản và trường nội bộ. AC3 kiểm tra ví dụ theo thứ tự, ngôn ngữ, giới hạn và phiên bản. MockMvc dùng biên định danh và tiến độ giả. Kiểm tra riêng HTTPS và tích hợp nguồn thật trước nghiệm thu.
