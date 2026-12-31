@@ -2,11 +2,34 @@
 from copy import deepcopy
 import hashlib
 from pathlib import Path
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
 from check_archive import restore
+import verify
 from verify import compare
+
+
+class RepositoryLayoutTest(unittest.TestCase):
+    def test_verify_from_repository_root(self):
+        root = next(p for p in Path(__file__).resolve().parents
+                    if (p / "docs/repository-structure.md").is_file())
+        resources = root / "backend/judging-service/src"
+        self.assertEqual(root, verify.ROOT)
+        self.assertEqual(resources / "main/resources/runtimes.json", verify.CONFIG)
+        self.assertEqual(resources / "main/resources/runtime-lock.json", verify.LOCK)
+        self.assertEqual(resources / "test/resources/runtime-cases.json", verify.CASES)
+        for path in (verify.CONFIG, verify.LOCK, verify.CASES):
+            self.assertTrue(path.is_file(), path)
+        for script in ("verify.py", "check_archive.py"):
+            with self.subTest(script=script):
+                result = subprocess.run(
+                    [sys.executable, "-B", f"infrastructure/docker/runtimes/{script}", "--help"],
+                    cwd=root, capture_output=True, timeout=15)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn(script.encode(), result.stdout)
 
 
 class RestoreTest(unittest.TestCase):

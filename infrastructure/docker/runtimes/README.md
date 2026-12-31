@@ -77,4 +77,14 @@ Mỗi bản ghi chứa cấu hình, image, toolchain, engine và phiên bản te
 Khi ghi lỗi phải hủy lần ghi, không công bố kết quả. UUID trong bộ thử chỉ nhận diện lần chạy mẫu.
 Worker phải kiểm tra engine, trạng thái xác minh và ghi tham chiếu cấu hình cùng lần chấm trước khi dùng chính thức.
 Khi lệch phiên bản, dừng với lỗi hạ tầng. Không quy thành CE hoặc RE của người học.
-CC-77 kiểm Isolate trên VM Linux riêng. CC-85 đối chiếu chấm tích hợp, CC-127 kiểm E07 toàn hệ thống.
+CC-77 kiểm Isolate trên VM Linux riêng. CC-85 đối chiếu chấm tích hợp.
+
+## Kiểm tra đường dẫn và bàn giao E07
+
+Từ gốc repo, chạy `python -B infrastructure/docker/runtimes/test_verify.py`.
+Test tìm gốc theo `docs/repository-structure.md`, kiểm tra ba tệp đầu vào và gọi cả hai CLI với `--help` mà không cần Docker.
+Từ `verify.py`, các thư mục cha lần lượt là `runtimes` (0), `docker` (1), `infrastructure` (2) và gốc repo (3).
+
+- [CC-124](https://haixuan.atlassian.net/browse/CC-124) dựng hai môi trường sạch từ cùng commit và các đầu vào đã khóa.
+- [CC-126](https://haixuan.atlassian.net/browse/CC-126) tập hợp manifest, log và báo cáo sai khác vào hồ sơ bàn giao.
+- [CC-127](https://haixuan.atlassian.net/browse/CC-127) đối chiếu hành trình nghiệm thu toàn hệ thống.
