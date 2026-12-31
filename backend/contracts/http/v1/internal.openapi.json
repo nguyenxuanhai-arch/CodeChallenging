@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "CC-66 Problem internal",
-    "version": "1.2.0",
-    "description": "D21 v1.0 + CC-66 Q11–Q19. Đường dẫn và schema bổ sung theo quyết định CC-66."
+    "title": "Problem internal",
+    "version": "1.3.0",
+    "description": "D21 v1.0, CC-66 và CC-164. Resolver chỉ cấp metadata cho Submission."
   },
   "paths": {
     "/internal/v1/problem/test-suites/{testSuiteVersionId}/attempts/{attemptId}": {
@@ -488,6 +488,61 @@
         },
         "description": "Judging resolves an immutable referenceSolutionRef including its language and code, checks the allowed languages, pins the runtime and checks every case against the specified comparator. L4 only. No raw code or case data in responses or logs."
       }
+    },
+    "/internal/v1/problem/submission-configs/resolve": {
+      "post": {
+        "operationId": "resolveSubmissionMetadata",
+        "summary": "Xác nhận metadata chấm cho Submission",
+        "description": "submission-service → problem-service, submission:config. LAB và REJUDGE yêu cầu bộ test đã ghim.",
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveMetadata"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metadata phiên bản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing token"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Unavailable version"
+          },
+          "409": {
+            "description": "Comparator mismatch"
+          },
+          "422": {
+            "description": "Invalid reference"
+          },
+          "503": {
+            "description": "Unavailable storage"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -819,6 +874,121 @@
           }
         },
         "additionalProperties": true
+      },
+      "SubmissionMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "problemId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "comparatorVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "gradingConfigId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "timeLimitMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "memoryLimitMiB": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "testCount": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "problemId",
+          "problemVersionId",
+          "testSuiteVersionId",
+          "comparatorVersionId",
+          "gradingConfigId",
+          "language",
+          "timeLimitMs",
+          "memoryLimitMiB",
+          "testCount"
+        ]
+      },
+      "ResolveMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "problemVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "comparatorVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PRACTICE",
+              "LAB",
+              "REJUDGE"
+            ]
+          }
+        },
+        "required": [
+          "purpose",
+          "problemVersionId",
+          "language"
+        ],
+        "anyOf": [
+          {
+            "properties": {
+              "purpose": {
+                "const": "PRACTICE"
+              }
+            }
+          },
+          {
+            "required": [
+              "testSuiteVersionId"
+            ],
+            "properties": {
+              "testSuiteVersionId": {}
+            }
+          }
+        ]
       }
     },
     "responses": {
