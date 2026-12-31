@@ -15,6 +15,7 @@ const catalog = contractCatalog.http;
 const publicContract = readJson(catalog.file);
 const httpMethods = new Set(["get", "post", "put", "patch", "delete", "head", "options", "trace"]);
 const routesByTag = {
+  Submission: /^\/api\/v1\/submissions(?:\/|$)/u,
   Auth: /^\/api\/v1\/auth\//u,
   Problem: /^\/api\/v1\/problems(?:\/|$)/u,
 };
@@ -186,6 +187,73 @@ const eventSchema = readJson(eventCatalog.file);
 const eventFixtures = readJson("fixtures/events-v1.json");
 
 // Each entry has a parser or validator below. A new contract needs its own checks.
+const rejudgeFile = "http/v1/rejudges.openapi.json";
+test("CC-67 rejudge routes only allow administrative authentication", () => {
+  const spec = readJson(rejudgeFile);
+  assertLocalReferences(spec);
+  assert.deepEqual(spec.security, [{ admin: [] }]);
+  assert.equal(spec.components.securitySchemes.admin.scheme, "bearer");
+  const routes = Object.entries(spec.paths).flatMap(([path, item]) =>
+    Object.entries(item).map(([method, op]) => {
+      assert.equal(op.security, undefined);
+      return method + " " + path;
+    }));
+  assert.deepEqual(routes.sort(), [
+    "get /api/v1/admin/rejudge-batches/{batchId}",
+    "post /api/v1/admin/rejudge-batches",
+    "post /api/v1/admin/rejudge-batches/{batchId}/decisions",
+  ]);
+  const body = spec.paths["/api/v1/admin/rejudge-batches"].post.requestBody.content["application/json"].schema;
+  const validate = ajv.compile(body);
+  const sample = { receiptIds: ["00000000-0000-4000-8000-000000000041"], evaluationConfigId: "v2", reason: "correction" };
+  assert.ok(validate(sample));
+  assert.ok(validate({ sourceConfigId: "v1", evaluationConfigId: "v2", reason: "fix" }));
+  assert.equal(validate({ ...sample, sourceConfigId: "v1" }), false);
+  assert.equal(validate({ ...sample, actor: "admin" }), false);
+  assert.equal(validate({ ...sample, receiptIds: [] }), false);
+});
+const gradeSourceFile = "http/v1/grade-source.openapi.json";
+test("CC-67 grade reconciliation is internal and APPLIED requires evidence", () => {
+  const doc = readJson(gradeSourceFile);
+  assertLocalReferences(doc);
+  assert.deepEqual(doc.security, [{ learning: [] }]);
+  assert.equal(Object.keys(doc.paths).length, 2);
+  for (const [path, item] of Object.entries(doc.paths)) {
+    assert.ok(path.startsWith("/internal/v1/submission/labs/{labId}/grade-source"));
+    assert.deepEqual(Object.keys(item), ["get"]);
+    assert.equal(item.get.security, undefined);
+  }
+  const validate = ajv.compile(doc.components.schemas.Operation);
+  const id = "00000000-0000-4000-8000-000000000041";
+  const pending = { labId: "lab", operationId: id, state: "PENDING", sourceSeq: null,
+    affectedReceiptIds: [id], appliedResults: [] };
+  assert.ok(validate(pending));
+  assert.equal(validate({ ...pending, state: "APPLIED" }), false);
+  const applied = { ...pending, state: "APPLIED", sourceSeq: 2,
+    appliedResults: [{ receiptId: id, judgingRunId: id, resultVersion: 1 }] };
+  assert.ok(validate(applied));
+  assert.equal(validate({ ...applied, sourceCode: "hidden" }), false);
+  assert.equal(validate({ ...applied, state: "CANCELED_FINAL" }), false);
+});
+const admissionFile = "http/v1/admission.openapi.json";
+test("CC-67 D21 admission keeps the submission and pinned assignment references", () => {
+  const doc = readJson(admissionFile);
+  assertLocalReferences(doc);
+  const op = Object.values(doc.paths)[0].put;
+  const input = op.requestBody.content["application/json"].examples.boundary.value;
+  const permit = op.responses[200].content["application/json"].examples.boundary.value;
+  const checkInput = ajv.compile(doc.components.schemas.AdmissionInput);
+  const checkPermit = ajv.compile(doc.components.schemas.Admission);
+  assert.ok(checkInput(input));
+  assert.ok(checkPermit(permit));
+  assert.equal(input.operationId, permit.operationId);
+  assert.equal(checkInput({ ...input, fingerprint: "invalid" }), false);
+  for (const field of ["testSuiteVersionId", "gradingConfigId", "authorizedAt", "scoring", "allowLate"]) {
+    const incomplete = { ...permit };
+    delete incomplete[field];
+    assert.equal(checkPermit(incomplete), false);
+  }
+});
 const adminFile = "http/v1/admin.openapi.json";
 const internalFile = "http/v1/internal.openapi.json";
 
@@ -254,7 +322,7 @@ test("CC-66 keeps administrator draft creation distinct from subsequent versions
   }
 });
 
-const covered = new Set([adminFile, internalFile, "catalog.json", catalog.file, eventCatalog.file,
+const covered = new Set([adminFile, internalFile, admissionFile, gradeSourceFile, rejudgeFile, "catalog.json", catalog.file, eventCatalog.file,
   "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
   "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
 
@@ -270,7 +338,7 @@ test("CC-163 keeps workload issuance internal and binds a single scope", () => {
   assert.equal(api.components.securitySchemes.clientBasic.scheme, "basic");
   const validate = ajv.compile(grant.requestBody.content["application/x-www-form-urlencoded"].schema);
   const form = { grant_type: "client_credentials", scope: "test-suite:read" };
-  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify"]) {
+  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "submission:admission", "grade-source:read"]) {
     assert.ok(validate({ ...form, scope }));
   }
   for (const extra of [{ workerId: "other" }, { audience: "other" }, { grant_type: "password" },

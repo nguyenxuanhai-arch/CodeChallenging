@@ -1,0 +1,544 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Learning admission · CC-67 consumer",
+    "version": "1.1.0",
+    "description": "D21 Q22. Hợp đồng consumer chờ đối chiếu Learning CC-141/142 và ủy quyền CC-63."
+  },
+  "servers": [
+    {
+      "url": "https://learning-service"
+    }
+  ],
+  "paths": {
+    "/internal/v1/learning/lab-items/{labItemId}/admissions/{operationId}": {
+      "put": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "authorizeLabAdmission",
+        "summary": "Cố định căn cứ nhận bài theo thứ tự quyền của Learning",
+        "x-audience": "internal",
+        "x-authorization": "Submission workload; ràng buộc tài khoản, bài giao, fingerprint và operationId, đồng nhất ID trên body/path",
+        "x-traceability": [
+          "FR-07",
+          "FR-13",
+          "FR-14",
+          "R3"
+        ],
+        "x-error-codes": {
+          "403": [
+            "LAB_MEMBERSHIP_REVOKED"
+          ],
+          "409": [
+            "ADMISSION_INPUT_MISMATCH"
+          ]
+        },
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "labItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "operationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmissionInput"
+              },
+              "examples": {
+                "boundary": {
+                  "value": {
+                    "operationId": "op-admission-11",
+                    "userId": "learner-a",
+                    "problemVersionId": "problem-v1",
+                    "language": "C",
+                    "inputFingerprint": "fp-demo-11"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admission"
+                },
+                "examples": {
+                  "boundary": {
+                    "value": {
+                      "admissionId": "admission-11",
+                      "operationId": "op-admission-11",
+                      "userId": "learner-a",
+                      "classId": "class-a",
+                      "labId": "lab-a",
+                      "labItemId": "item-a1",
+                      "labVersionId": "lab-v1",
+                      "deadlineVersionId": "deadline-v3",
+                      "membershipRevisionId": "member-v4",
+                      "assignmentRevisionId": "assignment-v1",
+                      "gradingConfigId": "grading-v1",
+                      "problemVersionId": "problem-v1",
+                      "testSuiteVersionId": "test-v1",
+                      "aiPolicyVersionId": "ai-policy-v1",
+                      "authorizedAt": "2026-12-25T12:59:59.900Z",
+                      "deadlineAt": "2026-12-25T13:00:00Z",
+                      "opensAt": "2026-12-25T12:00:00Z",
+                      "expiresAt": "2026-12-25T13:00:05Z",
+                      "labItemVersionId": "item-v1",
+                      "allowLate": false,
+                      "scoring": {
+                        "mode": "PARTIAL",
+                        "maximum": 10,
+                        "groups": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Yêu cầu hoặc cursor không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần xác thực hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thao tác không được phép",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy tài nguyên trong phạm vi truy cập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột với khóa, trạng thái hoặc phiên bản",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không thỏa quy tắc nghiệp vụ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Dịch vụ không thể hoàn tất yêu cầu",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Phụ thuộc tạm thời không khả dụng hoặc kết quả cần đối soát",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "D21-Q3-A. Learning tuần tự hóa theo quyền hiện hành khi cấp permit một lần. Thu hồi trước cấp thì từ chối. Operation được cấp trước thu hồi chỉ hoàn tất trong expiresAt. Submission tính đúng hạn dựa vào mốc lưu biên nhận."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "workloadBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Thông tin xác thực riêng cho dịch vụ gọi, ràng buộc caller và audience. Kiểm tra phạm vi tài nguyên theo D21 và chi tiết triển khai CC-31."
+      }
+    },
+    "schemas": {
+      "AdmissionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "userId",
+          "problemVersionId",
+          "language",
+          "inputFingerprint"
+        ],
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "inputFingerprint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          }
+        }
+      },
+      "Admission": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "admissionId",
+          "operationId",
+          "userId",
+          "classId",
+          "labId",
+          "labItemId",
+          "labVersionId",
+          "deadlineVersionId",
+          "membershipRevisionId",
+          "assignmentRevisionId",
+          "gradingConfigId",
+          "problemVersionId",
+          "testSuiteVersionId",
+          "aiPolicyVersionId",
+          "authorizedAt",
+          "deadlineAt",
+          "opensAt",
+          "expiresAt",
+          "labItemVersionId",
+          "allowLate",
+          "scoring"
+        ],
+        "properties": {
+          "admissionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "operationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "classId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "labId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "labItemId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "labVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "deadlineVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "membershipRevisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "assignmentRevisionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "gradingConfigId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "aiPolicyVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Mốc lưu biên nhận thành công tại máy chủ Submission, UTC, theo D08."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Hiệu lực của permit một lần. TTL vận hành theo CC-28/CC-31. Thời điểm trong ví dụ chỉ phục vụ kiểm thử."
+          },
+          "labItemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "allowLate": {
+            "type": "boolean"
+          },
+          "scoring": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "maximum",
+              "groups"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "ALL_OR_NOTHING",
+                  "PARTIAL",
+                  "SUBTASK"
+                ]
+              },
+              "maximum": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ordinal",
+                    "points",
+                    "testRefs"
+                  ],
+                  "properties": {
+                    "ordinal": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "points": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "testRefs": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 96,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]+$"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                }
+              }
+            },
+            "maxItems": 40
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}
