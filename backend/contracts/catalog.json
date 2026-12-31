@@ -10,8 +10,8 @@
     "audience": "client",
     "majorVersion": "v1",
     "formatVersion": "3.1.1",
-    "documentVersion": "1.2.0",
-    "amendment": "CC-67 Submission; CC-64 Q1-A: ProblemDetail.limits",
+    "documentVersion": "1.3.0",
+    "amendment": "CC-64 Q1-A: ProblemDetail.limits; CC-66 Q15-A: ProblemDetail.comparison; CC-67 Submission",
     "source": {
       "document": "D21 v1.0",
       "page": "https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888",

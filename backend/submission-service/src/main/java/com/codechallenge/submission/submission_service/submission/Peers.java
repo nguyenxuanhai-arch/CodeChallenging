@@ -160,7 +160,7 @@ class Peers {
                 operation);
     }
 
-    private record Pending(UUID operationId, String state) {}
+    private record Pending(UUID operationId, String labId, java.time.Instant registeredAt, String state) {}
 
     void pending(String lab, UUID operation, List<UUID> ids, String fingerprint) {
         if (!"PENDING".equals(register(lab, operation, ids, fingerprint)))
@@ -174,13 +174,17 @@ class Peers {
 
     private String register(String lab, UUID operation, List<UUID> ids, String fingerprint) {
         var result = call(
-                LEARNING + "/labs/{lab}/score-operations/{op}",
+                LEARNING + "/labs/{lab}/grade-operations/{op}",
                 "submission:admission",
-                Map.of("affectedReceiptIds", ids, "fingerprint", fingerprint),
+                Map.of("affectedReceiptIds", ids, "inputFingerprint", fingerprint),
                 Pending.class,
                 lab,
                 operation);
-        if (!operation.equals(result.operationId())) throw Submission.unavailable();
+        if (!operation.equals(result.operationId())
+                || !lab.equals(result.labId())
+                || result.registeredAt() == null
+                || !("PENDING".equals(result.state()) || "RESOLVED".equals(result.state())))
+            throw Submission.unavailable();
         return result.state();
     }
 

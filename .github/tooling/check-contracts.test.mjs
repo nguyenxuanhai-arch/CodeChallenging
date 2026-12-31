@@ -254,7 +254,75 @@ test("CC-67 D21 admission keeps the submission and pinned assignment references"
     assert.equal(checkPermit(incomplete), false);
   }
 });
-const covered = new Set([admissionFile, gradeSourceFile, rejudgeFile, "catalog.json", catalog.file, eventCatalog.file,
+const adminFile = "http/v1/admin.openapi.json";
+const internalFile = "http/v1/internal.openapi.json";
+
+test("CC-66 separates administrator and workload access", () => {
+  for (const [file, prefix, scheme, count] of [
+    [adminFile, "/api/v1/admin/", "userBearer", 16],
+    [internalFile, "/internal/v1/", "workloadBearer", 4],
+  ]) {
+    const doc = readJson(file);
+    const ids = new Set();
+    for (const [path, methods] of Object.entries(doc.paths)) {
+      assert.ok(path.startsWith(prefix));
+      for (const op of Object.values(methods)) {
+        assert.deepEqual(op.security, [{ [scheme]: [] }]);
+        ids.add(op.operationId);
+      }
+    }
+    assert.equal(ids.size, count);
+  }
+  for (const name of ["TestSuiteAdmin", "TestCaseInput", "RunnerTestSet", "ProblemDraftInput"])
+    assert.equal(publicContract.components.schemas[name], undefined);
+});
+
+test("CC-66 validates the ordered test array and rejects missing answers", () => {
+  const schemas = readJson(adminFile).components.schemas;
+  const validate = ajv.compile({ $defs: fixtureSchema(schemas), $ref: "#/$defs/TestSuiteInput" });
+  const item = { input: "", expectedOutput: "", mandatory: true, visibility: "SAMPLE" };
+  assert.ok(validate({ reason: "sample", cases: [item] }));
+  assert.equal(validate({ reason: "sample", cases: [{ ...item, expectedOutput: undefined }] }), false);
+  assert.equal(validate({ reason: "sample", cases: Array(101).fill(item) }), false);
+  assert.equal(validate({ reason: "sample", cases: [{ ...item, input: "x".repeat(16001) }] }), false);
+  assert.equal(validate({ reason: "sample", cases: [{ ...item, visibility: "PUBLIC" }] }), false);
+});
+
+test("CC-66 validates required lease fields and rejects incomplete runner configurations", () => {
+  const defs = fixtureSchema(readJson(internalFile).components.schemas);
+  const lease = ajv.compile({ $defs: defs, $ref: "#/$defs/AttemptLease" });
+  const all = {
+    judgingRunId: "run", receiptId: "receipt", runtimeVersionId: "runtime", language: "CPP",
+    attemptId: "a", workerId: "w", testSuiteVersionId: "s", problemVersionId: "p",
+    timeLimitMs: 1000, memoryLimitBytes: 268435456, leaseGeneration: 1,
+    expiresAt: "2030-01-01T12:00:00Z", validUntilClockSource: "SUBMISSION_SERVER",
+  };
+  assert.ok(lease(all));
+  for (const key of Object.keys(all)) assert.equal(lease({ ...all, [key]: undefined }), false, key);
+  const runner = ajv.compile({ $defs: defs, $ref: "#/$defs/RunnerTestSet" });
+  const old = { attemptId: "a", testSuiteVersionId: "s", problemVersionId: "p", leaseGeneration: 1, cases: [] };
+  assert.equal(runner(old), false);
+  assert.ok(runner({ ...old, comparatorConfig: {
+    comparatorVersionId: "cmp", mode: "TOKEN", versionNo: 1, implementationRef: "D08-D6-v1-TOKEN", comparatorKey: "TOKEN",
+  } }));
+});
+
+test("CC-66 keeps administrator draft creation distinct from subsequent versions", () => {
+  const doc = readJson(adminFile);
+  const draft = { title: "Problem", difficulty: "EASY", languages: ["CPP"], timeLimitMs: 1000,
+    memoryLimitBytes: 268435456, inputSpec: "input", outputSpec: "output", constraints: "limits",
+    topics: [], tags: [], statement: "statement" };
+  for (const suffix of ["", "/{problemId}/versions"]) {
+    const operation = doc.paths["/api/v1/admin/problems" + suffix].post;
+    const schema = operation.requestBody.content["application/json"].schema;
+    const check = ajv.compile({ $defs: fixtureSchema(doc.components.schemas), ...fixtureSchema(schema) });
+    assert.equal(check(draft), suffix === "");
+    assert.ok(check({ ...draft, reason: "updated statement" }));
+    assert.equal(check({ ...draft, reason: "updated", memoryLimitBytes: 1048577 }), false);
+  }
+});
+
+const covered = new Set([adminFile, internalFile, admissionFile, gradeSourceFile, rejudgeFile, "catalog.json", catalog.file, eventCatalog.file,
   "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
   "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
 
@@ -454,4 +522,19 @@ test("Revision đối soát của LabGradeSourceChanged phải bằng sourceSeq"
   assert.ok(validateEvent(event), "Cặp revision/sourceSeq 1/1 phải hợp lệ");
   event.payload.sourceSeq = 0;
   assert.equal(validateEvent(event), false, "Cặp revision/sourceSeq 1/0 phải bị từ chối");
+});
+
+test("CC-164 requires a pinned suite for historical reads and exposes metadata only", () => {
+  const defs = readJson(internalFile).components.schemas;
+  const request = ajv.compile(defs.ResolveMetadata);
+  const response = ajv.compile(defs.SubmissionMetadata);
+  const input = { problemVersionId: "version", language: "CPP", purpose: "PRACTICE" };
+  assert.ok(request(input));
+  assert.equal(request({ ...input, purpose: "LAB" }), false);
+  assert.ok(request({ ...input, purpose: "REJUDGE", testSuiteVersionId: "suite" }));
+  const result = { problemId: "problem", problemVersionId: "version", language: "CPP",
+    testSuiteVersionId: "suite", comparatorVersionId: "cmp", gradingConfigId: "grading",
+    timeLimitMs: 1000, memoryLimitMiB: 256, testCount: 2 };
+  assert.ok(response(result));
+  assert.equal(response({ ...result, cases: [] }), false);
 });
