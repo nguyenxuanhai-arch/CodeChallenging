@@ -1,4 +1,6 @@
 apis:
+  auth-workload@v1:
+    root: ../../backend/contracts/http/v1/auth-workload.openapi.json
   public@v1:
     root: ../../backend/contracts/http/v1/public.openapi.json
 
