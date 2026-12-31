@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "encoding": "UTF-8",
+  "limits": {
+    "prepareSeconds": 15,
+    "prepareMiB": 512,
+    "cpuMs": 1000,
+    "wallMs": 5000,
+    "memoryMiB": 256,
+    "outputBytes": 1048576,
+    "processes": 64,
+    "tempMiB": 64
+  },
+  "profiles": {
+    "C": {
+      "target": "gcc",
+      "standard": "C17",
+      "source": "main.c",
+      "prepare": [
+        "gcc-13",
+        "-std=c17",
+        "-O2",
+        "/work/main.c",
+        "-o",
+        "/work/main",
+        "-lm"
+      ],
+      "run": [
+        "/work/main"
+      ]
+    },
+    "CPP": {
+      "target": "gcc",
+      "standard": "C++20",
+      "source": "main.cpp",
+      "prepare": [
+        "g++-13",
+        "-std=c++20",
+        "-O2",
+        "/work/main.cpp",
+        "-o",
+        "/work/main"
+      ],
+      "run": [
+        "/work/main"
+      ]
+    },
+    "JAVA": {
+      "target": "java",
+      "standard": "Java 21",
+      "source": "Main.java",
+      "prepare": [
+        "javac",
+        "--release",
+        "21",
+        "-encoding",
+        "UTF-8",
+        "-d",
+        "/work/classes",
+        "/work/Main.java"
+      ],
+      "run": [
+        "java",
+        "-cp",
+        "/work/classes",
+        "Main"
+      ]
+    },
+    "PYTHON": {
+      "target": "python",
+      "standard": "CPython 3.12",
+      "source": "main.py",
+      "prepare": [
+        "python3.12",
+        "-I",
+        "-m",
+        "py_compile",
+        "/work/main.py"
+      ],
+      "run": [
+        "python3.12",
+        "-I",
+        "-B",
+        "/work/main.py"
+      ]
+    }
+  }
+}
