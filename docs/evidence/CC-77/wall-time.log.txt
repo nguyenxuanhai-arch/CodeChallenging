@@ -1,0 +1,5 @@
+C WALL Result[verdict=TLE, score=Score[numerator=0, denominator=1], tests=[Outcome[verdict=TLE, measurement=Measurement[cpuMicros=0, wallMillis=5100, peakBytes=331776, outputBytes=0, firstSignals=[WALL]]]], maxCpuMicros=0, peakBytes=331776]
+CPP WALL Result[verdict=TLE, score=Score[numerator=0, denominator=1], tests=[Outcome[verdict=TLE, measurement=Measurement[cpuMicros=1000, wallMillis=5101, peakBytes=331776, outputBytes=0, firstSignals=[WALL]]]], maxCpuMicros=1000, peakBytes=331776]
+JAVA WALL Result[verdict=TLE, score=Score[numerator=0, denominator=1], tests=[Outcome[verdict=TLE, measurement=Measurement[cpuMicros=30000, wallMillis=5101, peakBytes=17866752, outputBytes=0, firstSignals=[WALL]]]], maxCpuMicros=30000, peakBytes=17866752]
+PYTHON WALL Result[verdict=TLE, score=Score[numerator=0, denominator=1], tests=[Outcome[verdict=TLE, measurement=Measurement[cpuMicros=7000, wallMillis=5101, peakBytes=3207168, outputBytes=0, firstSignals=[WALL]]]], maxCpuMicros=7000, peakBytes=3207168]
+cleanup: attempt directories=0 boxes=0 processes for uid 60000/60001=0

@@ -1,5 +1,7 @@
 # Tài liệu trong repository
 
+[CC-77 · Kiểm chứng sandbox, so sánh đầu ra và tổng hợp điểm chấm](evidence/CC-77/CC-77-judging-sandbox-output-comparison-and-scoring.md)
+
 Repo lưu tài liệu phục vụ mã nguồn và công cụ. Yêu cầu, kế hoạch, quyết định và bằng chứng review quản lý tại [Confluence CC](https://haixuan.atlassian.net/wiki/spaces/CC/overview); trạng thái công việc quản lý tại [Jira CC](https://haixuan.atlassian.net/jira/software/c/projects/CC/boards/34/backlog).
 
 - [D36 v1.0](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8258262) · [CC-42](https://haixuan.atlassian.net/browse/CC-42). Baseline hồ sơ trước triển khai, điều kiện tiếp nhận cho CC-55 và danh mục bằng chứng chuyển T42. Đã duyệt công bố, chờ rà soát ba AC.
