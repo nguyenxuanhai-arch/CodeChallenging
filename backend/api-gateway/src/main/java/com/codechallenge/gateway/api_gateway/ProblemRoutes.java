@@ -15,6 +15,12 @@ class ProblemRoutes {
                         .and()
                         .method(HttpMethod.GET)
                         .uri("lb:https://problem-service"))
+                .route("problem-admin-v1", r -> r.path(
+                                "/api/v1/admin/problems", "/api/v1/admin/problems/**", "/api/v1/admin/test-suites/**")
+                        .and()
+                        .method(HttpMethod.GET, HttpMethod.POST, HttpMethod.PATCH, HttpMethod.DELETE)
+                        .filters(filters -> filters.setRequestSize(40L * 1048576))
+                        .uri("lb:https://problem-service"))
                 .build();
     }
 }

@@ -28,7 +28,9 @@ class SessionIntrospection {
             @Value("${identity.user-secret}") String user,
             @Value("${identity.gateway-secret}") String gateway,
             @Value("${identity.problem-secret:}") String problem,
-            @Value("${identity.judging-workers:}") String workers) {
+            @Value("${identity.judging-workers:}") String workers,
+            @Value("${IDENTITY_SUBMISSION_SECRET:}") String submission,
+            @Value("${IDENTITY_LEARNING_SECRET:}") String learning) {
         if (user.isBlank() || gateway.isBlank() || user.length() < 32 || gateway.length() < 32 || user.equals(gateway))
             throw new IllegalArgumentException("Distinct workload credentials required");
         this.tokens = tokens;
@@ -38,6 +40,14 @@ class SessionIntrospection {
             if (problem.isBlank() || problem.length() < 32 || allowed.containsValue(problem))
                 throw new IllegalArgumentException("Distinct workload credentials required");
             allowed.put("problem-service", problem);
+        }
+        for (var entry : Map.of("submission-service", submission, "learning-service", learning)
+                .entrySet()) {
+            String secret = entry.getValue();
+            if (secret.isEmpty()) continue;
+            if (secret.isBlank() || secret.length() < 32 || allowed.containsValue(secret))
+                throw new IllegalArgumentException("Distinct workload credentials required");
+            allowed.put(entry.getKey(), secret);
         }
         if (!workers.isEmpty()) {
             for (String entry : workers.split(",", -1)) {

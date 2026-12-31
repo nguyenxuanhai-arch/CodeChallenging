@@ -1,14 +1,15 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "CodeChallenging Public API · Auth và Problem",
-    "version": "1.1.0",
-    "description": "Hợp đồng thiết kế D21 v1.0 cho các thao tác Auth và Problem dành cho client. Phạm vi vận hành được kiểm chứng ở CC-57 và CC-64."
+    "title": "CodeChallenging Public API · Auth, Problem và Submission",
+    "version": "1.3.0",
+    "description": "Hợp đồng thiết kế D21 v1.0 cho các thao tác Auth và Problem dành cho client. Phạm vi vận hành được kiểm chứng ở CC-57 và CC-64. Submission: CC-67."
   },
   "x-http-major-version": "v1",
-  "x-contract-status": "approved-design",
+  "x-contract-status": "partial",
   "x-implementation-status": "partial",
   "tags": [
+    { "name": "Submission" },
     {
       "name": "Auth"
     },
@@ -17,6 +18,297 @@
     }
   ],
   "paths": {
+    "/api/v1/submissions": {
+      "post": {
+        "operationId": "createSubmission",
+        "tags": [
+          "Submission"
+        ],
+        "x-audience": "client",
+        "x-traceability": [
+          "CC-67",
+          "FR-07",
+          "FR-08",
+          "NFR-01"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionReceipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listSubmissions",
+        "tags": [
+          "Submission"
+        ],
+        "x-audience": "client",
+        "x-traceability": [
+          "CC-67",
+          "FR-07",
+          "FR-08",
+          "NFR-01"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["QUEUED", "RUNNING", "COMPLETED", "SYSTEM_ERROR"]
+            }
+          },
+          {
+            "name": "labId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{id}": {
+      "get": {
+        "operationId": "getSubmission",
+        "tags": [
+          "Submission"
+        ],
+        "x-audience": "client",
+        "x-traceability": [
+          "CC-67",
+          "FR-07",
+          "FR-08",
+          "NFR-01"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{id}/results/{version}": {
+      "get": {
+        "operationId": "getSubmissionResult",
+        "tags": [
+          "Submission"
+        ],
+        "x-audience": "client",
+        "x-traceability": [
+          "CC-67",
+          "FR-07",
+          "FR-08",
+          "NFR-01"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/Problem" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/email-verifications": {
       "post": {
         "tags": [
@@ -1298,6 +1590,225 @@
       }
     },
     "schemas": {
+      "SubmissionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "problemVersionId",
+          "language",
+          "sourceCode"
+        ],
+        "properties": {
+          "problemVersionId": {
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "sourceCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "labItemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SubmissionReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "receiptId",
+          "receiptOrder",
+          "receivedAt",
+          "eligibleForGrade",
+          "deadlineVersionId"
+        ],
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptOrder": {
+            "type": "integer"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eligibleForGrade": {
+            "type": "boolean"
+          },
+          "deadlineVersionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SubmissionItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "receiptId",
+          "receiptOrder",
+          "receivedAt",
+          "eligibleForGrade",
+          "problemId",
+          "problemVersionId",
+          "language",
+          "labId",
+          "labItemId",
+          "judgingRunId",
+          "resultVersion",
+          "status",
+          "verdict",
+          "rawScore"
+        ],
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptOrder": {
+            "type": "integer"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eligibleForGrade": {
+            "type": "boolean"
+          },
+          "problemId": {
+            "type": "string"
+          },
+          "problemVersionId": {
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "labId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "labItemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "judgingRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultVersion": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["QUEUED", "RUNNING", "COMPLETED", "SYSTEM_ERROR"]
+          },
+          "verdict": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rawScore": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "SubmissionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubmissionItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SubmissionDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "submission",
+          "sourceCode",
+          "cpuMs",
+          "wallMs",
+          "peakBytes",
+          "diagnostic"
+        ],
+        "properties": {
+          "submission": {
+            "$ref": "#/components/schemas/SubmissionItem"
+          },
+          "sourceCode": {
+            "type": "string"
+          },
+          "cpuMs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "wallMs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "peakBytes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "diagnostic": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "Accepted": {
         "type": "object",
         "additionalProperties": false,
@@ -1603,6 +2114,51 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 10000
+          },
+          "comparison": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "TOKEN",
+                  "EXACT",
+                  "NUMERIC"
+                ],
+                "default": "TOKEN"
+              },
+              "comparatorTolerance": {
+                "type": "object",
+                "required": [
+                  "absolute",
+                  "relative"
+                ],
+                "properties": {
+                  "absolute": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                  },
+                  "relative": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "numericTokenPositions": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
           },
           "limits": {
             "description": "Giới hạn thực thi bắt buộc từ bản mô tả 1.1.0.",

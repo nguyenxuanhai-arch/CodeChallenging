@@ -44,12 +44,23 @@ public class WorkloadTokens {
 
     String grant(String client, String scope) {
         if (client.startsWith("judging-")) {
+            if ("attempt:claim".equals(scope)
+                    || "attempt-source:read".equals(scope)
+                    || "attempt-result:write".equals(scope)) {
+                return issue("judging-service", "submission-service", scope, client);
+            }
             if ("test-suite:read".equals(scope)) {
                 return issue("judging-service", "problem-service", scope, client);
             }
         } else if ("session:inspect".equals(scope)
-                && List.of("user-service", "api-gateway", "problem-service").contains(client)) {
+                && List.of("user-service", "api-gateway", "problem-service", "submission-service")
+                        .contains(client)) {
             return issue(client, "auth-service", scope);
+        } else if ("submission-service".equals(client)) {
+            if ("submission:config".equals(scope)) return issue(client, "problem-service", scope);
+            if ("submission:admission".equals(scope)) return issue(client, "learning-service", scope);
+        } else if ("learning-service".equals(client) && "grade-source:read".equals(scope)) {
+            return issue(client, "submission-service", scope);
         } else if ("problem-service".equals(client)) {
             if ("lease:inspect".equals(scope)) return issue(client, "submission-service", scope);
             if ("test-suite:verify".equals(scope)) return issue(client, "judging-service", scope);
@@ -83,7 +94,8 @@ public class WorkloadTokens {
         if (authorization == null || !authorization.startsWith("Bearer ")) throw AuthError.denied();
         try {
             var jwt = decoder.decode(authorization.substring(7));
-            if (!List.of("user-service", "api-gateway", "problem-service").contains(jwt.getSubject())
+            if (!List.of("user-service", "api-gateway", "problem-service", "submission-service")
+                            .contains(jwt.getSubject())
                     || !List.of("auth-service").equals(jwt.getAudience())
                     || !"session:inspect".equals(jwt.getClaimAsString("scope"))
                     || jwt.getExpiresAt() == null
