@@ -42,11 +42,26 @@ public class WorkloadTokens {
         return issue("auth-service", "user-service", "profile:create");
     }
 
-    String introspectionGrant(String client) {
-        return issue(client, "auth-service", "session:inspect");
+    String grant(String client, String scope) {
+        if (client.startsWith("judging-")) {
+            if ("test-suite:read".equals(scope)) {
+                return issue("judging-service", "problem-service", scope, client);
+            }
+        } else if ("session:inspect".equals(scope)
+                && List.of("user-service", "api-gateway", "problem-service").contains(client)) {
+            return issue(client, "auth-service", scope);
+        } else if ("problem-service".equals(client)) {
+            if ("lease:inspect".equals(scope)) return issue(client, "submission-service", scope);
+            if ("test-suite:verify".equals(scope)) return issue(client, "judging-service", scope);
+        }
+        throw new AuthError(403, "INVALID_SCOPE");
     }
 
     private String issue(String subject, String audience, String scope) {
+        return issue(subject, audience, scope, subject);
+    }
+
+    private String issue(String subject, String audience, String scope, String client) {
         Instant now = Instant.now();
         var claims = JwtClaimsSet.builder()
                 .issuer("auth-service")
@@ -55,11 +70,13 @@ public class WorkloadTokens {
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(TTL))
                 .id(UUID.randomUUID().toString())
-                .claim("scope", scope)
-                .build();
+                .claim("scope", scope);
+        if ("judging-service".equals(subject)) {
+            claims.claim("client_id", client).claim("workerId", client.substring("judging-".length()));
+        }
         var header =
                 JwsHeader.with(SignatureAlgorithm.RS256).keyId(key.getKeyID()).build();
-        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }
 
     void requireInspector(String authorization) {

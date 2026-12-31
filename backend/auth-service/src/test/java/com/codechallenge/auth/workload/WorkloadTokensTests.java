@@ -5,18 +5,89 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.codechallenge.auth.error.AuthError;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.ZoneOffset;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 class WorkloadTokensTests {
+    @Test
+    void deniesInvalidRegistrationsAndCrossServiceGrants() throws Exception {
+        var tokens = new WorkloadTokens();
+        var user = UUID.randomUUID().toString();
+        var gateway = UUID.randomUUID().toString();
+        var worker = UUID.randomUUID().toString();
+        for (String entry : java.util.List.of(
+                "a:" + user,
+                "a:short",
+                "a:" + worker + ",b:" + worker,
+                "a:" + worker + ",a:" + UUID.randomUUID(),
+                "bad id:" + worker)) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> new SessionIntrospection(tokens, null, user, gateway, "", entry));
+        }
+        for (String client : java.util.List.of("api-gateway", "user-service")) {
+            for (String scope : java.util.List.of("lease:inspect", "test-suite:verify", "test-suite:read")) {
+                assertThrows(AuthError.class, () -> tokens.grant(client, scope));
+            }
+        }
+        var wrongTarget = tokens.grant("problem-service", "lease:inspect");
+        assertThrows(AuthError.class, () -> tokens.requireInspector("Bearer " + wrongTarget));
+    }
+
+    @Test
+    void revokingClientStopsIssuanceAndExpiryOrRotationStopsVerification() throws Exception {
+        var tokens = new WorkloadTokens();
+        var user = UUID.randomUUID().toString();
+        var gateway = UUID.randomUUID().toString();
+        var secret = UUID.randomUUID().toString();
+        var active = new SessionIntrospection(tokens, null, user, gateway, "", "one:" + secret);
+        var revoked = new SessionIntrospection(tokens, null, user, gateway, "", "");
+        var request = new MockHttpServletRequest();
+        request.addParameter("grant_type", "client_credentials");
+        request.addParameter("scope", "test-suite:read");
+        String auth = "Basic "
+                + java.util.Base64.getEncoder()
+                        .encodeToString(("judging-one:" + secret).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        request.addHeader("Authorization", auth);
+        String issued = (String) active.token(auth, "client_credentials", "test-suite:read", request)
+                .get("access_token");
+        assertThrows(AuthError.class, () -> revoked.token(auth, "client_credentials", "test-suite:read", request));
+        var decoder = decoder(tokens);
+        var jwt = decoder.decode(issued);
+        var expiration = new JwtTimestampValidator(Duration.ZERO);
+        expiration.setClock(Clock.fixed(jwt.getExpiresAt().plusSeconds(1), ZoneOffset.UTC));
+        decoder.setJwtValidator(expiration);
+        assertThrows(JwtException.class, () -> decoder.decode(issued));
+        var rotated = new WorkloadTokens();
+        var current = decoder(rotated);
+        assertThrows(JwtException.class, () -> current.decode(issued));
+        assertDoesNotThrow(() -> current.decode(rotated.profileGrant()));
+    }
+
+    private NimbusJwtDecoder decoder(WorkloadTokens tokens) throws Exception {
+        var key = com.nimbusds.jose.jwk.JWKSet.parse(tokens.publicKeys())
+                .getKeys()
+                .getFirst()
+                .toRSAKey();
+        return NimbusJwtDecoder.withPublicKey(key.toRSAPublicKey()).build();
+    }
+
     @Test
     void separatesProvisionerFromInspectors() throws Exception {
         var tokens = new WorkloadTokens();
         for (var client : java.util.List.of("api-gateway", "user-service", "problem-service")) {
-            var bearer = "Bearer " + tokens.introspectionGrant(client);
+            var bearer = "Bearer " + tokens.grant(client, "session:inspect");
             assertDoesNotThrow(() -> tokens.requireInspector(bearer));
         }
         assertThrows(AuthError.class, () -> tokens.requireInspector("Bearer " + tokens.profileGrant()));
-        assertThrows(AuthError.class, () -> tokens.requireInspector("Bearer " + tokens.introspectionGrant("other")));
+        assertThrows(AuthError.class, () -> tokens.grant("other", "session:inspect"));
         assertThrows(AuthError.class, () -> tokens.requireInspector(null));
         assertThrows(AuthError.class, () -> tokens.requireInspector("Bearer opaque"));
         assertFalse(com.nimbusds.jose.jwk.JWKSet.parse(tokens.publicKeys())
