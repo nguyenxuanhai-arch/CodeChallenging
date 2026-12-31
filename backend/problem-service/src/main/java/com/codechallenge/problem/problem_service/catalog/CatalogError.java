@@ -1,7 +1,7 @@
 package com.codechallenge.problem.problem_service.catalog;
 
-final class CatalogError extends RuntimeException {
-    final int status;
+public final class CatalogError extends RuntimeException {
+    public final int status;
 
     CatalogError(int status, String code) {
         super(code);

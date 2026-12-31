@@ -48,7 +48,11 @@ class CatalogTests {
                 url + "?currentSchema=" + schema,
                 System.getenv().getOrDefault("SPRING_DATASOURCE_USERNAME", System.getenv("DB_USERNAME")),
                 System.getenv().getOrDefault("SPRING_DATASOURCE_PASSWORD", System.getenv("DB_PASSWORD")));
-        var flyway = Flyway.configure().dataSource(source).schemas(schema).load();
+        var flyway = Flyway.configure()
+                .dataSource(source)
+                .schemas(schema)
+                .target("2")
+                .load();
         assertEquals(2, flyway.migrate().migrationsExecuted);
         db = new JdbcTemplate(source);
         db.execute(
@@ -70,6 +74,8 @@ class CatalogTests {
             UPDATE problem SET state='PUBLISHED', current_version_id=CASE WHEN problem_id='p6' THEN 'v7' ELSE replace(problem_id,'p','v') END
                 WHERE problem_id<>'p4';
             """);
+        flyway = Flyway.configure().dataSource(source).schemas(schema).load();
+        assertEquals(2, flyway.migrate().migrationsExecuted);
         assertEquals(0, flyway.migrate().migrationsExecuted);
         assertEquals(7, db.queryForObject("SELECT count(*) FROM problem_version", Integer.class));
     }

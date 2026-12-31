@@ -18,3 +18,4 @@ __pycache__/
 .vscode
 /.run/CodeChallenging Docker.run.xml
 /.codegraph
+.run
