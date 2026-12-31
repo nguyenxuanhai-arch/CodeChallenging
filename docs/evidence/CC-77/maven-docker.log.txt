@@ -1,0 +1,13 @@
+C Result[verdict=WA, score=Score[numerator=10, denominator=2], tests=[Outcome[verdict=AC, measurement=Measurement[cpuMicros=42332, wallMillis=9, peakBytes=5054464, outputBytes=2, firstSignals=[]]], Outcome[verdict=WA, measurement=Measurement[cpuMicros=42833, wallMillis=10, peakBytes=5058560, outputBytes=2, firstSignals=[]]]], maxCpuMicros=42833, peakBytes=5058560]
+CPP Result[verdict=WA, score=Score[numerator=10, denominator=2], tests=[Outcome[verdict=AC, measurement=Measurement[cpuMicros=46647, wallMillis=12, peakBytes=5062656, outputBytes=2, firstSignals=[]]], Outcome[verdict=WA, measurement=Measurement[cpuMicros=37595, wallMillis=9, peakBytes=4575232, outputBytes=2, firstSignals=[]]]], maxCpuMicros=46647, peakBytes=5062656]
+JAVA Result[verdict=WA, score=Score[numerator=10, denominator=2], tests=[Outcome[verdict=AC, measurement=Measurement[cpuMicros=150060, wallMillis=91, peakBytes=21995520, outputBytes=2, firstSignals=[]]], Outcome[verdict=WA, measurement=Measurement[cpuMicros=120155, wallMillis=77, peakBytes=20791296, outputBytes=2, firstSignals=[]]]], maxCpuMicros=150060, peakBytes=21995520]
+PYTHON Result[verdict=WA, score=Score[numerator=10, denominator=2], tests=[Outcome[verdict=AC, measurement=Measurement[cpuMicros=67360, wallMillis=30, peakBytes=5021696, outputBytes=2, firstSignals=[]]], Outcome[verdict=WA, measurement=Measurement[cpuMicros=57370, wallMillis=34, peakBytes=5066752, outputBytes=2, firstSignals=[]]]], maxCpuMicros=67360, peakBytes=5066752]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.992 s -- in com.codechallenge.judging.judging_service.execution.DockerFixtureIT
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.codechallenge.judging.judging_service.execution.IsolateReportTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.071 s -- in com.codechallenge.judging.judging_service.execution.JudgeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.239 s -- in com.codechallenge.judging.judging_service.JudgingMetricsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.674 s -- in com.codechallenge.judging.judging_service.JudgingServiceApplicationTests
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  33.628 s
+[INFO] Finished at: 2026-12-31T15:56:30+07:00

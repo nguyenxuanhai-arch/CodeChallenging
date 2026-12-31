@@ -213,6 +213,73 @@ class AttemptController {
         return lease;
     }
 
+    private static final String ACTIVE_ATTEMPT =
+            """
+                WHERE a.attempt_id=? AND a.judging_run_id=? AND a.lease_generation=? AND a.worker_id=?
+                AND a.state='RUNNING' AND r.state='RUNNING' AND a.expires_at>clock_timestamp()
+                AND (r.rejudge_batch_id IS NULL OR EXISTS (SELECT 1 FROM rejudge_batch WHERE batch_id=r.rejudge_batch_id AND state='RUNNING'))
+                """;
+
+    record ExecutionConfig(
+            UUID judgingRunId,
+            UUID attemptId,
+            long leaseGeneration,
+            String configId,
+            String testSuiteVersionId,
+            String comparatorVersionId,
+            String engineRevision,
+            long wallTimeLimitMs,
+            String toolchain,
+            List<String> compileArgs,
+            List<String> runArgs,
+            Submission.Scoring scoring,
+            List<String> testCaseIds,
+            List<String> mandatoryTestCaseIds) {}
+
+    @GetMapping("/judging-runs/{run}/attempts/{id}/execution-config")
+    org.springframework.http.ResponseEntity<ExecutionConfig> executionConfig(
+            @PathVariable UUID run,
+            @PathVariable UUID id,
+            @RequestParam long leaseGeneration,
+            @RequestHeader HttpHeaders headers) {
+        String worker = identity(headers, "attempt-source:read");
+        var rows = store.db()
+                .query(
+                        """
+                SELECT c.config, r.scoring_snapshot FROM judging_attempt a
+                JOIN judging_run r USING(judging_run_id) JOIN judging_config_version c USING(config_id)
+                """
+                                + ACTIVE_ATTEMPT,
+                        (rs, i) -> {
+                            var config = store.read(rs.getString(1), Submission.Config.class);
+                            var scoring = store.read(rs.getString(2), Submission.Scoring.class);
+                            if (config.execution() == null) throw Submission.unavailable();
+                            return new ExecutionConfig(
+                                    run,
+                                    id,
+                                    leaseGeneration,
+                                    config.configId(),
+                                    config.testSuiteVersionId(),
+                                    config.comparatorVersionId(),
+                                    config.engineRevision(),
+                                    config.wallMs(),
+                                    config.execution().toolchain(),
+                                    config.execution().compileArgs(),
+                                    config.execution().runArgs(),
+                                    scoring,
+                                    config.execution().testCaseIds(),
+                                    config.execution().mandatoryTestCaseIds());
+                        },
+                        id,
+                        run,
+                        leaseGeneration,
+                        worker);
+        if (rows.isEmpty()) throw stale();
+        return org.springframework.http.ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(rows.getFirst());
+    }
+
     @GetMapping("/judging-runs/{run}/attempts/{id}/source")
     org.springframework.http.ResponseEntity<Map<String, Object>> source(
             @PathVariable UUID run,
@@ -226,10 +293,8 @@ class AttemptController {
                 SELECT p.receipt_id,s.problem_version_id,s.language,s.code_payload FROM judging_attempt a
                 JOIN judging_run r USING(judging_run_id) JOIN submission_receipt p USING(receipt_id)
                 JOIN code_snapshot s ON s.code_snapshot_id=p.code_snapshot_id
-                WHERE a.attempt_id=? AND a.judging_run_id=? AND a.lease_generation=? AND a.worker_id=?
-                AND a.state='RUNNING' AND r.state='RUNNING' AND a.expires_at>clock_timestamp()
-                AND (r.rejudge_batch_id IS NULL OR EXISTS (SELECT 1 FROM rejudge_batch WHERE batch_id=r.rejudge_batch_id AND state='RUNNING'))
-                """,
+                """
+                                + ACTIVE_ATTEMPT,
                         (rs, i) -> Map.<String, Object>of(
                                 "attemptId",
                                 id,

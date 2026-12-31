@@ -45,6 +45,19 @@ class AttemptClient {
                 .body(JsonNode.class);
     }
 
+    JsonNode executionConfig(JsonNode lease) {
+        String auth = token("attempt-source:read");
+        return http.get()
+                .uri(
+                        RUNS + "{run}/attempts/{attempt}/execution-config?leaseGeneration={generation}",
+                        lease.required("judgingRunId").asText(),
+                        lease.required("attemptId").asText(),
+                        lease.required("leaseGeneration").asLong())
+                .headers(h -> h.setBearerAuth(auth))
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
     JsonNode source(JsonNode lease) {
         String auth = token("attempt-source:read");
         return http.get()

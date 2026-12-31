@@ -21,6 +21,8 @@ Các bản mở rộng CC-66 chưa phát hành. Trước khi dùng chung, cập 
 
 Bộ kiểm tra repository kiểm riêng từng tệp, ranh giới quyền và fixture. Các điểm tích hợp chưa xác minh được ghi ở [hướng dẫn Problem](../problem-service/README.md).
 
+CC-77 bổ sung `GET /internal/v1/submission/judging-runs/{judgingRunId}/attempts/{attemptId}/execution-config` trong Internal 1.4.0. Worker dùng token `attempt-source:read` và lease hiện hành để đọc cấu hình đã ghim. Claim, kiểm tra lease và API đọc mã giữ schema cũ.
+
 ## Kiểm tra hợp đồng
 
 Chạy từ thư mục gốc sau khi cài dependency tooling đã khóa.
