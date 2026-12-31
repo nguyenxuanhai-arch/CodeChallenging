@@ -95,7 +95,12 @@ class Results {
             if (rows.size() != 1) throw new Submission.Failure(409, "STALE_ATTEMPT");
             var run = rows.getFirst();
             var scoring = store.read(run.scoring(), Submission.Scoring.class);
-            int count = store.read(run.config(), Submission.Config.class).testCount();
+            var config = store.read(run.config(), Submission.Config.class);
+            int count = config.testCount();
+            if ("PARTIAL".equals(scoring.mode())
+                    && config.execution() != null
+                    && config.execution().mandatoryTestCaseIds() != null)
+                count = config.execution().mandatoryTestCaseIds().size();
             var score = scoring.score(data.verdict(), data.passed(), count, data.passedGroups());
             var state = score == null ? "SYSTEM_ERROR" : "FINISHED";
             int writes = store.db()

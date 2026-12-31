@@ -47,6 +47,8 @@ class JudgingRelay {
                     WITH candidate AS (
                         SELECT event_id FROM submission_outbox
                         WHERE event_type='JudgingRunRequested' AND published_at IS NULL
+                          AND NOT EXISTS (SELECT 1 FROM judging_reconciliation q
+                              WHERE q.judging_run_id=submission_outbox.judging_run_id)
                           AND delivery_failures <= 5 AND delivery_due <= clock_timestamp()
                         ORDER BY delivery_due,created_at LIMIT 1 FOR UPDATE SKIP LOCKED
                     )

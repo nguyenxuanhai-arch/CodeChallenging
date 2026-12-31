@@ -260,7 +260,7 @@ const internalFile = "http/v1/internal.openapi.json";
 test("CC-66 separates administrator and workload access", () => {
   for (const [file, prefix, scheme, count] of [
     [adminFile, "/api/v1/admin/", "userBearer", 16],
-    [internalFile, "/internal/v1/", "workloadBearer", 4],
+    [internalFile, "/internal/v1/", "workloadBearer", 7],
   ]) {
     const doc = readJson(file);
     const ids = new Set();
@@ -536,5 +536,7 @@ test("CC-164 requires a pinned suite for historical reads and exposes metadata o
     testSuiteVersionId: "suite", comparatorVersionId: "cmp", gradingConfigId: "grading",
     timeLimitMs: 1000, memoryLimitMiB: 256, testCount: 2 };
   assert.ok(response(result));
+  assert.ok(response({ ...result, testCaseIds: ["one", "two"] }));
+  assert.equal(response({ ...result, testCaseIds: ["one", "one"] }), false);
   assert.equal(response({ ...result, cases: [] }), false);
 });

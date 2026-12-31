@@ -51,7 +51,13 @@ final class Submission {
             long memoryBytes,
             boolean active) {}
 
-    record Execution(String toolchain, List<String> compileArgs, List<String> runArgs, Instant verifiedAt) {}
+    record Execution(
+            String toolchain,
+            List<String> compileArgs,
+            List<String> runArgs,
+            Instant verifiedAt,
+            List<String> testCaseIds,
+            List<String> mandatoryTestCaseIds) {}
 
     record Config(
             String configId,

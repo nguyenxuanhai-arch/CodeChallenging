@@ -108,7 +108,11 @@ class PublicationFlowTests {
         var resolved = ManagementInput.JSON.readTree(metadata);
         assertEquals(2, resolved.path("testCount").asInt());
         assertEquals(suite.path("testSuiteVersionId"), resolved.path("testSuiteVersionId"));
-        assertEquals(9, resolved.size());
+        assertEquals(11, resolved.size());
+        assertEquals(resolved.get("testCaseIds"), resolved.get("mandatoryTestCaseIds"));
+        assertEquals(2, resolved.path("testCaseIds").size());
+        assertFalse(resolved.at("/testCaseIds/0").asText().isBlank());
+        assertFalse(resolved.at("/testCaseIds/0").equals(resolved.at("/testCaseIds/1")));
         assertFalse(metadata.contains("restricted-marker"));
         mvc.perform(post(resolver).secure(true).contentType("application/json").content(payload.replace("CPP", "JAVA")))
                 .andExpect(status().isNotFound());
@@ -123,6 +127,7 @@ class PublicationFlowTests {
                 .getResponse();
         var detail = ManagementInput.JSON.readTree(result.getContentAsByteArray());
         assertEquals("NUMERIC", detail.at("/comparison/mode").asText());
+        assertFalse(detail.has("testCaseIds"));
         assertEquals(1, detail.get("examples").size());
         assertEquals("3", detail.at("/examples/0/output").asText());
         for (String marker : List.of("private-ref", "restricted-marker", "HIDDEN", "testCaseId", "testSuiteVersionId"))

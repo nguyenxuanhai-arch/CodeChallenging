@@ -15,6 +15,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 class JudgingRecovery {
     private final JdbcTemplate db;
     private final int staleSeconds;
+    private final AtomicLong missingManifest;
     private final AtomicLong queued;
     private final AtomicLong exhausted;
     private final AtomicLong oldest;
@@ -24,6 +25,7 @@ class JudgingRecovery {
         if (staleSeconds <= 0) throw new IllegalArgumentException("Expected a positive queue age");
         this.db = db;
         this.staleSeconds = staleSeconds;
+        missingManifest = metrics.gauge("judging.queued.missing.manifest", new AtomicLong());
         queued = metrics.gauge("judging.queued.stale", new AtomicLong());
         exhausted = metrics.gauge("judging.outbox.exhausted", new AtomicLong());
         oldest = metrics.gauge("judging.outbox.oldest.seconds", new AtomicLong());
@@ -45,6 +47,7 @@ class JudgingRecovery {
             db.queryForObject("SELECT recover_expired(?)", Boolean.class, attempt);
         }
         // A broker backlog alone does not justify execution retries.
+        missingManifest.set(db.queryForObject("SELECT count(*) FROM judging_reconciliation", Long.class));
         queued.set(db.queryForObject(
                 """
                 SELECT count(*) FROM judging_run r

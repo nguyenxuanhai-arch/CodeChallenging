@@ -1,9 +1,28 @@
+ALTER TABLE submission_outbox
+    DROP CONSTRAINT submission_outbox_event_type_judging_run_id_key,
+    ADD COLUMN dispatch_no integer NOT NULL DEFAULT 1 CHECK (dispatch_no BETWEEN 1 AND 3),
+    ADD COLUMN delivery_token uuid,
+    ADD COLUMN delivery_due timestamptz NOT NULL DEFAULT clock_timestamp(),
+    ADD COLUMN delivery_failures integer NOT NULL DEFAULT 0 CHECK (delivery_failures BETWEEN 0 AND 6),
+    ADD CHECK (event_type = 'JudgingRunRequested' OR dispatch_no = 1),
+    ADD UNIQUE (event_type, judging_run_id, dispatch_no);
+CREATE INDEX judging_delivery_due ON submission_outbox(delivery_due,created_at)
+    WHERE event_type='JudgingRunRequested' AND published_at IS NULL AND delivery_failures <= 5;
+CREATE UNIQUE INDEX one_active_attempt ON judging_attempt(judging_run_id) WHERE state='RUNNING';
+
+ALTER TABLE judging_attempt ADD COLUMN failure_code text, ADD COLUMN restricted_diagnostic_ref text;
+CREATE TABLE attempt_delivery (
+    operation_id text PRIMARY KEY,
+    attempt_id uuid UNIQUE NOT NULL REFERENCES judging_attempt,
+    fingerprint text NOT NULL,
+    effect text NOT NULL
+);
 -- Call only with an authenticated worker and a server-computed D23 execution budget.
-ALTER TABLE judging_attempt ADD COLUMN claim_id uuid UNIQUE;
+ALTER TABLE judging_attempt ADD COLUMN claim_id text UNIQUE;
 ALTER TABLE judging_run ADD COLUMN retry_at timestamptz;
 CREATE INDEX expired_attempts ON judging_attempt(expires_at) WHERE state='RUNNING';
 
-CREATE FUNCTION claim_attempt(p_run uuid, p_claim uuid, p_worker text, p_budget integer)
+CREATE FUNCTION claim_attempt(p_run uuid, p_claim text, p_worker text, p_budget integer)
 RETURNS judging_attempt LANGUAGE plpgsql AS $$
 DECLARE
     current_run judging_run;
@@ -18,7 +37,7 @@ BEGIN
     SELECT * INTO claimed FROM judging_attempt WHERE claim_id=p_claim;
     IF FOUND THEN
         IF claimed.worker_id <> p_worker OR claimed.judging_run_id <> p_run THEN
-            RAISE EXCEPTION 'CLAIM_CONFLICT';
+            RETURN NULL;
         END IF;
         RETURN claimed;
     END IF;
@@ -37,14 +56,14 @@ END;
 $$;
 
 -- Match Results.finish lock order. A skipped row will be reconsidered on the next scan.
-CREATE FUNCTION recover_expired(p_attempt uuid) RETURNS boolean LANGUAGE plpgsql AS $$
+CREATE FUNCTION recover_expired(p_attempt uuid, failure text DEFAULT NULL) RETURNS boolean LANGUAGE plpgsql AS $$
 DECLARE
     expired judging_attempt;
     active_run judging_run;
     due timestamptz;
 BEGIN
     SELECT * INTO expired FROM judging_attempt WHERE attempt_id=p_attempt AND state='RUNNING'
-        AND expires_at<=clock_timestamp() FOR UPDATE SKIP LOCKED;
+        AND ((failure IS NULL AND expires_at<=clock_timestamp()) OR (failure IS NOT NULL AND expires_at>clock_timestamp())) FOR UPDATE SKIP LOCKED;
     IF NOT FOUND THEN RETURN false; END IF;
     IF EXISTS (SELECT FROM judging_run WHERE judging_run_id=expired.judging_run_id AND rejudge_batch_id IS NOT NULL)
         AND NOT EXISTS (SELECT FROM judging_run r JOIN rejudge_batch b ON b.batch_id=r.rejudge_batch_id
@@ -53,7 +72,7 @@ BEGIN
     SELECT * INTO active_run FROM judging_run WHERE judging_run_id=expired.judging_run_id
         AND state='RUNNING' AND selected_attempt_id IS NULL FOR UPDATE SKIP LOCKED;
     IF NOT FOUND THEN RETURN false; END IF;
-    UPDATE judging_attempt SET state='EXPIRED' WHERE attempt_id=p_attempt;
+    UPDATE judging_attempt SET state=CASE WHEN failure IS NULL THEN 'EXPIRED' ELSE 'SYSTEM_ERROR' END, failure_code=coalesce(failure,'LEASE_EXPIRED') WHERE attempt_id=p_attempt;
     IF expired.attempt_no>=3 THEN
         UPDATE judging_run SET state='SYSTEM_ERROR',technical_verdict='SYSTEM_ERROR',finalized_at=clock_timestamp()
             WHERE judging_run_id=expired.judging_run_id;

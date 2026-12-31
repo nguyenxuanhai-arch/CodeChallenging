@@ -25,7 +25,9 @@ class RuntimeProfiles {
             String language,
             long timeLimitMs,
             long memoryLimitMiB,
-            int testCount) {}
+            int testCount,
+            List<String> testCaseIds,
+            List<String> mandatoryTestCaseIds) {}
 
     Submission.Profile target(String id) {
         return profiles.stream()
@@ -48,7 +50,15 @@ class RuntimeProfiles {
                 .toList();
         if (matches.size() != 1) throw Submission.unavailable();
         var p = matches.getFirst();
-        if (p.verifiedAt() == null
+        if (m.testCaseIds() == null
+                || m.mandatoryTestCaseIds() == null
+                || m.mandatoryTestCaseIds().isEmpty()
+                || m.testCaseIds().size() != m.testCount()
+                || m.testCaseIds().stream().distinct().count() != m.testCount()
+                || m.mandatoryTestCaseIds().stream().distinct().count()
+                        != m.mandatoryTestCaseIds().size()
+                || !m.testCaseIds().containsAll(m.mandatoryTestCaseIds())
+                || p.verifiedAt() == null
                 || p.verifiedAt().isAfter(Instant.now())
                 || Submission.blank(p.toolchain())
                 || p.compileArgs() == null
@@ -75,7 +85,13 @@ class RuntimeProfiles {
                 m.testCount(),
                 true,
                 m.gradingConfigId(),
-                new Submission.Execution(p.toolchain(), p.compileArgs(), p.runArgs(), p.verifiedAt()));
+                new Submission.Execution(
+                        p.toolchain(),
+                        p.compileArgs(),
+                        p.runArgs(),
+                        p.verifiedAt(),
+                        m.testCaseIds(),
+                        m.mandatoryTestCaseIds()));
         config.validate();
         return config;
     }

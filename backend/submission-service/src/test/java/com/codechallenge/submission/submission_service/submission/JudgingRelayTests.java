@@ -41,7 +41,8 @@ class JudgingRelayTests {
                         id.toString(),
                         id);
                 db.update("INSERT INTO code_snapshot VALUES (?,?,'v','C','fixture')", id, id);
-                db.update("INSERT INTO judging_config_version VALUES ('fixture','{}')");
+                db.update(
+                        "INSERT INTO judging_config_version VALUES ('fixture','{\"execution\":{\"testCaseIds\":[\"t\"],\"mandatoryTestCaseIds\":[\"t\"]}}')");
                 db.update(
                         """
                         INSERT INTO submission_receipt(receipt_id,user_id,code_snapshot_id,problem_id,problem_version_id,
@@ -106,7 +107,7 @@ class JudgingRelayTests {
     }
 
     private void verifyRecovery(JdbcTemplate db, UUID run, JudgingRecovery recovery) {
-        String claim = "SELECT (claim_attempt(?,?,?,130)).attempt_id";
+        String claim = "SELECT (claim_attempt(?,?::text,?,130)).attempt_id";
         for (int generation = 1; generation <= 3; generation++) {
             UUID key = UUID.randomUUID();
             UUID attempt = db.queryForObject(claim, UUID.class, run, key, "A");

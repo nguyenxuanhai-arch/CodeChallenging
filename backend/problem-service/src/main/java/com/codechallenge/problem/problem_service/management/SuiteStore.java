@@ -30,14 +30,17 @@ class SuiteStore {
             String language,
             int timeLimitMs,
             int memoryLimitMiB,
-            int testCount) {}
+            int testCount,
+            java.util.List<String> testCaseIds,
+            java.util.List<String> mandatoryTestCaseIds) {}
 
     Metadata metadata(String version, String language, String suite, boolean fresh) {
         // A sealed suite binds one immutable version of the problem and comparator.
         var rows = db.query(
                 """
                 SELECT v.problem_id, s.test_suite_version_id, s.comparator_version_id,
-                       v.time_limit_ms, v.memory_limit_mib, count(*) AS tests
+                       v.time_limit_ms, v.memory_limit_mib, count(*) AS tests, array_agg(t.test_case_id::text ORDER BY t.ordinal) AS ids,
+                       array_agg(t.test_case_id::text ORDER BY t.ordinal) FILTER (WHERE t.mandatory) AS mandatory_ids
                 FROM problem_version v JOIN problem p ON p.problem_id=v.problem_id
                 JOIN version_control c ON c.problem_version_id=v.problem_version_id
                 JOIN test_suite_version s ON s.problem_version_id=v.problem_version_id
@@ -49,6 +52,7 @@ class SuiteStore {
                   AND (NOT ? OR (p.state='PUBLISHED' AND p.visibility='PUBLIC' AND c.state='PUBLISHED'
                        AND p.current_version_id=v.problem_version_id AND s.test_suite_version_id=c.active_suite))
                 GROUP BY v.problem_id,s.test_suite_version_id,s.comparator_version_id,v.time_limit_ms,v.memory_limit_mib
+                HAVING bool_or(t.mandatory)
                 """,
                 (r, i) -> {
                     String suiteId = r.getString("test_suite_version_id");
@@ -64,7 +68,10 @@ class SuiteStore {
                             language,
                             r.getInt("time_limit_ms"),
                             r.getInt("memory_limit_mib"),
-                            r.getInt("tests"));
+                            r.getInt("tests"),
+                            java.util.List.of((String[]) r.getArray("ids").getArray()),
+                            java.util.List.of(
+                                    (String[]) r.getArray("mandatory_ids").getArray()));
                 },
                 version,
                 language,
