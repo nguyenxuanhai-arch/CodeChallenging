@@ -60,6 +60,19 @@ class WorkloadTokensTests {
                 .get("access_token");
         assertThrows(AuthError.class, () -> revoked.token(auth, "client_credentials", "test-suite:read", request));
         var decoder = decoder(tokens);
+        for (String scope : java.util.List.of("attempt:claim", "attempt-source:read", "attempt-result:write")) {
+            request.setParameter("scope", scope);
+            var grant = decoder.decode((String)
+                    active.token(auth, "client_credentials", scope, request).get("access_token"));
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("submission-service"), grant.getAudience());
+            org.junit.jupiter.api.Assertions.assertEquals("judging-service", grant.getSubject());
+            org.junit.jupiter.api.Assertions.assertEquals(scope, grant.getClaimAsString("scope"));
+            org.junit.jupiter.api.Assertions.assertEquals("one", grant.getClaimAsString("workerId"));
+            org.junit.jupiter.api.Assertions.assertEquals("judging-one", grant.getClaimAsString("client_id"));
+            assertThrows(AuthError.class, () -> revoked.token(auth, "client_credentials", scope, request));
+            assertThrows(AuthError.class, () -> tokens.grant("problem-service", scope));
+        }
+        assertThrows(AuthError.class, () -> tokens.grant("judging-one", "attempt:claim attempt-source:read"));
         var jwt = decoder.decode(issued);
         var expiration = new JwtTimestampValidator(Duration.ZERO);
         expiration.setClock(Clock.fixed(jwt.getExpiresAt().plusSeconds(1), ZoneOffset.UTC));
