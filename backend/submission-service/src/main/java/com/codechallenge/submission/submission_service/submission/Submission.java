@@ -34,6 +34,25 @@ final class Submission {
         }
     }
 
+    record Profile(
+            String configId,
+            String language,
+            String testSuiteVersionId,
+            String comparatorVersionId,
+            String gradingConfigId,
+            String runtimeDigest,
+            String engineRevision,
+            String toolchain,
+            List<String> compileArgs,
+            List<String> runArgs,
+            Instant verifiedAt,
+            long cpuMs,
+            long wallMs,
+            long memoryBytes,
+            boolean active) {}
+
+    record Execution(String toolchain, List<String> compileArgs, List<String> runArgs, Instant verifiedAt) {}
+
     record Config(
             String configId,
             String problemId,
@@ -47,9 +66,12 @@ final class Submission {
             long wallMs,
             long memoryBytes,
             int testCount,
-            boolean verified) {
+            boolean verified,
+            String gradingConfigId,
+            Execution execution) {
         void validate() {
             if (!verified
+                    || blank(gradingConfigId)
                     || blank(configId)
                     || blank(problemId)
                     || blank(problemVersionId)
@@ -116,8 +138,8 @@ final class Submission {
     }
 
     record Admission(
-            UUID operationId,
-            UUID userId,
+            String operationId,
+            String userId,
             String admissionId,
             String classId,
             String labId,
@@ -130,13 +152,22 @@ final class Submission {
             Instant opensAt,
             Instant deadlineAt,
             Instant expiresAt,
-            boolean allowLate,
-            String configId,
+            Boolean allowLate,
+            String gradingConfigId,
+            String problemVersionId,
+            String testSuiteVersionId,
+            String aiPolicyVersionId,
+            Instant authorizedAt,
             Scoring scoring) {
-        void validate(UUID op, UUID user, String item) {
-            if (!op.equals(operationId)
-                    || !user.equals(userId)
-                    || !item.equals(labItemId)
+        void validate(UUID op, UUID user, Input input) {
+            if (!op.toString().equals(operationId)
+                    || !user.toString().equals(userId)
+                    || !input.labItemId().equals(labItemId)
+                    || !input.problemVersionId().equals(problemVersionId)
+                    || blank(testSuiteVersionId)
+                    || blank(aiPolicyVersionId)
+                    || authorizedAt == null
+                    || allowLate == null
                     || blank(admissionId)
                     || blank(classId)
                     || blank(labId)
@@ -150,7 +181,10 @@ final class Submission {
                     || expiresAt == null
                     || opensAt.isAfter(deadlineAt)
                     || scoring == null
-                    || blank(configId)) throw unavailable();
+                    || authorizedAt.isAfter(Instant.now())
+                    || authorizedAt.isBefore(opensAt)
+                    || !authorizedAt.isBefore(expiresAt)
+                    || blank(gradingConfigId)) throw unavailable();
         }
 
         boolean eligible(Instant now) {
@@ -180,7 +214,11 @@ final class Submission {
         }
     }
 
-    record Rejudge(List<UUID> receiptIds, String configId, String reason, String sourceConfigId) {
+    record Rejudge(
+            List<UUID> receiptIds,
+            @com.fasterxml.jackson.annotation.JsonProperty("evaluationConfigId") String configId,
+            String reason,
+            String sourceConfigId) {
         Rejudge(List<UUID> receipts, String target, String reason) {
             this(receipts, target, reason, null);
         }

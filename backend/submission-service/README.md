@@ -21,7 +21,7 @@ Căn cứ [D21 §3–4](https://haixuan.atlassian.net/wiki/spaces/CC/pages/82908
 
 | Bên phối hợp | Hợp đồng phía Submission |
 | --- | --- |
-| Problem | PUT `/internal/v1/problem/submission-configs/resolve` với scope `submission:config`. Xác minh quyền, phiên bản đề, ngôn ngữ và cấu hình. Nếu có admission, xác nhận bản sửa áp dụng cho đúng lớp và ánh xạ test đã giao. Trả Config đã xác minh, không trả nội dung test. |
+| Problem | POST `/internal/v1/problem/submission-configs/resolve` với `submission:config`. CC-164 trả metadata, không trả runtime hoặc test ẩn. PRACTICE dùng bản hiện hành, LAB và REJUDGE truyền đúng phiên bản bộ test. |
 | Learning | PUT `/internal/v1/learning/lab-items/{item}/admissions/{op}` với scope `submission:admission`. Ràng buộc admission với người, nội dung, bài và phiên bản quyền, hạn. Trả lại cùng quyết định khi retry cùng operation. |
 | Learning | PUT `/internal/v1/learning/labs/{lab}/score-operations/{op}` với affectedReceiptIds và fingerprint, chấp nhận ID được giữ trước. Phải xác nhận PENDING trước khi lưu thay đổi. Timeout dùng lại operation đã lưu. Dấu chờ không giữ chỗ trước hạn. Lượt luyện muộn giữ biên nhận và kết thúc thao tác tính điểm ở CANCELED_FINAL. Trước khi thay kết quả đã áp dụng, gửi lại PUT của thao tác trước và yêu cầu RESOLVED. |
 | CC-68 | Claim và quản lý lease trên judging_attempt, kiểm worker và bộ test trước khi gọi Results.finish. Ghi chi tiết từng test trong giao dịch của consumer. Lần ghi đầu yêu cầu lease còn hạn. Gửi lại đúng operationId, worker, attempt, generation và nội dung đã lưu được xác nhận kể cả khi lease hết hạn. Outbox giữ tham chiếu cho publisher dựng sự kiện v1, không chứa mã nguồn. Cần kiểm giao lặp và phục hồi qua RabbitMQ. |
@@ -36,3 +36,11 @@ Căn cứ [D21 §3–4](https://haixuan.atlassian.net/wiki/spaces/CC/pages/82908
 3. Learning chỉ đối soát APPLIED khi ảnh có mốc ít nhất bằng mốc thao tác và chứa đủ bằng chứng đã áp dụng. Với CANCELED_FINAL, vẫn kiểm tra biến động như lượt nộp muộn trước khi gỡ dấu chờ. Submission không thay đổi phê duyệt hay công bố điểm.
 
 Kiểm thử cục bộ dùng PostgreSQL thật, mô phỏng Peers và bộ giải mã JWT trong ca HTTP. Chưa xác nhận luồng qua Gateway, cấp permit thật, truyền token giữa các dịch vụ, thực thi mã, phát queue hoặc công bố điểm. Các đường gọi Problem và Learning cần đối chiếu với phía cung cấp.
+
+### Tích hợp CC-164 và D21
+
+`gradingConfigId` gắn phiên bản đề với bộ test. Submission chọn đúng một profile đang hoạt động theo ngôn ngữ, bộ test, comparator và gradingConfigId. Cấu hình từ nguồn tin cậy qua Spring `judging.profiles` theo record Profile trong Submission.java. Dùng digest và toolchain khóa bởi CC-76, argv, engineRevision, mốc verifiedAt và các ngưỡng đã xác minh theo D23. Không có profile mặc định. Thiếu bằng chứng, khác giới hạn hoặc trùng profile thì dừng tiếp nhận. Khi chấm lại, `evaluationConfigId` chỉ đích danh configId của profile đã ghim. Không đổi nội dung cùng ID.
+
+Permit dùng operationId trong path và body, inputFingerprint và token ủy quyền của CC-63. Bổ sung labItemVersionId, allowLate và scoring cùng các trường Admission của D21 theo Q22. Thiếu ủy quyền thì dừng, không chuyển sang token thuần workload. Chờ Learning CC-141/142 kiểm chứng thật.
+
+Dùng POST `/api/v1/admin/rejudge-batches`, GET theo batchId rồi POST `/decisions` trên batch với If-Match từ ETag, Idempotency-Key, decision và reason. V6 lưu bằng chứng chống lặp quyết định. Không sửa V1–V5.

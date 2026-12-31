@@ -75,8 +75,8 @@ class SubmissionTests {
                     UUID op = call.getArgument(2);
                     var a = admission(op);
                     return new Submission.Admission(
-                            op,
-                            user,
+                            op.toString(),
+                            user.toString(),
                             a.admissionId(),
                             "class",
                             name,
@@ -90,7 +90,11 @@ class SubmissionTests {
                             a.deadlineAt(),
                             a.expiresAt(),
                             true,
-                            "cfg",
+                            "grading",
+                            "v1",
+                            "HIDDEN_MARKER",
+                            "ai-v1",
+                            Instant.parse("2020-01-01T00:00:00Z"),
                             a.scoring());
                 })
                 .when(peers)
@@ -178,7 +182,7 @@ class SubmissionTests {
         String source = "original-" + user;
         String target = "replacement-" + user;
         org.mockito.Mockito.doAnswer(call -> {
-                    String config = call.getArgument(3);
+                    String config = call.getArgument(4) == null ? call.getArgument(3) : null;
                     return new Submission.Config(
                             config == null ? source : config,
                             "p1",
@@ -192,7 +196,9 @@ class SubmissionTests {
                             2000,
                             1024,
                             4,
-                            true);
+                            true,
+                            "grading",
+                            null);
                 })
                 .when(peers)
                 .config(any(), any(), any(), any(), any());
@@ -202,22 +208,45 @@ class SubmissionTests {
                     claim(history.detail(user, receipt, null).submission().judgingRunId(), "WA", 1));
         }
         when(peers.current(any())).thenReturn(new Submission.Actor(true, admin, Set.of("ADMIN")));
-        String body = store.json(java.util.Map.of("sourceConfigId", source, "configId", target, "reason", "fix"));
-        String result = mvc.perform(post("/api/v1/admin/rejudges")
+        String body =
+                store.json(java.util.Map.of("sourceConfigId", source, "evaluationConfigId", target, "reason", "fix"));
+        String result = mvc.perform(post("/api/v1/admin/rejudge-batches")
                         .contentType("application/json")
-                        .header("Idempotency-Key", "scope")
+                        .header("Idempotency-Key", "scope-rejudge-0001")
                         .content(body))
-                .andExpect(status().isCreated())
+                .andExpect(status().isAccepted())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
         UUID batch =
                 UUID.fromString((String) store.read(result, java.util.Map.class).get("batchId"));
         for (var row : rejudges.preview(batch).differences()) results.finish(claim(row.runId(), "AC", 4));
-        mvc.perform(get("/api/v1/admin/rejudges/" + batch + "/differences"))
+        String url = "/api/v1/admin/rejudge-batches/" + batch;
+        var etag = mvc.perform(get(url))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.state").value("PREVIEW"));
-        mvc.perform(post("/api/v1/admin/rejudges/" + batch + "/apply")).andExpect(status().isNoContent());
+                .andExpect(jsonPath("$.state").value("PREVIEW_READY"))
+                .andReturn()
+                .getResponse()
+                .getHeader("ETag");
+        String bodyDecision =
+                """
+                {"decision":"APPROVE_APPLY","reason":"correction"}
+                """;
+        mvc.perform(post(url + "/decisions")
+                        .contentType("application/json")
+                        .content(bodyDecision)
+                        .header("Idempotency-Key", "decision-retry-0001"))
+                .andExpect(status().isPreconditionRequired());
+        for (int retry = 0; retry < 2; retry++) {
+            mvc.perform(post(url + "/decisions")
+                            .contentType("application/json")
+                            .content(bodyDecision)
+                            .header("Idempotency-Key", "decision-retry-0001")
+                            .header("If-Match", etag))
+                    .andExpect(status().isAccepted())
+                    .andExpect(jsonPath("$.state").value("APPLIED"));
+        }
+
         assertEquals(
                 2,
                 history.list(user, all, 10, null).items().stream()
@@ -230,7 +259,7 @@ class SubmissionTests {
         String source = "source-" + user;
         String target = "target-" + user;
         org.mockito.Mockito.doAnswer(call -> {
-                    String config = call.getArgument(3);
+                    String config = call.getArgument(4) == null ? call.getArgument(3) : null;
                     return new Submission.Config(
                             config == null ? source : config,
                             "p1",
@@ -244,7 +273,9 @@ class SubmissionTests {
                             2000,
                             1024,
                             4,
-                            true);
+                            true,
+                            "grading",
+                            null);
                 })
                 .when(peers)
                 .config(any(), any(), any(), any(), any());
@@ -289,7 +320,7 @@ class SubmissionTests {
     void setup() {
         when(peers.current(any())).thenReturn(new Submission.Actor(true, user, Set.of()));
         when(peers.config(any(), any(), any(), any(), any())).thenAnswer(call -> {
-            String config = call.getArgument(3);
+            String config = call.getArgument(4) == null ? call.getArgument(3) : null;
             return new Submission.Config(
                     config == null ? "cfg" : config,
                     "p1",
@@ -303,15 +334,17 @@ class SubmissionTests {
                     2000,
                     1024,
                     4,
-                    true);
+                    true,
+                    "grading",
+                    null);
         });
         when(peers.permit(any(), any(), any(), any())).thenAnswer(call -> admission(call.getArgument(2)));
     }
 
     Submission.Admission admission(UUID op) {
         return new Submission.Admission(
-                op,
-                user,
+                op.toString(),
+                user.toString(),
                 op.toString(),
                 "class",
                 "lab",
@@ -325,7 +358,11 @@ class SubmissionTests {
                 Instant.parse("2090-01-01T00:00:00Z"),
                 Instant.parse("2091-01-01T00:00:00Z"),
                 true,
-                "cfg",
+                "grading",
+                "v1",
+                "HIDDEN_MARKER",
+                "ai-v1",
+                Instant.parse("2020-01-01T00:00:00Z"),
                 new Submission.Scoring("PARTIAL", BigDecimal.TEN, List.of()));
     }
 
@@ -370,11 +407,53 @@ class SubmissionTests {
                 .schemas(schema)
                 .defaultSchema(schema)
                 .load();
-        assertEquals(4, upgrade.migrate().migrationsExecuted);
+        assertEquals(5, upgrade.migrate().migrationsExecuted);
         assertEquals(0, upgrade.migrate().migrationsExecuted);
         assertEquals(
                 op,
                 store.db().queryForObject("SELECT operation_id FROM " + schema + ".submission_request", UUID.class));
+    }
+
+    @Test
+    void verifiedProfileMustMatchPinnedMetadata() {
+        var profiles = new RuntimeProfiles();
+        var m = new RuntimeProfiles.Metadata("problem", "v1", "suite", "cmp", "grade", "JAVA", 1200, 256, 2);
+        assertThrows(Submission.Failure.class, () -> profiles.resolve(m, null));
+        var profile = new Submission.Profile(
+                "exec",
+                "JAVA",
+                "suite",
+                "cmp",
+                "grade",
+                "sha256:" + "0".repeat(64),
+                "engine",
+                "jdk21",
+                List.of("javac"),
+                List.of("java"),
+                Instant.EPOCH,
+                1200,
+                4400,
+                268435456,
+                true);
+        profiles.setProfiles(List.of(profile));
+        var pinned = profiles.resolve(m, null);
+        assertEquals("grade", pinned.gradingConfigId());
+        assertEquals("exec", pinned.configId());
+        assertEquals(4400, pinned.wallMs());
+        assertEquals(pinned, profiles.resolve(m, "exec"));
+        var mismatch = new RuntimeProfiles.Metadata("problem", "v1", "suite", "cmp", "grade", "JAVA", 1200, 512, 2);
+        assertThrows(Submission.Failure.class, () -> profiles.resolve(mismatch, null));
+        assertThrows(Submission.Failure.class, () -> profiles.resolve(m, "other"));
+    }
+
+    @Test
+    void admissionBindsProblemVersion() {
+        var op = UUID.randomUUID();
+        var permit = admission(op);
+        permit.validate(op, user, lab);
+        assertThrows(
+                Submission.Failure.class,
+                () -> permit.validate(op, user, new Submission.Input("wrong", "C", "fixture", "item")));
     }
 
     @Test
@@ -440,8 +519,8 @@ class SubmissionTests {
                     UUID op = call.getArgument(2);
                     var a = admission(op);
                     return new Submission.Admission(
-                            op,
-                            user,
+                            op.toString(),
+                            user.toString(),
                             a.admissionId(),
                             "class",
                             "lab",
@@ -453,9 +532,13 @@ class SubmissionTests {
                             "d1",
                             a.opensAt(),
                             a.deadlineAt(),
-                            Instant.EPOCH,
+                            Instant.parse("2021-01-01T00:00:00Z"),
                             true,
-                            "cfg",
+                            "grading",
+                            "v1",
+                            "HIDDEN_MARKER",
+                            "ai-v1",
+                            Instant.parse("2020-01-01T00:00:00Z"),
                             a.scoring());
                 })
                 .when(peers)
@@ -495,9 +578,10 @@ class SubmissionTests {
     @Test
     void filterAndCursorAreOwnerBound() {
         for (String language : List.of("JAVA", "C", "CPP", "PYTHON")) {
-            when(peers.config(user, "v1", language, null, null))
+            when(peers.config(Peers.Purpose.PRACTICE, "v1", language, null, null))
                     .thenReturn(new Submission.Config(
-                            language, "p1", "v1", "test", "cmp", language, "digest", "judge", 10, 20, 30, 4, true));
+                            language, "p1", "v1", "test", "cmp", language, "digest", "judge", 10, 20, 30, 4, true,
+                            "grading", null));
             intake.accept(user, language, new Submission.Input("v1", language, "fixture", null));
         }
         var page = history.list(user, all, 2, null);
@@ -535,7 +619,7 @@ class SubmissionTests {
                 .getResponse()
                 .getContentAsString();
         assertFalse(text.contains("HIDDEN_MARKER"));
-        mvc.perform(get("/api/v1/admin/rejudges/" + user)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/rejudge-batches/" + user)).andExpect(status().isForbidden());
         when(peers.current(any())).thenReturn(new Submission.Actor(true, admin, Set.of()));
         mvc.perform(get(path)).andExpect(status().isNotFound());
         when(peers.current(any())).thenThrow(new Submission.Failure(401, "UNAUTHORIZED"));
@@ -650,8 +734,8 @@ class SubmissionTests {
                     UUID op = call.getArgument(2);
                     var a = admission(op);
                     return new Submission.Admission(
-                            op,
-                            user,
+                            op.toString(),
+                            user.toString(),
                             a.admissionId(),
                             "class",
                             "lab",
@@ -665,7 +749,11 @@ class SubmissionTests {
                             a.deadlineAt(),
                             a.expiresAt(),
                             true,
-                            "cfg",
+                            "grading",
+                            "v1",
+                            "HIDDEN_MARKER",
+                            "ai-v1",
+                            a.authorizedAt(),
                             groups);
                 })
                 .when(peers)
@@ -782,8 +870,8 @@ class SubmissionTests {
                     UUID op = call.getArgument(2);
                     var a = admission(op);
                     return new Submission.Admission(
-                            op,
-                            user,
+                            op.toString(),
+                            user.toString(),
                             a.admissionId(),
                             "class",
                             "lab",
@@ -797,7 +885,11 @@ class SubmissionTests {
                             a.opensAt().plusSeconds(1),
                             a.expiresAt(),
                             true,
-                            "cfg",
+                            "grading",
+                            "v1",
+                            "HIDDEN_MARKER",
+                            "ai-v1",
+                            Instant.parse("2020-01-01T00:00:00Z"),
                             a.scoring());
                 })
                 .when(peers)

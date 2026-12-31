@@ -1,7 +1,7 @@
 package com.codechallenge.submission.submission_service.submission;
 
 import java.net.URI;
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -57,26 +57,65 @@ class SubmissionController {
         return history.detail(peers.current(headers).sub(), id, version);
     }
 
-    @PostMapping("/admin/rejudges")
-    ResponseEntity<Map<String, UUID>> create(@RequestHeader HttpHeaders headers, @RequestBody Submission.Rejudge body) {
+    @PostMapping("/admin/rejudge-batches")
+    ResponseEntity<Batch> create(@RequestHeader HttpHeaders headers, @RequestBody Submission.Rejudge body) {
         var admin = peers.current(headers).admin();
         var keys = headers.get("Idempotency-Key");
-        if (keys == null || keys.size() != 1) throw new Submission.Failure(400, "INVALID_KEY");
+        if (keys == null || keys.size() != 1 || !keys.getFirst().matches("[A-Za-z0-9._-]{16,128}"))
+            throw new Submission.Failure(400, "INVALID_KEY");
         var batch = rejudges.create(admin, keys.getFirst(), body);
-        return ResponseEntity.created(URI.create("/api/v1/admin/rejudges/" + batch))
-                .body(Map.of("batchId", batch));
+        return batch(batch, 202);
     }
 
-    @GetMapping({"/admin/rejudges/{id}", "/admin/rejudges/{id}/differences"})
-    Rejudges.Preview preview(@RequestHeader HttpHeaders headers, @PathVariable UUID id) {
+    record Change(UUID receiptId, int beforeResultVersion, String previewVerdict) {}
+
+    record Batch(UUID batchId, String state, int affectedReceipts, List<Change> beforeAfter) {}
+
+    private ResponseEntity<Batch> batch(UUID id, int status) {
+        var view = rejudges.preview(id);
+        var state =
+                switch (view.state()) {
+                    case "RUNNING" -> "REQUESTED";
+                    case "PREVIEW" -> "PREVIEW_READY";
+                    default -> view.state();
+                };
+        var changes = view.differences().stream()
+                .filter(d -> d.baseVersion() > 0 && d.newVerdict() != null)
+                .map(d -> new Change(d.receiptId(), d.baseVersion(), d.newVerdict()))
+                .toList();
+        return ResponseEntity.status(status)
+                .eTag(rejudges.tag(view))
+                .body(new Batch(id, state, view.differences().size(), changes));
+    }
+
+    @GetMapping("/admin/rejudge-batches/{batchId}")
+    ResponseEntity<Batch> preview(@RequestHeader HttpHeaders headers, @PathVariable UUID batchId) {
         peers.current(headers).admin();
-        return rejudges.preview(id);
+        return batch(batchId, 200);
     }
 
-    @PostMapping("/admin/rejudges/{id}/{decision:apply|cancel}")
-    ResponseEntity<Void> decide(
-            @RequestHeader HttpHeaders headers, @PathVariable UUID id, @PathVariable String decision) {
-        rejudges.decide(peers.current(headers).admin(), id, decision.equals("apply"));
-        return ResponseEntity.noContent().build();
+    record Decision(String decision, String reason) {}
+
+    @PostMapping("/admin/rejudge-batches/{batchId}/decisions")
+    ResponseEntity<Batch> decide(
+            @RequestHeader HttpHeaders headers, @PathVariable UUID batchId, @RequestBody Decision body) {
+        var actor = peers.current(headers).admin();
+        var keys = headers.get("Idempotency-Key");
+        if (keys == null || keys.size() != 1 || !keys.getFirst().matches("[A-Za-z0-9._-]{16,128}"))
+            throw new Submission.Failure(400, "INVALID_KEY");
+        var tags = headers.get(HttpHeaders.IF_MATCH);
+        if (tags == null || tags.size() != 1) throw new Submission.Failure(428, "PRECONDITION_REQUIRED");
+        if (Submission.blank(body.reason())
+                || body.reason().length() > 500
+                || (!"APPROVE_APPLY".equals(body.decision()) && !"CANCEL".equals(body.decision())))
+            throw Submission.invalid();
+        rejudges.decide(
+                actor,
+                batchId,
+                "APPROVE_APPLY".equals(body.decision()),
+                keys.getFirst(),
+                tags.getFirst(),
+                body.reason());
+        return batch(batchId, 202);
     }
 }

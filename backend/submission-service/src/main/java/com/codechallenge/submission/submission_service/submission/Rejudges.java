@@ -31,6 +31,7 @@ class Rejudges {
         var explicit = request.receiptIds();
         if (Submission.blank(request.configId())
                 || Submission.blank(request.reason())
+                || request.reason().length() > 500
                 || (explicit == null) == (request.sourceConfigId() == null)
                 || request.sourceConfigId() != null && Submission.blank(request.sourceConfigId())
                 || explicit != null
@@ -87,10 +88,11 @@ class Rejudges {
                 }
                 var target = rows.getFirst();
                 var config = peers.config(
-                        admin, target.problem(), target.language(), request.configId(), target.admission());
+                        Peers.Purpose.REJUDGE, target.problem(), target.language(), request.configId(), null);
                 var scoring = store.read(target.scoring(), Submission.Scoring.class);
                 var original = store.read(target.original(), Submission.Config.class);
                 if (!request.configId().equals(config.configId())
+                        || !target.problem().equals(config.problemVersionId())
                         || !original.problemId().equals(config.problemId())
                         || !target.language().equals(config.language())
                         || target.lab() != null && original.testCount() != config.testCount())
@@ -202,10 +204,46 @@ class Rejudges {
         });
     }
 
+    String tag(Preview view) {
+        return "\"" + store.fingerprint(view) + "\"";
+    }
+
     void decide(UUID admin, UUID batch, boolean apply) {
+        decide(admin, batch, apply, null, null, null);
+    }
+
+    void decide(UUID admin, UUID batch, boolean apply, String key, String expected, String reason) {
         store.tx().executeWithoutResult(status -> {
             var preview = fetch(batch);
             var state = apply ? "APPLIED" : "CANCELED";
+            if (key != null) {
+                var fingerprint = store.fingerprint(List.of(batch, apply, expected, reason));
+                var saved = store.db()
+                        .update(
+                                """
+                        INSERT INTO rejudge_decision(actor_id,request_key,batch_id,fingerprint,reason)
+                        VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING
+                        """,
+                                admin,
+                                key,
+                                batch,
+                                fingerprint,
+                                reason);
+                if (saved == 0) {
+                    if (Boolean.TRUE.equals(store.db()
+                            .queryForObject(
+                                    """
+                            SELECT EXISTS(SELECT FROM rejudge_decision
+                            WHERE actor_id=? AND request_key=? AND fingerprint=?)
+                            """,
+                                    Boolean.class,
+                                    admin,
+                                    key,
+                                    fingerprint))) return;
+                    throw new Submission.Failure(409, "DECISION_CONFLICT");
+                }
+                if (!tag(preview).equals(expected)) throw new Submission.Failure(412, "VERSION_CONFLICT");
+            }
             if (state.equals(preview.state())) return;
             if (!"PREVIEW".equals(preview.state()) && (apply || !"RUNNING".equals(preview.state())))
                 throw new Submission.Failure(409, "NOT_READY");

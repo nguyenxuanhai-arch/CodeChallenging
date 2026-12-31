@@ -83,7 +83,7 @@ class Intake {
         var lab = input.labItemId() == null ? null : peers.permit(user, input, op, req.fingerprint());
         if (input.labItemId() != null) {
             if (lab == null) throw Submission.unavailable();
-            lab.validate(op, user, input.labItemId());
+            lab.validate(op, user, input);
         }
 
         store.register(lab.labId(), op, List.of(req.receipt()));
@@ -121,14 +121,17 @@ class Intake {
                                         op),
                         Submission.Admission.class);
         var config = peers.config(
-                user,
+                lab == null ? Peers.Purpose.PRACTICE : Peers.Purpose.LAB,
                 input.problemVersionId(),
                 input.language(),
-                lab == null ? null : lab.configId(),
-                lab == null ? null : lab.admissionId());
+                lab == null ? null : lab.gradingConfigId(),
+                lab == null ? null : lab.testSuiteVersionId());
         if (!input.problemVersionId().equals(config.problemVersionId())
                 || !input.language().equals(config.language())
-                || lab != null && !lab.configId().equals(config.configId())) throw Submission.unavailable();
+                || lab != null
+                        && (!lab.gradingConfigId().equals(config.gradingConfigId())
+                                || !lab.testSuiteVersionId().equals(config.testSuiteVersionId())))
+            throw Submission.unavailable();
         store.pin(config);
         var scoring = lab == null ? new Submission.Scoring("ALL_OR_NOTHING", BigDecimal.ONE, List.of()) : lab.scoring();
         scoring.validate(config.testCount());

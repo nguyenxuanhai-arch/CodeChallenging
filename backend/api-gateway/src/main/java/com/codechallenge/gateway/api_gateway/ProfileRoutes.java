@@ -61,8 +61,8 @@ class ProfileRoutes {
                 .route("submissions-v1", r -> r.path(
                                 "/api/v1/submissions",
                                 "/api/v1/submissions/**",
-                                "/api/v1/admin/rejudges",
-                                "/api/v1/admin/rejudges/**")
+                                "/api/v1/admin/rejudge-batches",
+                                "/api/v1/admin/rejudge-batches/**")
                         .and()
                         .method(HttpMethod.GET, HttpMethod.POST)
                         .filters(f -> f.filter(session))

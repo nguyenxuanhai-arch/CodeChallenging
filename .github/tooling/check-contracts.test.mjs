@@ -199,17 +199,15 @@ test("CC-67 rejudge routes only allow administrative authentication", () => {
       return method + " " + path;
     }));
   assert.deepEqual(routes.sort(), [
-    "get /api/v1/admin/rejudges/{id}",
-    "get /api/v1/admin/rejudges/{id}/differences",
-    "post /api/v1/admin/rejudges",
-    "post /api/v1/admin/rejudges/{id}/apply",
-    "post /api/v1/admin/rejudges/{id}/cancel",
+    "get /api/v1/admin/rejudge-batches/{batchId}",
+    "post /api/v1/admin/rejudge-batches",
+    "post /api/v1/admin/rejudge-batches/{batchId}/decisions",
   ]);
-  const body = spec.paths["/api/v1/admin/rejudges"].post.requestBody.content["application/json"].schema;
+  const body = spec.paths["/api/v1/admin/rejudge-batches"].post.requestBody.content["application/json"].schema;
   const validate = ajv.compile(body);
-  const sample = { receiptIds: ["00000000-0000-4000-8000-000000000041"], configId: "v2", reason: "correction" };
+  const sample = { receiptIds: ["00000000-0000-4000-8000-000000000041"], evaluationConfigId: "v2", reason: "correction" };
   assert.ok(validate(sample));
-  assert.ok(validate({ sourceConfigId: "v1", configId: "v2", reason: "fix" }));
+  assert.ok(validate({ sourceConfigId: "v1", evaluationConfigId: "v2", reason: "fix" }));
   assert.equal(validate({ ...sample, sourceConfigId: "v1" }), false);
   assert.equal(validate({ ...sample, actor: "admin" }), false);
   assert.equal(validate({ ...sample, receiptIds: [] }), false);
@@ -237,9 +235,57 @@ test("CC-67 grade reconciliation is internal and APPLIED requires evidence", () 
   assert.equal(validate({ ...applied, sourceCode: "hidden" }), false);
   assert.equal(validate({ ...applied, state: "CANCELED_FINAL" }), false);
 });
-const covered = new Set([gradeSourceFile, rejudgeFile, "catalog.json", catalog.file, eventCatalog.file,
+const admissionFile = "http/v1/admission.openapi.json";
+test("CC-67 D21 admission keeps the submission and pinned assignment references", () => {
+  const doc = readJson(admissionFile);
+  assertLocalReferences(doc);
+  const op = Object.values(doc.paths)[0].put;
+  const input = op.requestBody.content["application/json"].examples.boundary.value;
+  const permit = op.responses[200].content["application/json"].examples.boundary.value;
+  const checkInput = ajv.compile(doc.components.schemas.AdmissionInput);
+  const checkPermit = ajv.compile(doc.components.schemas.Admission);
+  assert.ok(checkInput(input));
+  assert.ok(checkPermit(permit));
+  assert.equal(input.operationId, permit.operationId);
+  assert.equal(checkInput({ ...input, fingerprint: "invalid" }), false);
+  for (const field of ["testSuiteVersionId", "gradingConfigId", "authorizedAt", "scoring", "allowLate"]) {
+    const incomplete = { ...permit };
+    delete incomplete[field];
+    assert.equal(checkPermit(incomplete), false);
+  }
+});
+const covered = new Set([admissionFile, gradeSourceFile, rejudgeFile, "catalog.json", catalog.file, eventCatalog.file,
   "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
   "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
+
+const workloadFile = "http/v1/auth-workload.openapi.json";
+covered.add("backend/contracts/" + workloadFile);
+
+test("CC-163 keeps workload issuance internal and binds a single scope", () => {
+  const api = readJson(workloadFile);
+  assert.deepEqual(Object.keys(api.paths).sort(), ["/internal/v1/jwks", "/internal/v1/token"]);
+  assert.equal(api.servers[0].url, "https://auth-service");
+  const grant = api.paths["/internal/v1/token"].post;
+  assert.deepEqual(grant.security, [{ clientBasic: [] }]);
+  assert.equal(api.components.securitySchemes.clientBasic.scheme, "basic");
+  const validate = ajv.compile(grant.requestBody.content["application/x-www-form-urlencoded"].schema);
+  const form = { grant_type: "client_credentials", scope: "test-suite:read" };
+  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "submission:admission", "grade-source:read"]) {
+    assert.ok(validate({ ...form, scope }));
+  }
+  for (const extra of [{ workerId: "other" }, { audience: "other" }, { grant_type: "password" },
+    { scope: "profile:create" }, { scope: "test-suite:read lease:inspect" }]) {
+    assert.equal(validate({ ...form, ...extra }), false);
+  }
+  const token = ajv.compile(grant.responses[200].content["application/json"].schema);
+  const reply = { token_type: "Bearer", access_token: "fixture", expires_in: 60 };
+  assert.ok(token(reply));
+  assert.equal(token({ ...reply, expires_in: 3600 }), false);
+  assert.equal(token({ ...reply, secret: "fixture" }), false);
+  const keys = ajv.compile(api.paths["/internal/v1/jwks"].get.responses[200].content["application/json"].schema);
+  assert.ok(keys({ keys: [{ kty: "RSA", kid: "test", n: "fixture", e: "AQAB" }] }));
+  assert.equal(keys({ keys: [] }), false);
+});
 
 function checkCoverage(files, contents = path => checkoutContents(resolve(root, path))) {
   const missing = files.filter(path => !covered.has(path) && contractFile(path, contents));
