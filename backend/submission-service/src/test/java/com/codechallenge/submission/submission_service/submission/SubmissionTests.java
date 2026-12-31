@@ -21,6 +21,8 @@ import java.util.concurrent.Executors;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -131,12 +133,12 @@ class SubmissionTests {
         assertThrows(Submission.Failure.class, () -> check.apply(List.of(sample, skipped)));
     }
 
-    private UUID queuedRun() {
+    private void configureWorker(String config, String suite) {
         org.mockito.Mockito.doReturn(new Submission.Config(
-                        "cfg-" + user,
+                        config,
                         "p1",
                         "v1",
-                        "suite",
+                        suite,
                         "cmp",
                         "C",
                         "sha256:" + "a".repeat(64),
@@ -156,6 +158,10 @@ class SubmissionTests {
                                 List.of("t1", "t2"))))
                 .when(peers)
                 .config(any(), any(), any(), any(), any());
+    }
+
+    private UUID queuedRun() {
+        configureWorker("cfg-" + user, "suite");
         UUID receipt = intake.accept(user, "claim", input).receiptId();
         return store.db()
                 .queryForObject("SELECT judging_run_id FROM judging_run WHERE receipt_id=?", UUID.class, receipt);
@@ -561,7 +567,67 @@ class SubmissionTests {
     }
 
     @Test
-    void upgradeV6LeavesQueuedLegacySnapshotForReconciliation() {
+    void expiredThirdLeaseRefreshesLabSourceOnce() throws Exception {
+        verifyLabRecovery(null);
+    }
+
+    @Test
+    void retryableThirdFailureRefreshesLabSourceOnce() throws Exception {
+        verifyLabRecovery("SANDBOX_UNAVAILABLE");
+    }
+
+    private GradeSourceController.Page readGradeSource(String path) throws Exception {
+        String body = mvc.perform(get(path).header("Authorization", "Bearer fixture"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return store.read(body, GradeSourceController.Page.class);
+    }
+
+    private void verifyLabRecovery(String failure) throws Exception {
+        String path = uniqueLab() + "/grade-source";
+        reader("learning-service", "grade-source:read");
+        configureWorker("lab-" + user, "HIDDEN_MARKER");
+        var db = store.db();
+        UUID receipt = intake.accept(user, "one", lab).receiptId();
+        var before = readGradeSource(path);
+        assertEquals("QUEUED", before.items().getFirst().status());
+        UUID run = before.items().getFirst().judgingRunId();
+        for (int i = 1; i <= 3; i++) {
+            UUID attempt = db.queryForObject(
+                    "SELECT (claim_attempt(?,?::text,'worker',130)).attempt_id", UUID.class, run, UUID.randomUUID());
+            String code = i == 3 ? failure : null;
+            if (code == null) db.update("UPDATE judging_attempt SET expires_at=now() WHERE attempt_id=?", attempt);
+            assertEquals(true, db.queryForObject("SELECT recover_expired(?,?)", Boolean.class, attempt, code));
+            assertFalse(db.queryForObject("SELECT recover_expired(?,?)", Boolean.class, attempt, code));
+            if (i < 3) {
+                assertEquals(before.snapshotId(), readGradeSource(path).snapshotId());
+                db.update("UPDATE judging_run SET retry_at=now() WHERE judging_run_id=?", run);
+            }
+        }
+        var after = readGradeSource(path);
+        assertEquals(before.sourceSeq() + 1, after.sourceSeq());
+        assertFalse(before.snapshotId().equals(after.snapshotId()));
+        var row = after.items().getFirst();
+        assertEquals("SYSTEM_ERROR", row.status());
+        assertNull(row.rawScore());
+        assertNull(row.resultVersion());
+        assertEquals(
+                List.of(after.sourceSeq()),
+                db.queryForList(
+                        """
+                        SELECT source_seq FROM submission_outbox
+                        WHERE receipt_id=? AND judging_run_id=? AND event_type='LabGradeSourceChanged'
+                        """,
+                        Long.class,
+                        receipt,
+                        run));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void upgradeV6AllowsRejudgeWithoutLeasingLegacyRun(boolean byConfig) {
         var db = store.db();
         String schema = "legacy_" + UUID.randomUUID().toString().replace("-", "");
         Flyway.configure()
@@ -578,35 +644,62 @@ class SubmissionTests {
                 id,
                 id.toString(),
                 id);
-        db.update("INSERT INTO " + schema + ".code_snapshot VALUES (?,?,'v','C','fixture')", id, id);
-        db.update("INSERT INTO " + schema + ".judging_config_version VALUES ('old','{}')");
+        db.update("INSERT INTO " + schema + ".code_snapshot VALUES (?,?,'v1','C','fixture')", id, id);
+        String original = store.json(peers.config(null, null, null, "old", null));
+        db.update("INSERT INTO " + schema + ".judging_config_version VALUES ('old',?::jsonb)", original);
         db.update(
                 "INSERT INTO " + schema
-                        + ".submission_receipt(receipt_id,user_id,code_snapshot_id,problem_id,problem_version_id,initial_config_id,context_snapshot,received_at,eligible_for_grade) VALUES (?,?,?,'p','v','old','{}',now(),false)",
+                        + ".submission_receipt(receipt_id,user_id,code_snapshot_id,problem_id,problem_version_id,initial_config_id,context_snapshot,received_at,eligible_for_grade) VALUES (?,?,?,'p1','v1','old','{}',now(),false)",
                 id,
                 id,
                 id);
         db.update(
                 "INSERT INTO " + schema
-                        + ".judging_run(judging_run_id,receipt_id,run_no,base_version,config_id,scoring_snapshot) VALUES (?,?,1,0,'old','{}')",
+                        + ".judging_run(judging_run_id,receipt_id,run_no,base_version,config_id,scoring_snapshot) VALUES (?,?,1,0,'old',?::jsonb)",
                 id,
-                id);
+                id,
+                store.json(new Submission.Scoring("ALL_OR_NOTHING", BigDecimal.TEN, List.of())));
         Flyway.configure()
                 .dataSource(db.getDataSource())
                 .schemas(schema)
                 .defaultSchema(schema)
                 .load()
                 .migrate();
-        assertEquals(
-                "MISSING_TEST_MANIFEST",
-                db.queryForObject(
-                        "SELECT reason FROM " + schema + ".judging_reconciliation WHERE judging_run_id=?",
-                        String.class,
-                        id));
-        assertEquals(
-                "{}",
-                db.queryForObject("SELECT config::text FROM " + schema + ".judging_config_version", String.class));
-        assertEquals(0, db.queryForObject("SELECT count(*) FROM " + schema + ".judging_attempt", Integer.class));
+        var headers = worker("attempt:claim");
+        var failure = assertThrows(Submission.Failure.class, () -> store.tx().executeWithoutResult(tx -> {
+            db.execute("SET LOCAL search_path TO " + schema);
+            attemptApi.claim(id, headers, "legacy-" + id, new AttemptController.Claim("alpha", "old-" + id));
+        }));
+        assertEquals(409, failure.status);
+        assertEquals("MISSING_TEST_MANIFEST", failure.getMessage());
+        configureWorker("fixed", "HIDDEN_MARKER");
+        store.tx().executeWithoutResult(tx -> {
+            db.execute("SET LOCAL search_path TO " + schema);
+            assertEquals(
+                    "MISSING_TEST_MANIFEST",
+                    db.queryForObject(
+                            "SELECT delivery_failure_code FROM judging_run WHERE state='SYSTEM_ERROR' AND raw_score IS NULL",
+                            String.class));
+            assertEquals(
+                    true,
+                    db.queryForObject("SELECT config=?::jsonb FROM judging_config_version", Boolean.class, original));
+            assertNull(db.queryForObject("SELECT (claim_attempt(?,'legacy','worker',130)).attempt_id", UUID.class, id));
+            assertEquals(0, db.queryForObject("SELECT count(*) FROM judging_attempt", Integer.class));
+            var request = byConfig
+                    ? new Submission.Rejudge(null, "fixed", "fix", "old")
+                    : new Submission.Rejudge(List.of(id), "fixed", "fix");
+            var batch = rejudges.create(admin, "upgrade", request);
+            assertEquals(
+                    1,
+                    db.queryForObject(
+                            """
+                            SELECT count(*) FROM judging_run WHERE receipt_id=? AND rejudge_batch_id=?
+                              AND run_no=2 AND config_id='fixed' AND state='QUEUED'
+                            """,
+                            Integer.class,
+                            id,
+                            batch));
+        });
     }
 
     @Test
@@ -688,7 +781,7 @@ class SubmissionTests {
                 .schemas(schema)
                 .defaultSchema(schema)
                 .load();
-        assertEquals(7, upgrade.migrate().migrationsExecuted);
+        assertEquals(8, upgrade.migrate().migrationsExecuted);
         assertEquals(0, upgrade.migrate().migrationsExecuted);
         assertEquals(
                 op,

@@ -108,8 +108,13 @@ class AttemptController {
             var c = configs.getFirst();
             if (Boolean.TRUE.equals(store.db()
                     .queryForObject(
-                            "SELECT EXISTS(SELECT 1 FROM judging_reconciliation WHERE judging_run_id=?)",
+                            """
+                            SELECT EXISTS(SELECT 1 FROM judging_reconciliation WHERE judging_run_id=?)
+                                OR EXISTS(SELECT 1 FROM judging_run WHERE judging_run_id=?
+                                    AND delivery_failure_code='MISSING_TEST_MANIFEST')
+                            """,
                             Boolean.class,
+                            run,
                             run))) throw new Submission.Failure(409, "MISSING_TEST_MANIFEST");
             if (c.runtimeDigest() == null
                     || !c.runtimeDigest().matches("sha256:[a-f0-9]{64}")

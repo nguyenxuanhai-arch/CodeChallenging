@@ -11,11 +11,16 @@ Dùng PostgreSQL 16 và RabbitMQ 3.13.7 riêng, JDK 21. Trong từng module ch�
 SPRING_DATASOURCE_USERNAME và SPRING_DATASOURCE_PASSWORD theo DB thử của
 module. Dùng submission_test và judging_test riêng. Flyway Submission V7
 thay thế hai script thử nghiệm cũ, không chạy chồng lên schema thử cũ.
-Judging V1–V2 thuộc DB riêng. V8 của Submission lưu khóa claim và cung cấp view `judging_reconciliation` cho các run thiếu metadata. Theo dõi `judging.queued.missing.manifest` và tạo cấu hình mới qua luồng chấm lại đã duyệt, giữ nguyên snapshot cũ. Các snapshot cũ thiếu ID test không được cấp
-lease. Cần cấu hình mới đã xác minh với danh sách test đã ghim.
+Judging V1–V2 thuộc DB riêng. V8 của Submission lưu khóa claim và tạo view
+`judging_reconciliation`. V9 kết thúc run đầu đang chờ thiếu danh sách test
+bằng `SYSTEM_ERROR` nếu chưa có kết quả, chưa chọn attempt và không còn
+attempt đang chạy. Tra `judging_run.delivery_failure_code = 'MISSING_TEST_MANIFEST'`
+để xác định biên nhận cần chấm lại. Dùng luồng chấm lại đã duyệt với cấu hình
+mới đã xác minh và danh sách test đã ghim. Giữ nguyên snapshot cũ.
+Theo dõi `judging.queued.missing.manifest` cho các run còn phải đối soát.
 
 JudgingRelayTests dùng DB postgres của instance thử tại 127.0.0.1 cổng
-56468, user postgres. Áp dụng lần lượt V1 đến V8 của Submission trên DB
+56468, user postgres. Áp dụng lần lượt V1 đến V9 của Submission trên DB
 trống này. Chỉ đặt CC68_FIXTURE_PASSWORD cho instance cách ly. Dùng RabbitMQ
 thử tại 127.0.0.1 cổng 56768. Test tạo rồi xóa queue ngẫu nhiên và rollback
 dữ liệu. Biến này cũng bật kiểm tra DLQ trong Judging. JudgingDeliveryTests

@@ -62,8 +62,9 @@ class JudgingRecovery {
         db.query(
                 """
                 SELECT count(*) FILTER (WHERE delivery_failures=6),
-                    coalesce(extract(epoch FROM statement_timestamp()-min(created_at)),0)
-                FROM submission_outbox WHERE published_at IS NULL AND event_type='JudgingRunRequested'
+                    coalesce(extract(epoch FROM statement_timestamp()-min(o.created_at)),0)
+                FROM submission_outbox o JOIN judging_run r USING(judging_run_id)
+                WHERE r.state='QUEUED' AND published_at IS NULL AND event_type='JudgingRunRequested'
                 """,
                 rs -> {
                     exhausted.set(rs.getLong(1));
