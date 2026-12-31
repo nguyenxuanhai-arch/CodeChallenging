@@ -30,7 +30,7 @@ class WorkloadTokensTests {
                 "bad id:" + worker)) {
             assertThrows(
                     IllegalArgumentException.class,
-                    () -> new SessionIntrospection(tokens, null, user, gateway, "", entry));
+                    () -> new SessionIntrospection(tokens, null, user, gateway, "", entry, "", ""));
         }
         for (String client : java.util.List.of("api-gateway", "user-service")) {
             for (String scope : java.util.List.of("lease:inspect", "test-suite:verify", "test-suite:read")) {
@@ -47,8 +47,8 @@ class WorkloadTokensTests {
         var user = UUID.randomUUID().toString();
         var gateway = UUID.randomUUID().toString();
         var secret = UUID.randomUUID().toString();
-        var active = new SessionIntrospection(tokens, null, user, gateway, "", "one:" + secret);
-        var revoked = new SessionIntrospection(tokens, null, user, gateway, "", "");
+        var active = new SessionIntrospection(tokens, null, user, gateway, "", "one:" + secret, "", "");
+        var revoked = new SessionIntrospection(tokens, null, user, gateway, "", "", "", "");
         var request = new MockHttpServletRequest();
         request.addParameter("grant_type", "client_credentials");
         request.addParameter("scope", "test-suite:read");
@@ -60,6 +60,19 @@ class WorkloadTokensTests {
                 .get("access_token");
         assertThrows(AuthError.class, () -> revoked.token(auth, "client_credentials", "test-suite:read", request));
         var decoder = decoder(tokens);
+        for (String scope : java.util.List.of("attempt:claim", "attempt-source:read", "attempt-result:write")) {
+            request.setParameter("scope", scope);
+            var grant = decoder.decode((String)
+                    active.token(auth, "client_credentials", scope, request).get("access_token"));
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("submission-service"), grant.getAudience());
+            org.junit.jupiter.api.Assertions.assertEquals("judging-service", grant.getSubject());
+            org.junit.jupiter.api.Assertions.assertEquals(scope, grant.getClaimAsString("scope"));
+            org.junit.jupiter.api.Assertions.assertEquals("one", grant.getClaimAsString("workerId"));
+            org.junit.jupiter.api.Assertions.assertEquals("judging-one", grant.getClaimAsString("client_id"));
+            assertThrows(AuthError.class, () -> revoked.token(auth, "client_credentials", scope, request));
+            assertThrows(AuthError.class, () -> tokens.grant("problem-service", scope));
+        }
+        assertThrows(AuthError.class, () -> tokens.grant("judging-one", "attempt:claim attempt-source:read"));
         var jwt = decoder.decode(issued);
         var expiration = new JwtTimestampValidator(Duration.ZERO);
         expiration.setClock(Clock.fixed(jwt.getExpiresAt().plusSeconds(1), ZoneOffset.UTC));
@@ -77,6 +90,27 @@ class WorkloadTokensTests {
                 .getFirst()
                 .toRSAKey();
         return NimbusJwtDecoder.withPublicKey(key.toRSAPublicKey()).build();
+    }
+
+    @Test
+    void submissionAndLearningHaveDistinctGrants() throws Exception {
+        var tokens = new WorkloadTokens();
+        var grants =
+                java.util.Map.of("submission:config", "problem-service", "submission:admission", "learning-service");
+        for (var entry : grants.entrySet()) {
+            var jwt = com.nimbusds.jwt.SignedJWT.parse(tokens.grant("submission-service", entry.getKey()));
+            var claims = jwt.getJWTClaimsSet();
+            org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(entry.getValue()), claims.getAudience());
+            org.junit.jupiter.api.Assertions.assertEquals("submission-service", claims.getSubject());
+            org.junit.jupiter.api.Assertions.assertEquals(entry.getKey(), claims.getStringClaim("scope"));
+            assertThrows(AuthError.class, () -> tokens.grant("learning-service", entry.getKey()));
+        }
+        assertDoesNotThrow(
+                () -> tokens.requireInspector("Bearer " + tokens.grant("submission-service", "session:inspect")));
+        assertDoesNotThrow(() -> tokens.grant("learning-service", "grade-source:read"));
+        assertThrows(AuthError.class, () -> tokens.grant("learning-service", "session:inspect"));
+        assertThrows(AuthError.class, () -> tokens.grant("submission-service", "test-suite:read"));
+        assertThrows(AuthError.class, () -> tokens.grant("submission-service", "grade-source:read"));
     }
 
     @Test

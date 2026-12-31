@@ -1,0 +1,2371 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "CC-66 Problem admin",
+    "version": "1.2.0",
+    "description": "D21 v1.0 + CC-66 Q11–Q19. Đường dẫn và schema bổ sung theo quyết định CC-66."
+  },
+  "paths": {
+    "/api/v1/admin/problems": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "createProblem",
+        "summary": "Tạo đề và phiên bản nháp đầu tiên",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemDraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "ETag": {
+                "description": "Phiên bản hiện tại để gửi với If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "listAdminProblems",
+        "summary": "Danh sách đề được phép quản trị",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung đúng đề",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "problemId",
+                      "slug",
+                      "state",
+                      "currentVersionId"
+                    ],
+                    "properties": {
+                      "problemId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 96,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                      },
+                      "slug": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "currentVersionId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "createProblemVersion",
+        "summary": "Tạo nháp phiên bản mới",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ProblemDraftInput"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "reason"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "ETag": {
+                "description": "Phiên bản hiện tại để gửi với If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "listProblemVersions",
+        "summary": "Lịch sử phiên bản",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung đúng đề",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemVersion"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}": {
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "readAdminProblemVersion",
+        "summary": "Đọc trạng thái nháp và ETag quản trị",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung đúng đề",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Phiên bản hiện tại để gửi với If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "updateProblemDraft",
+        "summary": "Cập nhật nháp đề",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung đúng đề",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag đã đọc trên tài nguyên; không chấp nhận ký tự đại diện"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemDraftInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Phiên bản hiện tại để gửi với If-Match",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "deleteDraft",
+        "summary": "Xóa nháp chưa có bộ test đã xác minh",
+        "x-audience": "admin",
+        "x-authorization": "CONTENT_TESTS + manage_tests",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag đã đọc trên tài nguyên; không chấp nhận ký tự đại diện"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted unverified draft or cancelled draft retaining verified history"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}/publications": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "publishProblem",
+        "summary": "Xuất bản phiên bản đề đã được kiểm tra",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung có quyền xuất bản",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-error-codes": {
+          "422": [
+            "REFERENCE_SOLUTION_REQUIRED",
+            "TEST_SUITE_NOT_VERIFIED"
+          ]
+        },
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag đã đọc trên tài nguyên; không chấp nhận ký tự đại diện"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}/test-suites": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "createTestSuite",
+        "summary": "Tạo phiên bản bộ test",
+        "x-audience": "admin",
+        "x-authorization": "Quyền quản trị bộ test trên đề; dữ liệu L4",
+        "x-traceability": [
+          "FR-10",
+          "NFR-01",
+          "R13"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestSuiteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestSuiteAdmin"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "listTestSuites",
+        "summary": "Danh sách bộ test",
+        "x-audience": "admin",
+        "x-authorization": "CONTENT_TESTS + manage_tests",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "testSuiteVersionId",
+                      "versionNo",
+                      "state",
+                      "contentRevision"
+                    ],
+                    "properties": {
+                      "testSuiteVersionId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 96,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                      },
+                      "versionNo": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "contentRevision": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}/visibility-changes": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "changeProblemVisibility",
+        "summary": "Ẩn hoặc lưu trữ phiên bản đề",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung có quyền đổi trạng thái",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag đã đọc trên tài nguyên; không chấp nhận ký tự đại diện"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemVisibilityChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        },
+        "description": "Đổi khả năng truy cập catalog theo quyền, giữ các tham chiếu phiên bản được xem hợp lệ trong Lab và lịch sử."
+      }
+    },
+    "/api/v1/admin/test-suites/{testSuiteVersionId}": {
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "readAdminTestSuite",
+        "summary": "Đọc bộ test trong vùng quản trị",
+        "x-audience": "admin",
+        "x-authorization": "Quyền đọc nội dung test rõ ràng trên đề; ghi audit",
+        "x-traceability": [
+          "FR-10",
+          "NFR-01",
+          "R13"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "testSuiteVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestSuiteAdmin"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}/content": {
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "getDraftContent",
+        "summary": "Nội dung biên tập",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung đúng đề",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDraftInput"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}/restorations": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "restoreVersion",
+        "summary": "Khôi phục bản ẩn",
+        "x-audience": "admin",
+        "x-authorization": "Quản trị nội dung có quyền xuất bản",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag đã đọc trên tài nguyên; không chấp nhận ký tự đại diện"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}/test-suites/{testSuiteVersionId}/activations": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "activateTestSuite",
+        "summary": "Chọn bộ test đã xác minh",
+        "x-audience": "admin",
+        "x-authorization": "CONTENT_TESTS + CONTENT_PUBLISH + manage_tests + can_publish",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag đã đọc trên tài nguyên; không chấp nhận ký tự đại diện"
+          },
+          {
+            "name": "testSuiteVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/problems/{problemId}/versions/{problemVersionId}/test-suites/{testSuiteVersionId}/verifications": {
+      "post": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "verifyTestSuite",
+        "summary": "Xác minh bằng lời giải tham chiếu",
+        "x-audience": "admin",
+        "x-authorization": "CONTENT_TESTS + manage_tests",
+        "x-traceability": [
+          "FR-10",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag đã đọc trên tài nguyên; không chấp nhận ký tự đại diện"
+          },
+          {
+            "name": "testSuiteVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemVersion"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URI do API cấp theo hợp đồng",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "JSON exceeds 40 MiB for suites or 1 MiB otherwise"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "userBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Phiên người dùng do Auth cấp. Kiểm tra quyền tài nguyên hiện hành tại dịch vụ đích."
+      }
+    },
+    "schemas": {
+      "ProblemDraftInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "statement",
+          "difficulty",
+          "topics",
+          "tags",
+          "languages",
+          "timeLimitMs",
+          "memoryLimitBytes",
+          "inputSpec",
+          "outputSpec",
+          "constraints"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "EASY",
+              "MEDIUM",
+              "HARD"
+            ]
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "C",
+                "CPP",
+                "JAVA",
+                "PYTHON"
+              ]
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "timeLimitMs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "memoryLimitBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "multipleOf": 1048576,
+            "maximum": 2251799812636672
+          },
+          "referenceSolutionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "comparator": {
+            "type": "string",
+            "enum": [
+              "TOKEN",
+              "EXACT",
+              "NUMERIC"
+            ],
+            "default": "TOKEN"
+          },
+          "comparatorTolerance": {
+            "type": "object",
+            "required": [
+              "absolute",
+              "relative"
+            ],
+            "properties": {
+              "absolute": {
+                "$ref": "#/components/schemas/DecimalScore"
+              },
+              "relative": {
+                "$ref": "#/components/schemas/DecimalScore"
+              }
+            },
+            "additionalProperties": false
+          },
+          "inputSpec": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "outputSpec": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "constraints": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "numericTokenPositions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "comparator"
+              ],
+              "properties": {
+                "comparator": {
+                  "const": "NUMERIC"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "comparatorTolerance",
+                "numericTokenPositions"
+              ],
+              "properties": {
+                "comparatorTolerance": {},
+                "numericTokenPositions": {}
+              }
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "comparatorTolerance"
+                    ],
+                    "properties": {
+                      "comparatorTolerance": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "numericTokenPositions"
+                    ],
+                    "properties": {
+                      "numericTokenPositions": {}
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "TestSuiteInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cases",
+          "reason"
+        ],
+        "properties": {
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestCaseInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "description": "Thứ tự mảng là thứ tự test. UTF-8 tối đa 1 MiB mỗi trường, tổng 32 MiB. SAMPLE tối đa 16000 ký tự mỗi trường."
+      },
+      "ProblemVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "problemId",
+          "problemVersionId",
+          "versionNo",
+          "state"
+        ],
+        "properties": {
+          "problemId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "versionNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "HIDDEN",
+              "ARCHIVED",
+              "CANCELLED"
+            ]
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          }
+        }
+      },
+      "ContentChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "TestSuiteAdmin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "testSuiteVersionId",
+          "problemVersionId",
+          "versionNo",
+          "state",
+          "cases"
+        ],
+        "properties": {
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "versionNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "VERIFIED",
+              "PUBLISHED"
+            ]
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestCaseInput"
+            }
+          }
+        }
+      },
+      "ProblemVisibilityChange": {
+        "type": "object",
+        "required": [
+          "state",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "HIDDEN",
+              "ARCHIVED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "DecimalScore": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+      },
+      "TestCaseInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "visibility",
+          "input",
+          "expectedOutput",
+          "mandatory"
+        ],
+        "properties": {
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "SAMPLE",
+              "HIDDEN"
+            ]
+          },
+          "input": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1048576
+          },
+          "expectedOutput": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 1048576
+          },
+          "groupKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "weight": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+          },
+          "mandatory": {
+            "type": "boolean"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "visibility": {
+                  "const": "SAMPLE"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "maxLength": 16000
+                },
+                "expectedOutput": {
+                  "type": "string",
+                  "maxLength": 16000
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]+$"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                }
+              }
+            },
+            "maxItems": 40
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Yêu cầu hoặc cursor không hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Bad Request",
+              "status": 400,
+              "code": "INVALID_REQUEST",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "Cần xác thực hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Unauthorized",
+              "status": 401,
+              "code": "AUTH_REQUIRED",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Thao tác không được phép",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Forbidden",
+              "status": 403,
+              "code": "FORBIDDEN",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Xung đột với khóa, trạng thái hoặc phiên bản",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Conflict",
+              "status": 409,
+              "code": "CONFLICT",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "Dữ liệu không thỏa quy tắc nghiệp vụ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Unprocessable Content",
+              "status": 422,
+              "code": "RULE_VIOLATION",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Failed": {
+        "description": "Dịch vụ không thể hoàn tất yêu cầu",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Internal Server Error",
+              "status": 500,
+              "code": "INTERNAL_ERROR",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Phụ thuộc tạm thời không khả dụng hoặc kết quả cần đối soát",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Service Unavailable",
+              "status": 503,
+              "code": "DEPENDENCY_UNAVAILABLE",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Không tìm thấy tài nguyên trong phạm vi truy cập",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Not Found",
+              "status": 404,
+              "code": "NOT_FOUND",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Precondition": {
+        "description": "Phiên bản tài nguyên đã thay đổi",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Precondition Failed",
+              "status": 412,
+              "code": "REVISION_MISMATCH",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Required": {
+        "description": "Thiếu điều kiện cập nhật",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Precondition Required",
+              "status": 428,
+              "code": "IF_MATCH_REQUIRED",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      }
+    }
+  }
+}

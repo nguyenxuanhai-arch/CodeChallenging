@@ -1,0 +1,13 @@
+{
+  "Generation": 2,
+  "CPU": 2,
+  "DynamicMemory": true,
+  "MinimumMiB": 2048,
+  "StartupMiB": 2048,
+  "MaximumMiB": 3072,
+  "DiskGiB": 30,
+  "DiskMode": "Dynamic",
+  "SecureBoot": "On",
+  "Switch": "Default Switch",
+  "InitialState": "Off"
+}

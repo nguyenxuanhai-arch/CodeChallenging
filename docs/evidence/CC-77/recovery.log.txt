@@ -1,0 +1,7 @@
+2026-12-31T09:01:32Z
+fresh probe passed; process present before JVM stop
+Exception in thread "main" java.nio.file.FileAlreadyExistsException: /opt/cc77/slots/slot-0
+UID 60000 idle before recovery
+recovery probe passed
+PYTHON NET Result[verdict=AC, score=Score[numerator=10, denominator=1], tests=[Outcome[verdict=AC, measurement=Measurement[cpuMicros=14000, wallMillis=16, peakBytes=4517888, outputBytes=2, firstSignals=[]]]], maxCpuMicros=14000, peakBytes=4517888]
+cleanup: attempt directories=0 boxes=0 processes for uid 60000/60001=0
