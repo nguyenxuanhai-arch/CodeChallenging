@@ -1,0 +1,47 @@
+{
+  "C": {
+    "AC": "#include <stdio.h>\n#include <math.h>\nint main(void) { int a,b; if(scanf(\"%d%d\",&a,&b)==2) printf(\"%d\\n\",a+b); }\n",
+    "WA": "#include <stdio.h>\n#include <math.h>\nint main(void) { puts(\"0\"); }\n",
+    "CE": "#include <stdio.h>\n#include <math.h>\nint main(void) { int a = ; }\n",
+    "RE": "#include <stdio.h>\n#include <math.h>\nint main(void) { return 7; }\n",
+    "TLE": "#include <stdio.h>\n#include <math.h>\nint main(void) { for (;;) {} }\n",
+    "UTF8": "#include <stdio.h>\n#include <math.h>\nint main(void) { puts(\"Việt\"); }\n",
+    "EMPTY": "#include <stdio.h>\n#include <math.h>\nint main(void) { puts(getchar()==EOF ? \"false\" : \"true\"); }\n",
+    "MATH": "#include <stdio.h>\n#include <math.h>\nint main(void) { double x; if(scanf(\"%lf\",&x)==1) printf(\"%.0f\\n\",sqrt(x)); }\n",
+    "MEMORY": "#include <stdlib.h>\nint main(void) { size_t n=288u*1024*1024; volatile char *p=(char*)malloc(n); if(!p) return 42; for(size_t i=0;i<n;i+=4096) p[i]=1; return 0; }\n",
+    "OUTPUT": "#include <stdio.h>\nint main(void) { for(int i=0;i<1048577;i++) putchar('x'); }\n"
+  },
+  "CPP": {
+    "AC": "#include <stdio.h>\n#include <math.h>\nint main(void) { int a,b; if(scanf(\"%d%d\",&a,&b)==2) printf(\"%d\\n\",[&] { return a+b; }()); }\n",
+    "WA": "#include <stdio.h>\n#include <math.h>\nint main(void) { puts(\"0\"); }\n",
+    "CE": "#include <stdio.h>\n#include <math.h>\nint main(void) { int a = ; }\n",
+    "RE": "#include <stdio.h>\n#include <math.h>\nint main(void) { return 7; }\n",
+    "TLE": "#include <stdio.h>\n#include <math.h>\nint main(void) { for (;;) {} }\n",
+    "UTF8": "#include <stdio.h>\n#include <math.h>\nint main(void) { puts(\"Việt\"); }\n",
+    "EMPTY": "#include <stdio.h>\n#include <math.h>\nint main(void) { puts(getchar()==EOF ? \"false\" : \"true\"); }\n",
+    "MEMORY": "#include <stdlib.h>\nint main(void) { size_t n=288u*1024*1024; volatile char *p=(char*)malloc(n); if(!p) return 42; for(size_t i=0;i<n;i+=4096) p[i]=1; return 0; }\n",
+    "OUTPUT": "#include <stdio.h>\nint main(void) { for(int i=0;i<1048577;i++) putchar('x'); }\n"
+  },
+  "JAVA": {
+    "AC": "public class Main { public static void main(String[] args) { var s = new java.util.Scanner(System.in); System.out.println(s.nextInt()+s.nextInt()); } }\n",
+    "WA": "public class Main { public static void main(String[] args) { System.out.println(0); } }\n",
+    "CE": "public class Main { public static void main(String[] args) { int a = ; } }\n",
+    "RE": "public class Main { public static void main(String[] args) { throw new RuntimeException(); } }\n",
+    "TLE": "public class Main { public static void main(String[] args) { while (true) {} } }\n",
+    "UTF8": "public class Main { public static void main(String[] args) { System.out.println(\"Việt\"); } }\n",
+    "EMPTY": "public class Main { public static void main(String[] args) { System.out.println(System.in != null ? new java.util.Scanner(System.in).hasNext() : true); } }\n",
+    "MEMORY": "public class Main { public static void main(String[] args) { System.out.println(new byte[288*1024*1024].length); } }\n",
+    "OUTPUT": "public class Main { public static void main(String[] args) { System.out.print(\"x\".repeat(1048577)); } }\n"
+  },
+  "PYTHON": {
+    "AC": "print(sum(map(int, input().split())))\n",
+    "WA": "print(0)\n",
+    "CE": "if :\n",
+    "RE": "raise RuntimeError()\n",
+    "TLE": "while True: pass\n",
+    "UTF8": "print(\"Việt\")\n",
+    "EMPTY": "import sys; print(str(bool(sys.stdin.read())).lower())\n",
+    "MEMORY": "print(len(bytearray(288*1024*1024)))\n",
+    "OUTPUT": "print('x'*1048577, end='')\n"
+  }
+}

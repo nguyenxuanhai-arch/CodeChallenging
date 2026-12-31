@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Auth workload API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "CC-163 · D21 §4, D25 §3.3. Chỉ gọi nội bộ qua HTTPS. Không định tuyến qua Gateway công khai."
   },
   "servers": [
@@ -15,7 +15,7 @@
       "post": {
         "operationId": "issueWorkloadToken",
         "summary": "Cấp JWT RS256 cho đúng client và thao tác",
-        "description": "Auth suy ra audience từ scope. session:inspect dành cho Gateway, User và Problem tới Auth. Problem gọi Submission với lease:inspect và Judging với test-suite:verify. Chỉ client judging-<workerId> đã đăng ký được xin test-suite:read tới Problem, sub=judging-service, client_id và workerId do Auth xác định. Không nhận query, tham số lặp hoặc trường khác.",
+        "description": "Auth suy ra audience từ scope. session:inspect dành cho Gateway, User, Problem và Submission tới Auth. Submission dùng submission:config tới Problem và submission:admission tới Learning. Learning dùng grade-source:read tới Submission. Permit nộp Lab cần thêm ủy quyền CC-63. Problem gọi Submission với lease:inspect và Judging với test-suite:verify. Các scope attempt:claim, attempt-source:read và attempt-result:write dành riêng cho Worker đã đăng ký tới Submission. Chỉ client judging-<workerId> đã đăng ký được xin test-suite:read tới Problem, sub=judging-service, client_id và workerId do Auth xác định. Không nhận query, tham số lặp hoặc trường khác.",
         "security": [
           {
             "clientBasic": []
@@ -42,7 +42,13 @@
                       "session:inspect",
                       "lease:inspect",
                       "test-suite:verify",
-                      "test-suite:read"
+                      "test-suite:read",
+                      "attempt:claim",
+                      "attempt-source:read",
+                      "attempt-result:write",
+                      "submission:config",
+                      "submission:admission",
+                      "grade-source:read"
                     ]
                   }
                 },

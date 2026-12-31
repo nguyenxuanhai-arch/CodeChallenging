@@ -38,7 +38,9 @@ case "$1" in
     for domain in auth user; do
       grep -F "$domain: fresh, $expected, restore, checksum rejection and valid addition passed" "$work/log"
     done
-    # Both historical baselines predate the first Problem migration.
+    # Historical baselines predate the Problem, Submission and Judging migrations.
+    grep -F "judging: fresh, fresh revalidation, restore, checksum rejection and valid addition passed" "$work/log"
+    grep -F "submission: fresh, fresh revalidation, restore, checksum rejection and valid addition passed" "$work/log"
     grep -F "problem: fresh, fresh revalidation, restore, checksum rejection and valid addition passed" "$work/log"
     # An existing but incomplete directory must never become a fresh-only run.
     repo="$work/repo"

@@ -116,6 +116,15 @@ class CatalogRepository {
                         summary(rs), new CatalogQuery.Key(rs.getString("sort_key"), rs.getString("problem_id"))));
     }
 
+    private static com.fasterxml.jackson.databind.JsonNode comparison(String value) throws SQLException {
+        if (value == null) return null;
+        try {
+            return new com.fasterxml.jackson.databind.ObjectMapper().readTree(value);
+        } catch (java.io.IOException e) {
+            throw new SQLException("Invalid comparison metadata");
+        }
+    }
+
     Optional<CatalogQuery.Detail> detail(String problem, String version, boolean granted) {
         var args = new MapSqlParameterSource("problem", problem).addValue("version", version);
         String source = granted
@@ -126,7 +135,12 @@ class CatalogRepository {
                 : PUBLIC;
         String sql = SUMMARY
                 + """
-                , v.statement,v.input_spec,v.output_spec,v.constraints_text,v.languages,v.time_limit_ms,v.memory_limit_mib
+                , v.statement,v.input_spec,v.output_spec,v.constraints_text,v.languages,v.time_limit_ms,v.memory_limit_mib,
+                (SELECT jsonb_strip_nulls(jsonb_build_object('mode',m.mode,
+                  'comparatorTolerance',m.options->'comparatorTolerance',
+                  'numericTokenPositions',m.options->'numericTokenPositions'))::text FROM version_control vc
+                   JOIN comparator_version m USING(comparator_version_id)
+                   WHERE vc.problem_version_id=v.problem_version_id AND vc.active_suite IS NOT NULL) AS comparison
                 """
                 + source + " AND p.problem_id=:problem AND v.problem_version_id=:version";
         return jdbc
@@ -141,6 +155,7 @@ class CatalogRepository {
                                 rs.getString("constraints_text"),
                                 strings(rs, "languages"),
                                 new CatalogQuery.Limits(rs.getInt("time_limit_ms"), rs.getInt("memory_limit_mib")),
+                                comparison(rs.getString("comparison")),
                                 jdbc.query(
                                         "SELECT input,output FROM public_example WHERE problem_version_id=:version ORDER BY ordinal",
                                         args,
