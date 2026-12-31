@@ -62,6 +62,8 @@ record CatalogQuery(
             String constraints,
             java.util.List<String> languages,
             Limits limits,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                    com.fasterxml.jackson.databind.JsonNode comparison,
             java.util.List<Example> examples) {}
 
     record Key(String value, String id) {}

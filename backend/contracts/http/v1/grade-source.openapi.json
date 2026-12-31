@@ -1,0 +1,353 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "CC-67 · Submission grade source for Learning",
+    "version": "1.0.0"
+  },
+  "security": [
+    {
+      "learning": []
+    }
+  ],
+  "paths": {
+    "/internal/v1/submission/labs/{labId}/grade-source-operations/{operationId}": {
+      "get": {
+        "operationId": "gradeSourceOperation",
+        "parameters": [
+          {
+            "name": "labId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "operationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Keep the pending marker on failure or unknown state."
+          }
+        }
+      }
+    },
+    "/internal/v1/submission/labs/{labId}/grade-source": {
+      "get": {
+        "operationId": "readGradeSource",
+        "parameters": [
+          {
+            "name": "labId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "snapshotId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Keep the pending marker on failure or unknown state."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "learning": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "learning-service only, audience submission-service, scope grade-source:read"
+      }
+    },
+    "schemas": {
+      "Operation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labId",
+          "operationId",
+          "state",
+          "sourceSeq",
+          "affectedReceiptIds",
+          "appliedResults"
+        ],
+        "properties": {
+          "labId": {
+            "type": "string"
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "enum": [
+              "REGISTERING",
+              "PENDING",
+              "APPLIED",
+              "CANCELED_FINAL"
+            ]
+          },
+          "sourceSeq": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "affectedReceiptIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "appliedResults": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "receiptId",
+                "judgingRunId",
+                "resultVersion"
+              ],
+              "properties": {
+                "receiptId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "judgingRunId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "resultVersion": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "APPLIED"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "sourceSeq": {
+                  "type": "integer"
+                },
+                "appliedResults": {
+                  "type": "array",
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "appliedResults": {
+                  "type": "array",
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Page": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labId",
+          "snapshotId",
+          "sourceSeq",
+          "nextCursor",
+          "items"
+        ],
+        "properties": {
+          "labId": {
+            "type": "string"
+          },
+          "snapshotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceSeq": {
+            "type": "integer"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "receiptId",
+                "receiptOrder",
+                "userId",
+                "labItemId",
+                "receivedAt",
+                "eligibleForGrade",
+                "deadlineVersionId",
+                "judgingRunId",
+                "configId",
+                "resultVersion",
+                "operationId",
+                "status",
+                "verdict",
+                "rawScore",
+                "numerator",
+                "denominator"
+              ],
+              "properties": {
+                "receiptId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "receiptOrder": {
+                  "type": "integer"
+                },
+                "userId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "labItemId": {
+                  "type": "string"
+                },
+                "receivedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "eligibleForGrade": {
+                  "type": "boolean"
+                },
+                "deadlineVersionId": {
+                  "type": "string"
+                },
+                "judgingRunId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "configId": {
+                  "type": "string"
+                },
+                "resultVersion": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "operationId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "QUEUED",
+                    "RUNNING",
+                    "COMPLETED",
+                    "SYSTEM_ERROR"
+                  ]
+                },
+                "verdict": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "rawScore": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "numerator": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "denominator": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
