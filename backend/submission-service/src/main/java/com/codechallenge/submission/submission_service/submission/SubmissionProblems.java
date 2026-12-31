@@ -9,7 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
 @org.springframework.web.bind.annotation.RestControllerAdvice(
-        assignableTypes = {SubmissionController.class, GradeSourceController.class})
+        assignableTypes = {SubmissionController.class, GradeSourceController.class, AttemptController.class})
 class SubmissionProblems {
     @ExceptionHandler(Submission.Failure.class)
     ResponseEntity<?> problem(Submission.Failure failure) {
@@ -39,6 +39,7 @@ class SubmissionProblems {
     }
 
     @ExceptionHandler({
+        org.springframework.web.bind.ServletRequestBindingException.class,
         org.springframework.http.converter.HttpMessageNotReadableException.class,
         org.springframework.web.bind.MethodArgumentNotValidException.class,
         org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class

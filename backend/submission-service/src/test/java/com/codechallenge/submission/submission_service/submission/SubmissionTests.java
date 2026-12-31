@@ -21,6 +21,8 @@ import java.util.concurrent.Executors;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,6 +69,189 @@ class SubmissionTests {
                         .claim("scope", scope)
                         .expiresAt(Instant.now().plusSeconds(60))
                         .build());
+    }
+
+    @Autowired
+    AttemptController attemptApi;
+
+    private org.springframework.http.HttpHeaders worker(String scope) {
+        when(decoder.decode("worker"))
+                .thenReturn(org.springframework.security.oauth2.jwt.Jwt.withTokenValue("worker")
+                        .header("alg", "RS256")
+                        .issuer("auth-service")
+                        .subject("judging-service")
+                        .audience(List.of("submission-service"))
+                        .claim("scope", scope)
+                        .claim("workerId", "alpha")
+                        .claim("client_id", "judging-alpha")
+                        .expiresAt(Instant.now().plusSeconds(60))
+                        .build());
+        var headers = new org.springframework.http.HttpHeaders();
+        headers.setBearerAuth("worker");
+        return headers;
+    }
+
+    @Test
+    void partialUsesMandatoryDenominatorAndRejectsReorderedOrSkippedTests() {
+        var config = new Submission.Config(
+                "cfg",
+                "p1",
+                "v1",
+                "suite",
+                "cmp",
+                "C",
+                "sha256:" + "a".repeat(64),
+                "judge",
+                1000,
+                5000,
+                1024,
+                2,
+                true,
+                "grading",
+                new Submission.Execution(
+                        "cc",
+                        List.of(),
+                        List.of("run"),
+                        Instant.now(),
+                        List.of("sample", "required"),
+                        List.of("required")));
+        var scoring = new Submission.Scoring("PARTIAL", java.math.BigDecimal.TEN, List.of());
+        var sample = new AttemptResults.Test("sample", "WA", 1L, 1L, null);
+        var pass = new AttemptResults.Test("required", "PASS", 1L, 1L, null);
+        var skipped = new AttemptResults.Test("required", "SKIPPED", null, null, "EARLY_STOP");
+        java.util.function.Function<List<AttemptResults.Test>, Submission.Completion> check =
+                tests -> AttemptResults.validate(
+                        user,
+                        admin,
+                        new AttemptResults.Input("op", "alpha", "suite", 1, "JUDGED", tests, null, 1L, 1L, null),
+                        config,
+                        scoring);
+        var result = check.apply(List.of(sample, pass));
+        assertEquals("AC", result.verdict());
+        assertEquals(1, result.passed());
+        assertThrows(Submission.Failure.class, () -> check.apply(List.of(pass, sample)));
+        assertThrows(Submission.Failure.class, () -> check.apply(List.of(sample, skipped)));
+    }
+
+    private void configureWorker(String config, String suite) {
+        org.mockito.Mockito.doReturn(new Submission.Config(
+                        config,
+                        "p1",
+                        "v1",
+                        suite,
+                        "cmp",
+                        "C",
+                        "sha256:" + "a".repeat(64),
+                        "judge",
+                        1000,
+                        5000,
+                        1024,
+                        2,
+                        true,
+                        "grading",
+                        new Submission.Execution(
+                                "cc",
+                                List.of(),
+                                List.of("run"),
+                                Instant.now(),
+                                List.of("t1", "t2"),
+                                List.of("t1", "t2"))))
+                .when(peers)
+                .config(any(), any(), any(), any(), any());
+    }
+
+    private UUID queuedRun() {
+        configureWorker("cfg-" + user, "suite");
+        UUID receipt = intake.accept(user, "claim", input).receiptId();
+        return store.db()
+                .queryForObject("SELECT judging_run_id FROM judging_run WHERE receipt_id=?", UUID.class, receipt);
+    }
+
+    @Test
+    void workerChecksScopeLeasePinnedTestsAndReplaysOnlyExactResult() {
+        var run = queuedRun();
+        String key = UUID.randomUUID().toString();
+        var body = new AttemptController.Claim("alpha", key);
+        assertThrows(Submission.Failure.class, () -> attemptApi.claim(run, worker("test-suite:read"), key, body));
+        var lease = attemptApi.claim(run, worker("attempt:claim"), key, body);
+        UUID id = lease.attemptId();
+        assertEquals(lease, attemptApi.claim(run, worker("attempt:claim"), key, body));
+        assertThrows(Submission.Failure.class, () -> attemptApi.source(run, id, 2, worker("attempt-source:read")));
+        assertEquals(
+                input.sourceCode(),
+                attemptApi
+                        .source(run, id, 1, worker("attempt-source:read"))
+                        .getBody()
+                        .get("sourceCode"));
+        var pass = new AttemptResults.Test("t1", "PASS", 1L, 1L, null);
+        var fail = new AttemptResults.Test("t2", "WA", 1L, 1L, null);
+        var op = UUID.randomUUID().toString();
+        var invalid =
+                new AttemptResults.Input(op, "alpha", "suite", 1, "JUDGED", List.of(pass, pass), null, 1L, 1L, null);
+        assertThrows(
+                Submission.Failure.class, () -> attemptApi.result(run, id, worker("attempt-result:write"), invalid));
+        var valid =
+                new AttemptResults.Input(op, "alpha", "suite", 1, "JUDGED", List.of(pass, fail), null, 1L, 1L, null);
+        assertEquals(
+                "RECORDED",
+                attemptApi
+                        .result(run, id, worker("attempt-result:write"), valid)
+                        .get("state"));
+        assertEquals(
+                "REPLAYED",
+                attemptApi
+                        .result(run, id, worker("attempt-result:write"), valid)
+                        .get("state"));
+        assertThrows(
+                Submission.Failure.class, () -> attemptApi.result(run, id, worker("attempt-result:write"), invalid));
+        assertThrows(Submission.Failure.class, () -> attemptApi.source(run, id, 1, worker("attempt-source:read")));
+        assertEquals(
+                2,
+                store.db()
+                        .queryForObject(
+                                "SELECT count(*) FROM judging_test_result WHERE attempt_id=?", Integer.class, id));
+    }
+
+    @Test
+    void infrastructureFailureSchedulesAnotherGenerationAndRejectsLateResult() {
+        UUID run = queuedRun();
+        String key = UUID.randomUUID().toString();
+        var lease = attemptApi.claim(run, worker("attempt:claim"), key, new AttemptController.Claim("alpha", key));
+        var failure = new AttemptResults.Input(
+                UUID.randomUUID().toString(),
+                "alpha",
+                "suite",
+                1,
+                "SYSTEM_ERROR",
+                List.of(),
+                "SANDBOX_UNAVAILABLE",
+                null,
+                null,
+                null);
+        var response = attemptApi.result(run, lease.attemptId(), worker("attempt-result:write"), failure);
+        assertEquals("SYSTEM_ERROR", response.get("resultEffect"));
+        assertEquals(
+                "SYSTEM_ERROR",
+                attemptApi
+                        .result(run, lease.attemptId(), worker("attempt-result:write"), failure)
+                        .get("resultEffect"));
+        assertEquals(
+                "QUEUED",
+                store.db().queryForObject("SELECT state FROM judging_run WHERE judging_run_id=?", String.class, run));
+        String other = UUID.randomUUID().toString();
+        var next = new AttemptController.Claim("alpha", other);
+        assertThrows(Submission.Failure.class, () -> attemptApi.claim(run, worker("attempt:claim"), other, next));
+        store.db().update("UPDATE judging_run SET retry_at=now() WHERE judging_run_id=?", run);
+        assertEquals(
+                2, attemptApi.claim(run, worker("attempt:claim"), other, next).leaseGeneration());
+        assertThrows(
+                Submission.Failure.class,
+                () -> attemptApi.source(run, lease.attemptId(), 1, worker("attempt-source:read")));
+        assertEquals(
+                "REPLAYED",
+                attemptApi
+                        .result(run, lease.attemptId(), worker("attempt-result:write"), failure)
+                        .get("state"));
     }
 
     private String uniqueLab() {
@@ -382,6 +567,195 @@ class SubmissionTests {
     }
 
     @Test
+    void expiredThirdLeaseRefreshesLabSourceOnce() throws Exception {
+        verifyLabRecovery(null);
+    }
+
+    @Test
+    void retryableThirdFailureRefreshesLabSourceOnce() throws Exception {
+        verifyLabRecovery("SANDBOX_UNAVAILABLE");
+    }
+
+    private GradeSourceController.Page readGradeSource(String path) throws Exception {
+        String body = mvc.perform(get(path).header("Authorization", "Bearer fixture"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return store.read(body, GradeSourceController.Page.class);
+    }
+
+    private void verifyLabRecovery(String failure) throws Exception {
+        String path = uniqueLab() + "/grade-source";
+        reader("learning-service", "grade-source:read");
+        configureWorker("lab-" + user, "HIDDEN_MARKER");
+        var db = store.db();
+        UUID receipt = intake.accept(user, "one", lab).receiptId();
+        var before = readGradeSource(path);
+        assertEquals("QUEUED", before.items().getFirst().status());
+        UUID run = before.items().getFirst().judgingRunId();
+        for (int i = 1; i <= 3; i++) {
+            UUID attempt = db.queryForObject(
+                    "SELECT (claim_attempt(?,?::text,'worker',130)).attempt_id", UUID.class, run, UUID.randomUUID());
+            String code = i == 3 ? failure : null;
+            if (code == null) db.update("UPDATE judging_attempt SET expires_at=now() WHERE attempt_id=?", attempt);
+            assertEquals(true, db.queryForObject("SELECT recover_expired(?,?)", Boolean.class, attempt, code));
+            assertFalse(db.queryForObject("SELECT recover_expired(?,?)", Boolean.class, attempt, code));
+            if (i < 3) {
+                assertEquals(before.snapshotId(), readGradeSource(path).snapshotId());
+                db.update("UPDATE judging_run SET retry_at=now() WHERE judging_run_id=?", run);
+            }
+        }
+        var after = readGradeSource(path);
+        assertEquals(before.sourceSeq() + 1, after.sourceSeq());
+        assertFalse(before.snapshotId().equals(after.snapshotId()));
+        var row = after.items().getFirst();
+        assertEquals("SYSTEM_ERROR", row.status());
+        assertNull(row.rawScore());
+        assertNull(row.resultVersion());
+        assertEquals(
+                List.of(after.sourceSeq()),
+                db.queryForList(
+                        """
+                        SELECT source_seq FROM submission_outbox
+                        WHERE receipt_id=? AND judging_run_id=? AND event_type='LabGradeSourceChanged'
+                        """,
+                        Long.class,
+                        receipt,
+                        run));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void upgradeV6AllowsRejudgeWithoutLeasingLegacyRun(boolean byConfig) {
+        var db = store.db();
+        String schema = "legacy_" + UUID.randomUUID().toString().replace("-", "");
+        Flyway.configure()
+                .dataSource(db.getDataSource())
+                .schemas(schema)
+                .defaultSchema(schema)
+                .target("6")
+                .load()
+                .migrate();
+        UUID id = UUID.randomUUID();
+        db.update(
+                "INSERT INTO " + schema + ".submission_request VALUES (?,?,?,'f',?,NULL,'COMMITTED',NULL)",
+                id,
+                id,
+                id.toString(),
+                id);
+        db.update("INSERT INTO " + schema + ".code_snapshot VALUES (?,?,'v1','C','fixture')", id, id);
+        String original = store.json(peers.config(null, null, null, "old", null));
+        db.update("INSERT INTO " + schema + ".judging_config_version VALUES ('old',?::jsonb)", original);
+        db.update(
+                "INSERT INTO " + schema
+                        + ".submission_receipt(receipt_id,user_id,code_snapshot_id,problem_id,problem_version_id,initial_config_id,context_snapshot,received_at,eligible_for_grade) VALUES (?,?,?,'p1','v1','old','{}',now(),false)",
+                id,
+                id,
+                id);
+        db.update(
+                "INSERT INTO " + schema
+                        + ".judging_run(judging_run_id,receipt_id,run_no,base_version,config_id,scoring_snapshot) VALUES (?,?,1,0,'old',?::jsonb)",
+                id,
+                id,
+                store.json(new Submission.Scoring("ALL_OR_NOTHING", BigDecimal.TEN, List.of())));
+        Flyway.configure()
+                .dataSource(db.getDataSource())
+                .schemas(schema)
+                .defaultSchema(schema)
+                .load()
+                .migrate();
+        var headers = worker("attempt:claim");
+        var failure = assertThrows(Submission.Failure.class, () -> store.tx().executeWithoutResult(tx -> {
+            db.execute("SET LOCAL search_path TO " + schema);
+            attemptApi.claim(id, headers, "legacy-" + id, new AttemptController.Claim("alpha", "old-" + id));
+        }));
+        assertEquals(409, failure.status);
+        assertEquals("MISSING_TEST_MANIFEST", failure.getMessage());
+        configureWorker("fixed", "HIDDEN_MARKER");
+        store.tx().executeWithoutResult(tx -> {
+            db.execute("SET LOCAL search_path TO " + schema);
+            assertEquals(
+                    "MISSING_TEST_MANIFEST",
+                    db.queryForObject(
+                            "SELECT delivery_failure_code FROM judging_run WHERE state='SYSTEM_ERROR' AND raw_score IS NULL",
+                            String.class));
+            assertEquals(
+                    true,
+                    db.queryForObject("SELECT config=?::jsonb FROM judging_config_version", Boolean.class, original));
+            assertNull(db.queryForObject("SELECT (claim_attempt(?,'legacy','worker',130)).attempt_id", UUID.class, id));
+            assertEquals(0, db.queryForObject("SELECT count(*) FROM judging_attempt", Integer.class));
+            var request = byConfig
+                    ? new Submission.Rejudge(null, "fixed", "fix", "old")
+                    : new Submission.Rejudge(List.of(id), "fixed", "fix");
+            var batch = rejudges.create(admin, "upgrade", request);
+            assertEquals(
+                    1,
+                    db.queryForObject(
+                            """
+                            SELECT count(*) FROM judging_run WHERE receipt_id=? AND rejudge_batch_id=?
+                              AND run_no=2 AND config_id='fixed' AND state='QUEUED'
+                            """,
+                            Integer.class,
+                            id,
+                            batch));
+        });
+    }
+
+    @Test
+    void claimSeparatesHeaderFromClaimAndBindsBoth() {
+        UUID run = queuedRun();
+        var claim = new AttemptController.Claim("alpha", "c-" + user);
+        var headers = worker("attempt:claim");
+        String key = "key." + user;
+        assertEquals(
+                400,
+                assertThrows(
+                                Submission.Failure.class,
+                                () -> attemptApi.claim(run, headers, "x", new AttemptController.Claim("alpha", "x")))
+                        .status);
+        var lease = attemptApi.claim(run, headers, key, claim);
+        assertEquals(lease, attemptApi.claim(run, headers, key, claim));
+        assertEquals(
+                "CLAIM_CONFLICT",
+                assertThrows(
+                                Submission.Failure.class,
+                                () -> attemptApi.claim(
+                                        run, headers, key, new AttemptController.Claim("alpha", "different")))
+                        .getMessage());
+        assertEquals(
+                "CLAIM_CONFLICT",
+                assertThrows(Submission.Failure.class, () -> attemptApi.claim(run, headers, key + "x", claim))
+                        .getMessage());
+        assertEquals(
+                1,
+                store.db()
+                        .queryForObject(
+                                "SELECT count(*) FROM judging_attempt WHERE judging_run_id=?", Integer.class, run));
+    }
+
+    @Test
+    void permanentFailureRecordsOnlyOneTerminalError() {
+        UUID run = queuedRun();
+        String key = user.toString();
+        var lease = attemptApi.claim(run, worker("attempt:claim"), key, new AttemptController.Claim("alpha", key));
+        var failure = new AttemptResults.Input(
+                admin.toString(), "alpha", "suite", 1, "SYSTEM_ERROR", List.of(), "INVALID_RUNTIME", null, null, null);
+        for (String state : List.of("RECORDED", "REPLAYED")) {
+            var reply = attemptApi.result(run, lease.attemptId(), worker("attempt-result:write"), failure);
+            assertEquals(state, reply.get("state"));
+            assertEquals("SYSTEM_ERROR", reply.get("resultEffect"));
+        }
+        assertEquals(
+                "SYSTEM_ERROR",
+                store.db()
+                        .queryForObject(
+                                "SELECT state FROM judging_run WHERE judging_run_id=? AND retry_at IS NULL AND raw_score IS NULL",
+                                String.class,
+                                run));
+    }
+
+    @Test
     void upgradeExistingV1Schema() {
         String schema = "submission_upgrade_" + UUID.randomUUID().toString().replace("-", "");
         var source = store.db().getDataSource();
@@ -407,7 +781,7 @@ class SubmissionTests {
                 .schemas(schema)
                 .defaultSchema(schema)
                 .load();
-        assertEquals(5, upgrade.migrate().migrationsExecuted);
+        assertEquals(8, upgrade.migrate().migrationsExecuted);
         assertEquals(0, upgrade.migrate().migrationsExecuted);
         assertEquals(
                 op,
@@ -417,7 +791,18 @@ class SubmissionTests {
     @Test
     void verifiedProfileMustMatchPinnedMetadata() {
         var profiles = new RuntimeProfiles();
-        var m = new RuntimeProfiles.Metadata("problem", "v1", "suite", "cmp", "grade", "JAVA", 1200, 256, 2);
+        var m = new RuntimeProfiles.Metadata(
+                "problem",
+                "v1",
+                "suite",
+                "cmp",
+                "grade",
+                "JAVA",
+                1200,
+                256,
+                2,
+                List.of("t1", "t2"),
+                List.of("t1", "t2"));
         assertThrows(Submission.Failure.class, () -> profiles.resolve(m, null));
         var profile = new Submission.Profile(
                 "exec",
@@ -441,7 +826,18 @@ class SubmissionTests {
         assertEquals("exec", pinned.configId());
         assertEquals(4400, pinned.wallMs());
         assertEquals(pinned, profiles.resolve(m, "exec"));
-        var mismatch = new RuntimeProfiles.Metadata("problem", "v1", "suite", "cmp", "grade", "JAVA", 1200, 512, 2);
+        var mismatch = new RuntimeProfiles.Metadata(
+                "problem",
+                "v1",
+                "suite",
+                "cmp",
+                "grade",
+                "JAVA",
+                1200,
+                512,
+                2,
+                List.of("t1", "t2"),
+                List.of("t1", "t2"));
         assertThrows(Submission.Failure.class, () -> profiles.resolve(mismatch, null));
         assertThrows(Submission.Failure.class, () -> profiles.resolve(m, "other"));
     }
