@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.codechallenge.judging.judging_service.runtime.RuntimeRegistry.Artifact;
 import com.codechallenge.judging.judging_service.runtime.RuntimeRegistry.Language;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -53,11 +55,18 @@ class RuntimeRegistryTest {
             assertTrue(seen.add(language + "/" + name));
             var observed = new Artifact(
                     row.required("image").asText(), row.required("toolchain").asText());
-            var execution = registry.resolve(
+            var runId = UUID.fromString(row.required("runId").asText());
+            var sink = new ByteArrayOutputStream();
+            var execution = registry.recordRun(
+                    runId,
                     language,
                     observed,
                     row.required("testSetVersion").asText(),
-                    row.required("engineRevision").asText());
+                    row.required("engineRevision").asText(),
+                    sink);
+            var saved = mapper.readValue(sink.toByteArray(), RuntimeRegistry.RunEvidence.class);
+            assertEquals(runId, saved.runId());
+            assertEquals(execution, saved.execution());
             assertEquals(lock.required("fixtures").asText(), execution.testSetVersion());
             assertEquals(row.required("configuration").asText(), execution.configuration());
             assertEquals(row.required("version").asInt(), execution.version());
@@ -67,6 +76,21 @@ class RuntimeRegistryTest {
                         .mapToInt(language -> cases.required(language.name()).size())
                         .sum(),
                 seen.size());
+    }
+
+    @Test
+    void neverWritesUnverifiedRunsOrSwallowsStorageErrors() {
+        var sink = new ByteArrayOutputStream();
+        var id = UUID.randomUUID();
+        assertThrows(
+                IllegalStateException.class,
+                () -> registry.recordRun(id, Language.C, registry.expected(Language.JAVA), "tests", "engine", sink));
+        assertEquals(0, sink.size());
+        var closed = java.io.OutputStream.nullOutputStream();
+        assertThrows(IOException.class, () -> {
+            closed.close();
+            registry.recordRun(id, Language.C, registry.expected(Language.C), "tests", "engine", closed);
+        });
     }
 
     @ParameterizedTest

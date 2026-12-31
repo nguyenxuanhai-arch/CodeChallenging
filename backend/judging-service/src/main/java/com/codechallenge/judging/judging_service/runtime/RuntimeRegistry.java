@@ -2,6 +2,7 @@ package com.codechallenge.judging.judging_service.runtime;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -9,6 +10,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -81,10 +83,14 @@ public final class RuntimeRegistry {
             String configuration,
             String fixtures) {}
 
+    public record RunEvidence(UUID runId, Execution execution) {}
+
+    private final ObjectMapper mapper;
     private final Config config;
     private final Lock lock;
 
     public RuntimeRegistry(ObjectMapper mapper) throws IOException {
+        this.mapper = mapper;
         String json = new ClassPathResource("runtimes.json")
                 .getContentAsString(StandardCharsets.UTF_8)
                 .replace("\r\n", "\n");
@@ -120,6 +126,21 @@ public final class RuntimeRegistry {
                 config.encoding(),
                 testSetVersion,
                 engineRevision);
+    }
+
+    // The caller owns the durable destination, lease and transaction for this run.
+    public Execution recordRun(
+            UUID runId,
+            Language language,
+            Artifact observed,
+            String testSetVersion,
+            String engineRevision,
+            OutputStream destination)
+            throws IOException {
+        Objects.requireNonNull(runId);
+        Execution execution = resolve(language, observed, testSetVersion, engineRevision);
+        destination.write(mapper.writeValueAsBytes(new RunEvidence(runId, execution)));
+        return execution;
     }
 
     private static String digest(String json) {

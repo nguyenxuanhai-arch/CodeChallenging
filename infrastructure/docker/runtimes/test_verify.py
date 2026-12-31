@@ -1,16 +1,43 @@
 """Regression checks for the CC-76 local evidence comparison."""
 from copy import deepcopy
+import hashlib
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 
+from check_archive import restore
 from verify import compare
+
+
+class RestoreTest(unittest.TestCase):
+    @patch("check_archive.subprocess.run")
+    def test_bad_checksum_before_load(self, load):
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            restore(Path(__file__), "0" * 64)
+        load.assert_not_called()
+
+    @patch("check_archive.subprocess.run")
+    @patch("check_archive.subprocess.check_output", return_value="sha256:other")
+    @patch("check_archive.check", return_value={"cc-runtime-java:1": "sha256:expected"})
+    def test_existing_different_image(self, check, lookup, load):
+        path = Path(__file__)
+        with self.assertRaisesRegex(ValueError, "Refusing"):
+            restore(path, hashlib.sha256(path.read_bytes()).hexdigest())
+        load.assert_not_called()
 
 
 class ComparisonTest(unittest.TestCase):
     def setUp(self):
         self.first = {"id": "a", "lock": {"fixtures": "v1"},
-                      "results": [{"image": "image1", "runExit": 0, "outputBytes": 2}]}
+                      "results": [{"runId": "1", "image": "image1", "runExit": 0, "outputBytes": 2}]}
         self.second = deepcopy(self.first)
         self.second["id"] = "b"
+        self.second["results"][0]["runId"] = "2"
+
+    def test_duplicate_run(self):
+        self.second["results"][0]["runId"] = "1"
+        with self.assertRaises(ValueError):
+            compare(self.first, self.second)
 
     def test_distinct_runs(self):
         compare(self.first, self.second)
@@ -25,8 +52,8 @@ class ComparisonTest(unittest.TestCase):
             compare(self.first, self.second)
 
     def test_missing_or_changed_result(self):
-        for result in ([], [{"image": "image2", "runExit": 0, "outputBytes": 2}],
-                       [{"image": "image1", "runExit": 137, "outputBytes": 0}]):
+        for result in ([], [{"runId": "2", "image": "image2", "runExit": 0, "outputBytes": 2}],
+                       [{"runId": "2", "image": "image1", "runExit": 137, "outputBytes": 0}]):
             with self.subTest(result=result), self.assertRaises(ValueError):
                 compare(self.first, dict(self.second, results=result))
 

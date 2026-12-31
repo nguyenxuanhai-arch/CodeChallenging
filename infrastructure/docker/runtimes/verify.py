@@ -41,14 +41,19 @@ def container(image, memory, *args, mount=None, **options):
     return docker("run", "--rm", "-i", *flags, image, *args, **options)
 
 
-def inspect_profiles():
+def inspect_profiles(candidate=False):
     artifacts, versions = {}, {}
+    locked = None if candidate else json.loads(LOCK.read_bytes())
+    if locked and (digest(CONFIG) != locked["configuration"] or digest(CASES) != locked["fixtures"]):
+        raise ValueError("Profile or fixture drift")
     for lang, profile in PROFILES.items():
         tag = "cc-runtime-" + profile["target"] + ":1"
         image = json.loads(docker("image", "inspect", tag).stdout)[0]
         if (image["Os"], image["Architecture"]) != ("linux", "amd64"):
             raise ValueError(tag)
         artifacts[lang] = image["Id"]
+        if locked and image["Id"] != locked["runtimeArtifacts"][lang]:
+            raise ValueError("Image drift before execution: " + lang)
         tools = [profile["prepare"][0]]
         if lang == "JAVA":
             tools.append("java")
@@ -62,7 +67,7 @@ def inspect_profiles():
 
 
 def verify(job):
-    lang, case, source, lock, engine = job
+    lang, case, source, lock, engine, run_id = job
     profile = PROFILES[lang]
     image = lock["runtimeArtifacts"][lang]
     with tempfile.TemporaryDirectory(dir=OUTPUT) as folder:
@@ -103,7 +108,7 @@ def verify(job):
         if not ok:
             raise RuntimeError((lang, case, "expected syntax error", build.returncode))
         print(lang, case, "OK", flush=True)
-        return {"language": lang, "case": case, "image": image, "toolchain": lock["toolchains"][lang],
+        return {"runId": run_id, "language": lang, "case": case, "image": image, "toolchain": lock["toolchains"][lang],
                 "configuration": lock["configuration"], "version": CONFIG_DATA["version"],
                 "testSetVersion": lock["fixtures"], "engineRevision": engine,
                 "prepareExit": build.returncode, "runExit": None if run is None else run.returncode,
@@ -118,7 +123,7 @@ def main():
     mode.add_argument("--repeat", action="store_true")
     args = parser.parse_args()
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    lock = inspect_profiles()
+    lock = inspect_profiles(args.candidate)
     if args.candidate:
         (OUTPUT / "candidate.json").write_text(json.dumps(lock, indent=2) + "\n", encoding="utf8")
         print(lock)
@@ -138,7 +143,7 @@ def execute(lock):
     engine = docker("version", "--format", "{{.Server.Version}}").stdout.decode().strip()
     batch = uuid4().hex
     print("Batch", batch, flush=True)
-    jobs = [(lang, name, src, lock, engine) for lang, cases in json.loads(CASES.read_bytes()).items()
+    jobs = [(lang, name, src, lock, engine, str(uuid4())) for lang, cases in json.loads(CASES.read_bytes()).items()
             for name, src in cases.items()]
     with ThreadPoolExecutor(max_workers=3) as pool:
         evidence = list(pool.map(verify, jobs))
@@ -152,7 +157,14 @@ def execute(lock):
 def compare(first, second):
     if first["id"] == second["id"] or first["lock"] != second["lock"]:
         raise ValueError("Need distinct runs with identical locks")
-    if not first["results"] or first["results"] != second["results"]:
+    ids = [row["runId"] for report in (first, second) for row in report["results"]]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate runtime run ID")
+
+    def normalized(report):
+        return [{k: v for k, v in row.items() if k != "runId"} for row in report["results"]]
+
+    if not first["results"] or normalized(first) != normalized(second):
         raise ValueError("Runtime evidence differs")
 
 

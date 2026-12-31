@@ -11,12 +11,14 @@ Dùng bản lưu nội bộ do người dựng xuất bằng lệnh bên dưới
 Không lưu tệp tar vào Git. Bản trong target chỉ là bản tạm, cần giữ bản sao trước khi chạy Maven clean.
 
 ```sh
-python -B infrastructure/docker/runtimes/check_archive.py cc76-images.tar
-docker image load -i cc76-images.tar
+python -B infrastructure/docker/runtimes/check_archive.py cc76-images.tar --restore-sha256 cb8448e67893334c18cd9c989d0f08de52aabfcd655456078581d833e25126bd
 python infrastructure/docker/runtimes/verify.py --repeat
 ```
 
-Script kiểm ID image và phiên bản thật trước khi chạy theo ID. Nếu Docker thay đổi cách biểu diễn ID khi nạp, dừng và kiểm tra kho image.
+SHA-256 trên áp dụng cho bản xuất từ Docker 28.4.0 tại e57b0cf. Gửi archive qua kênh nội bộ đã duyệt, tách khỏi nguồn kiểm tra checksum.
+Một lần xuất tar mới có thể khác checksum dù digest image giữ nguyên. Đối chiếu độc lập trước khi sử dụng bản khác.
+Script kiểm checksum, tên, digest và blob trước khi nạp. Nếu tag đã trỏ tới image khác, script dừng.
+Sau khi nạp, script kiểm ID và phiên bản thật. Nếu Docker thay đổi cách biểu diễn ID khi nạp, dừng và kiểm tra kho image.
 Không thay khóa để vượt kiểm tra. Hai lần dựng E07 dùng cùng archive, cấu hình, commit và bộ mẫu.
 Đưa runtimeArtifacts từ [khóa](../../../backend/judging-service/src/main/resources/runtime-lock.json) vào manifest E07.
 Hai mã SHA-256 configuration và fixtures dùng nội dung UTF-8 với LF. fixtures chỉ định danh bộ mẫu CC-76, không thay phiên bản test của đề.
@@ -56,7 +58,7 @@ Chế độ --repeat chạy hai lần với thư mục và container mới trên
 Chỉ xác nhận hai lượt khớp khi lệnh kết thúc thành công và in Matched kèm hai ID.
 Hai lượt này chưa thay thế hai môi trường sạch E07.
 
-Mặc định, Maven kiểm tra metadata 37 ca đã ghi trong runtime-observed.json từ lượt Docker 937ca1f622a74b788b7344a60bf0a6e2.
+Mặc định, Maven kiểm tra metadata 37 ca đã ghi trong runtime-observed.json từ lượt Docker e044803bc298411d8b3bcfd139ddda60.
 CI đọc lại bằng chứng này, không chạy Docker trong test Java.
 Trong backend/judging-service, đối chiếu báo cáo mới với RuntimeRegistry bằng lệnh sau.
 Có thể thay report.json bằng tệp theo ID để kiểm tra một lượt cụ thể.
@@ -70,7 +72,9 @@ Giới hạn 1 CPU là tốc độ cấp CPU, chưa đo tổng CPU 1.000 ms. Gi�
 Chưa kiểm chứng giới hạn tổng output, toàn bộ vùng ghi, đỉnh bộ nhớ hoặc dọn dẹp khi Worker mất.
 Các tên ca là mục tiêu thử, chưa phải verdict của CC-77.
 
-RuntimeRegistry.resolve kiểm danh tính thực do Worker cung cấp và trả cấu hình bất biến cho lần chạy.
+RuntimeRegistry.recordRun kiểm danh tính do Worker cung cấp và ghi một JSON RunEvidence cho từng runId vào luồng riêng của bên gọi.
+Mỗi bản ghi chứa cấu hình, image, toolchain, engine và phiên bản test. Bên gọi quản lý đóng luồng và xác nhận lưu bền vững.
+Khi ghi lỗi phải hủy lần ghi, không công bố kết quả. UUID trong bộ thử chỉ nhận diện lần chạy mẫu.
 Worker phải kiểm tra engine, trạng thái xác minh và ghi tham chiếu cấu hình cùng lần chấm trước khi dùng chính thức.
 Khi lệch phiên bản, dừng với lỗi hạ tầng. Không quy thành CE hoặc RE của người học.
 CC-77 kiểm Isolate trên VM Linux riêng. CC-85 đối chiếu chấm tích hợp, CC-127 kiểm E07 toàn hệ thống.
