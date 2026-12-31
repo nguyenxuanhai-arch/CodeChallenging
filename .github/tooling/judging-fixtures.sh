@@ -4,19 +4,37 @@ set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${PGPORT:-} =~ ^[0-9]+$ ]]
 export PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD="$DB_PASSWORD"
 export CC68_FIXTURE_PASSWORD="$DB_PASSWORD"
-broker=$(docker run -d -p 127.0.0.1:56768:5672 rabbitmq:3.13.7-management)
+broker=$(docker run -d --hostname cc68-broker -e RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS="+S 2:2" -p 127.0.0.1:56768:5672 rabbitmq:3.13.7-management)
 peers=()
 cleanup_judging() {
   for pid in "${peers[@]}"; do kill "$pid" 2>/dev/null || true; done
   docker rm -fv "$broker" >/dev/null
 }
 trap cleanup_judging EXIT
-for i in {1..60}; do
-  if docker exec "$broker" rabbitmq-diagnostics -q check_port_connectivity >/dev/null 2>&1 &&
-      (echo >/dev/tcp/127.0.0.1/56768) 2>/dev/null; then break; fi
-  sleep 2
-done
-docker exec "$broker" rabbitmq-diagnostics -q check_running
+# Wait for an AMQP connection.start frame without invoking Erlang tools during boot.
+if ! python3 - "$broker" <<'PY'
+import socket
+import subprocess
+import sys
+import time
+
+for _ in range(60):
+    if subprocess.check_output(["docker", "inspect", "-f", "{{.State.Running}}", sys.argv[1]]).strip() != b"true":
+        break
+    try:
+        with socket.create_connection(("127.0.0.1", 56768), timeout=2) as connection:
+            connection.sendall(b"AMQP\x00\x00\x09\x01")
+            if connection.recv(1) == b"\x01":
+                sys.exit(0)
+    except OSError:
+        pass
+    time.sleep(1)
+sys.exit(1)
+PY
+then
+  docker logs --tail 60 "$broker"
+  exit 1
+fi
 
 if [[ "$MODULE" == submission-service ]]; then
   # The relay uses a different database from the Spring/Flyway test suite.
