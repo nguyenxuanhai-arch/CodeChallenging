@@ -457,6 +457,21 @@ class ManagementTests {
         var auth = headers();
         auth.setBearerAuth(token);
         assertEquals("worker", realIdentity.worker(auth));
+        assertThrows(ManagementError.class, () -> realIdentity.submission(auth));
+        for (String audience : List.of("auth-service", "problem-service")) {
+            var submission = org.springframework.security.oauth2.jwt.Jwt.withTokenValue(token)
+                    .header("alg", "RS256")
+                    .subject("submission-service")
+                    .audience(List.of(audience))
+                    .claim("scope", "submission:config")
+                    .expiresAt(java.time.Instant.now().plusSeconds(60))
+                    .build();
+            when(decoder.decode(token)).thenReturn(submission);
+            if (audience.equals("problem-service")) realIdentity.submission(auth);
+            else assertThrows(ManagementError.class, () -> realIdentity.submission(auth));
+            assertThrows(ManagementError.class, () -> realIdentity.worker(auth));
+        }
+        when(decoder.decode(token)).thenReturn(jwt);
         var s = new SuiteStore.Suite("set", p, v, 1, "PUBLISHED", 1, UUID.randomUUID());
         var lease = JSON.createObjectNode()
                 .put("workerId", "worker")

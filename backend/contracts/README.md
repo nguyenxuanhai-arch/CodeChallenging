@@ -12,7 +12,7 @@
 [CC-66](https://haixuan.atlassian.net/browse/CC-66) áp dụng [D21 §4.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888) và quyết định Q1–Q24. Hai tệp bổ sung là phần trích theo phạm vi CC-66 có mở rộng. Chúng không thay thế tệp D21 v1.0 trên Confluence.
 
 - [Admin 1.2.0](http/v1/admin.openapi.json) giữ tám thao tác gốc. Bổ sung đọc danh sách đề, lịch sử, nội dung, danh sách bộ test, xóa nháp, xác minh, kích hoạt và khôi phục. Lưu cả mảng test theo thứ tự, không trộn thao tác cập nhật từng dòng.
-- [Internal 1.2.0](http/v1/internal.openapi.json) gồm đường đọc của Worker, kiểm lease của Submission và yêu cầu xác minh của Judging. Hai đường sau là hợp đồng bên tiêu thụ, cần kiểm với nhà cung cấp thật. `RunnerTestSet` yêu cầu thêm `comparatorConfig`. Worker phải dùng schema tương ứng trước khi tích hợp.
+- [Internal 1.3.0](http/v1/internal.openapi.json) gồm đường đọc của Worker, kiểm lease của Submission và yêu cầu xác minh của Judging. Hai đường sau là hợp đồng bên tiêu thụ, cần kiểm với nhà cung cấp thật. `RunnerTestSet` yêu cầu thêm `comparatorConfig`. Worker phải dùng schema tương ứng trước khi tích hợp.
 - [Public 1.2.0](http/v1/public.openapi.json) thêm `ProblemDetail.comparison` khi có bộ test hiệu lực. Bản cũ chưa có bộ test vẫn đọc được. Consumer dùng schema đóng 1.1.0 cần nâng schema trước khi đọc response mới. HTTP vẫn là v1.
 
 Các bản mở rộng CC-66 chưa phát hành. Trước khi dùng chung, cập nhật Worker để hiểu `comparatorKey`, `versionNo` và `implementationRef`. Judging phải xác nhận `runtimeVersionId` và liên kết lời giải bất biến với ngôn ngữ được phép. Kiểm tra consumer quản trị chấp nhận `CANCELLED`, bắt buộc lý do khi tạo phiên bản kế tiếp và xử lý 409, 412, 413, 428. Không dùng bundle quản trị hoặc nội bộ cho người học.
@@ -42,3 +42,9 @@ Khi bổ sung hợp đồng đã được xác nhận, cập nhật [danh mục]
 [Mẫu manifest](e07/manifest.example.json) theo D21 §6 và [schema](e07/manifest.schema.json) dùng để ghi các phiên bản đã khóa. `contract.publicOpenapiFile` và `contract.eventDesignSchemaFile` dẫn đến hiện vật thiết kế tính từ thư mục hợp đồng. Các đường dẫn mẫu cấu hình và lockfile tính từ thư mục gốc repo.
 
 Trước khi chạy, [CC-124](https://haixuan.atlassian.net/browse/CC-124) điền SHA, hợp đồng và schema sự kiện của bản được thử, phiên bản đề/test, runtime, cấu hình mẫu, phụ thuộc và dữ liệu giả rồi kiểm tra với `status: ready`. Giá trị `null` trong mẫu là phần còn chờ khóa. Kết quả hai lần dựng sạch đi vào `evidence` sau khi thực thi. Dùng các `.env.example` PostgreSQL/RabbitMQ trong repo để khai tên biến và thông tin mẫu, giữ giá trị triển khai trong cấu hình cục bộ.
+
+### [CC-164](https://haixuan.atlassian.net/browse/CC-164) · Metadata cho Submission
+
+[Internal 1.3.0](http/v1/internal.openapi.json) bổ sung POST `/internal/v1/problem/submission-configs/resolve` theo Q19–Q20. Chỉ Submission được cấp `submission:config` tới Problem. PRACTICE kiểm bản công khai đang hoạt động. LAB và REJUDGE chỉ tra bộ test đã xuất bản được ghim theo phiên bản. Submission kiểm permit hoặc quyền quản trị trước khi gọi. Không mở trên Gateway.
+
+`gradingConfigId` là UUID định danh từ chuỗi UTF-8 `grading:` nối với ID bộ test bất biến, dùng chung cho metadata bài giao. CC-67 đối chiếu profile để ghim cấu hình thực thi riêng. API không trả dữ liệu test hoặc thông tin runtime.

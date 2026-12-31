@@ -52,6 +52,10 @@ class JudgingClient {
         this.identity = identity;
     }
 
+    void submission(HttpHeaders headers) {
+        identity.submission(headers);
+    }
+
     String worker(HttpHeaders headers) {
         return identity.worker(headers);
     }

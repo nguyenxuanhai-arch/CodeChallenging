@@ -124,6 +124,26 @@ class ManagementService {
         }
     }
 
+    SuiteStore.Metadata resolve(HttpHeaders headers, ObjectNode input) {
+        judging.submission(headers);
+        fields(input, "problemVersionId", "language", "testSuiteVersionId", "comparatorVersionId", "purpose");
+        String purpose = input.path("purpose").textValue();
+        boolean fresh = "PRACTICE".equals(purpose);
+        require(fresh || "LAB".equals(purpose) || "REJUDGE".equals(purpose), "INVALID_PURPOSE");
+        String suite = fresh && !input.has("testSuiteVersionId")
+                ? null
+                : id(input.path("testSuiteVersionId").textValue());
+        var result = suites.metadata(
+                id(input.path("problemVersionId").textValue()),
+                id(input.path("language").textValue()),
+                suite,
+                fresh);
+        if (input.has("comparatorVersionId"))
+            conflict(result.comparatorVersionId()
+                    .equals(id(input.path("comparatorVersionId").textValue())));
+        return result;
+    }
+
     JsonNode runner(HttpHeaders headers, String suite, String attempt, long generation) {
         String worker = "unverified";
         try {

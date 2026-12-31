@@ -20,20 +20,29 @@ final class PeerIdentity {
         this.secret = secret;
     }
 
+    void submission(HttpHeaders headers) {
+        authorize(headers, "submission-service", "submission:config");
+    }
+
     String worker(HttpHeaders headers) {
+        var jwt = authorize(headers, "judging-service", "test-suite:read");
+        String worker = jwt.getClaimAsString("workerId");
+        if (worker == null || !worker.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,95}")) throw ManagementError.denied();
+        return worker;
+    }
+
+    private org.springframework.security.oauth2.jwt.Jwt authorize(HttpHeaders headers, String subject, String scope) {
         var auth = headers.get(HttpHeaders.AUTHORIZATION);
         if (auth == null || auth.size() != 1 || !auth.getFirst().matches("Bearer [^,\\s]+"))
             throw new ManagementError(401, "AUTHENTICATION_REQUIRED");
         try {
             var jwt = decoder.decode(auth.getFirst().substring(7));
-            if (!"judging-service".equals(jwt.getSubject())
+            if (!subject.equals(jwt.getSubject())
                     || !List.of("problem-service").equals(jwt.getAudience())
-                    || !"test-suite:read".equals(jwt.getClaimAsString("scope"))
+                    || !scope.equals(jwt.getClaimAsString("scope"))
                     || jwt.getExpiresAt() == null
                     || !jwt.getExpiresAt().isAfter(Instant.now())) throw ManagementError.denied();
-            String worker = jwt.getClaimAsString("workerId");
-            if (worker == null || !worker.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,95}")) throw ManagementError.denied();
-            return worker;
+            return jwt;
         } catch (JwtException | IllegalArgumentException e) {
             throw new ManagementError(401, "INVALID_WORKLOAD_TOKEN");
         }

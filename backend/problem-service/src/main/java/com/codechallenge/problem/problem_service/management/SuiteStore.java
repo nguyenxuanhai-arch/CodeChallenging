@@ -21,6 +21,59 @@ class SuiteStore {
         this.db = db;
     }
 
+    record Metadata(
+            String problemId,
+            String problemVersionId,
+            String testSuiteVersionId,
+            String comparatorVersionId,
+            String gradingConfigId,
+            String language,
+            int timeLimitMs,
+            int memoryLimitMiB,
+            int testCount) {}
+
+    Metadata metadata(String version, String language, String suite, boolean fresh) {
+        // A sealed suite binds one immutable version of the problem and comparator.
+        var rows = db.query(
+                """
+                SELECT v.problem_id, s.test_suite_version_id, s.comparator_version_id,
+                       v.time_limit_ms, v.memory_limit_mib, count(*) AS tests
+                FROM problem_version v JOIN problem p ON p.problem_id=v.problem_id
+                JOIN version_control c ON c.problem_version_id=v.problem_version_id
+                JOIN test_suite_version s ON s.problem_version_id=v.problem_version_id
+                JOIN test_case t ON t.test_suite_version_id=s.test_suite_version_id
+                WHERE v.problem_version_id=? AND ?=ANY(v.languages)
+                  AND s.test_suite_version_id=coalesce(?,c.active_suite)
+                  AND s.state='PUBLISHED' AND s.verification_ref IS NOT NULL AND v.published_at IS NOT NULL
+                  AND s.comparator_version_id=c.comparator_version_id AND s.content_revision=c.content_revision
+                  AND (NOT ? OR (p.state='PUBLISHED' AND p.visibility='PUBLIC' AND c.state='PUBLISHED'
+                       AND p.current_version_id=v.problem_version_id AND s.test_suite_version_id=c.active_suite))
+                GROUP BY v.problem_id,s.test_suite_version_id,s.comparator_version_id,v.time_limit_ms,v.memory_limit_mib
+                """,
+                (r, i) -> {
+                    String suiteId = r.getString("test_suite_version_id");
+                    String grading = UUID.nameUUIDFromBytes(
+                                    ("grading:" + suiteId).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                            .toString();
+                    return new Metadata(
+                            r.getString("problem_id"),
+                            version,
+                            suiteId,
+                            r.getString("comparator_version_id"),
+                            grading,
+                            language,
+                            r.getInt("time_limit_ms"),
+                            r.getInt("memory_limit_mib"),
+                            r.getInt("tests"));
+                },
+                version,
+                language,
+                suite,
+                fresh);
+        if (rows.isEmpty()) throw ManagementError.missing();
+        return rows.getFirst();
+    }
+
     record Suite(String id, String problem, String version, int number, String state, long revision, UUID comparator) {}
 
     Suite get(String id) {

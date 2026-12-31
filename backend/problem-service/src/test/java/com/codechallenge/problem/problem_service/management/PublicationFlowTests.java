@@ -90,6 +90,33 @@ class PublicationFlowTests {
         create(path + "/verifications", REASON);
         create(path + "/activations", REASON);
         create(admin + "/publications", REASON);
+        String resolver = "/internal/v1/problem/submission-configs/resolve";
+        String payload =
+                """
+                {"purpose":"PRACTICE","problemVersionId":"%s","language":"CPP"}
+                """
+                        .formatted(version.get("problemVersionId").asText());
+        var metadata = mvc.perform(post(resolver)
+                        .secure(true)
+                        .header("Authorization", "Bearer fake")
+                        .contentType("application/json")
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var resolved = ManagementInput.JSON.readTree(metadata);
+        assertEquals(2, resolved.path("testCount").asInt());
+        assertEquals(suite.path("testSuiteVersionId"), resolved.path("testSuiteVersionId"));
+        assertEquals(9, resolved.size());
+        assertFalse(metadata.contains("restricted-marker"));
+        mvc.perform(post(resolver).secure(true).contentType("application/json").content(payload.replace("CPP", "JAVA")))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(resolver)
+                        .secure(true)
+                        .contentType("application/json")
+                        .content(payload.replace("PRACTICE", "REJUDGE")))
+                .andExpect(status().isUnprocessableEntity());
         var result = mvc.perform(get(url).secure(true))
                 .andExpect(status().isOk())
                 .andReturn()
@@ -102,6 +129,26 @@ class PublicationFlowTests {
             assertFalse(detail.toString().contains(marker));
         create(admin + "/visibility-changes", "{\"state\":\"HIDDEN\",\"reason\":\"hide\"}");
         mvc.perform(get(url).secure(true)).andExpect(status().isNotFound());
+        mvc.perform(post(resolver).secure(true).contentType("application/json").content(payload))
+                .andExpect(status().isNotFound());
+        var historical = ManagementInput.parse(payload);
+        historical.put("purpose", "REJUDGE");
+        historical.set("testSuiteVersionId", resolved.get("testSuiteVersionId"));
+        historical.set("comparatorVersionId", resolved.get("comparatorVersionId"));
+        var replay = mvc.perform(post(resolver)
+                        .secure(true)
+                        .contentType("application/json")
+                        .content(historical.toString()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        assertEquals(resolved, ManagementInput.JSON.readTree(replay.getContentAsByteArray()));
+        historical.put("comparatorVersionId", "other");
+        mvc.perform(post(resolver).secure(true).contentType("application/json").content(historical.toString()))
+                .andExpect(status().isConflict());
+        historical.put("testSuiteVersionId", "other");
+        mvc.perform(post(resolver).secure(true).contentType("application/json").content(historical.toString()))
+                .andExpect(status().isNotFound());
         create(admin + "/restorations", REASON);
         mvc.perform(get(url).secure(true)).andExpect(status().isOk());
     }

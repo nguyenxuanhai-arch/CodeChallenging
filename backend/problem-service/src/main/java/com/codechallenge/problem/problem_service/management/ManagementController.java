@@ -177,6 +177,11 @@ class ManagementController {
         return respond(service.write(headers, "activate", p, v, s, body(raw)));
     }
 
+    @PostMapping("/internal/v1/problem/submission-configs/resolve")
+    ResponseEntity<?> resolve(@RequestHeader HttpHeaders headers, HttpServletRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.resolve(headers, body(request)));
+    }
+
     @GetMapping("/internal/v1/problem/test-suites/{s}/attempts/{attempt}")
     ResponseEntity<?> runner(
             @RequestHeader HttpHeaders headers,

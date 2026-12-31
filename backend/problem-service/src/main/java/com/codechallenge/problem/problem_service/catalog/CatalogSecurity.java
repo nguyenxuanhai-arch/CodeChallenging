@@ -13,7 +13,10 @@ class CatalogSecurity {
     SecurityFilterChain catalog(HttpSecurity http) throws Exception {
         return http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(c -> c.ignoringRequestMatchers(
-                        "/api/v1/admin/problems", "/api/v1/admin/problems/**", "/api/v1/admin/test-suites/**"))
+                        "/api/v1/admin/problems",
+                        "/api/v1/admin/problems/**",
+                        "/api/v1/admin/test-suites/**",
+                        "/internal/v1/problem/submission-configs/resolve"))
                 .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health", "/actuator/prometheus")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/problems", "/api/v1/problems/*/versions/*")
@@ -23,6 +26,7 @@ class CatalogSecurity {
                                 "/api/v1/admin/problems",
                                 "/api/v1/admin/problems/**",
                                 "/api/v1/admin/test-suites/**",
+                                "/internal/v1/problem/submission-configs/resolve",
                                 "/internal/v1/problem/test-suites/*/attempts/*")
                         .access((auth, ctx) -> new org.springframework.security.authorization.AuthorizationDecision(
                                 ctx.getRequest().isSecure()))

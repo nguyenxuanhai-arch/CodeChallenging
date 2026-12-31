@@ -192,7 +192,7 @@ const internalFile = "http/v1/internal.openapi.json";
 test("CC-66 separates administrator and workload access", () => {
   for (const [file, prefix, scheme, count] of [
     [adminFile, "/api/v1/admin/", "userBearer", 16],
-    [internalFile, "/internal/v1/", "workloadBearer", 3],
+    [internalFile, "/internal/v1/", "workloadBearer", 4],
   ]) {
     const doc = readJson(file);
     const ids = new Set();
@@ -454,4 +454,19 @@ test("Revision đối soát của LabGradeSourceChanged phải bằng sourceSeq"
   assert.ok(validateEvent(event), "Cặp revision/sourceSeq 1/1 phải hợp lệ");
   event.payload.sourceSeq = 0;
   assert.equal(validateEvent(event), false, "Cặp revision/sourceSeq 1/0 phải bị từ chối");
+});
+
+test("CC-164 requires a pinned suite for historical reads and exposes metadata only", () => {
+  const defs = readJson(internalFile).components.schemas;
+  const request = ajv.compile(defs.ResolveMetadata);
+  const response = ajv.compile(defs.SubmissionMetadata);
+  const input = { problemVersionId: "version", language: "CPP", purpose: "PRACTICE" };
+  assert.ok(request(input));
+  assert.equal(request({ ...input, purpose: "LAB" }), false);
+  assert.ok(request({ ...input, purpose: "REJUDGE", testSuiteVersionId: "suite" }));
+  const result = { problemId: "problem", problemVersionId: "version", language: "CPP",
+    testSuiteVersionId: "suite", comparatorVersionId: "cmp", gradingConfigId: "grading",
+    timeLimitMs: 1000, memoryLimitMiB: 256, testCount: 2 };
+  assert.ok(response(result));
+  assert.equal(response({ ...result, cases: [] }), false);
 });
