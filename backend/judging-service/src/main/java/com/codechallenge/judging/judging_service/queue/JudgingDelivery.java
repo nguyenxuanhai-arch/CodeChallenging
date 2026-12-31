@@ -22,6 +22,8 @@ class JudgingDelivery implements JudgingConsumer.Delivery {
     // CC-77 must accept a lease idempotently before the handoff is marked complete.
     interface Worker {
         void accept(JsonNode lease);
+
+        default void replayExpired(JsonNode lease) {}
     }
 
     private final JdbcTemplate db;
@@ -214,6 +216,7 @@ class JudgingDelivery implements JudgingConsumer.Delivery {
         var lease = new ObjectMapper().readTree((String) row.get("body"));
         boolean valid = Instant.parse(lease.get("expiresAt").asText()).isAfter(Instant.now());
         if (valid) worker.accept(lease);
+        else worker.replayExpired(lease);
         db.update(
                 "UPDATE judging_delivery SET state=? WHERE token=?",
                 valid ? "HANDED_OFF" : "DISMISSED",

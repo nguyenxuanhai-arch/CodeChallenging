@@ -167,3 +167,27 @@ DockerFixtureIT trên VM với Isolate, đủ 28 mẫu và bốn ca hai test cho
 
 Chưa có supervisor tự đối soát lease khi JVM chết. Chưa thử trên hai môi trường
 sạch. Đây là bằng chứng thành phần, chưa hoàn thành toàn bộ E02/E04/E07.
+
+## Kết nối Worker
+
+Trên Linux dùng cgroup v2, bật `judging.consumer.enabled` và
+`judging.worker.execution-enabled`. Trỏ `judging.worker.runtime-root` vào
+thư mục chứa các runtime đã được kiểm digest theo CC-76, giải nén theo tên
+digest và chỉ cho Worker quyền đọc. Đặt `judging.worker.slot-root` vào thư
+mục ghi riêng. Dùng box ID duy nhất cho mỗi process Isolate trên cùng máy.
+Nếu cấu hình `judging.worker.box-uid`, dùng UID thực của box ID theo cấu hình
+Isolate. Worker chỉ tự thu hồi slot khi đúng attempt, Submission xác nhận
+lease cũ và không còn process chạy với UID của box.
+
+Cùng attempt và generation dùng cùng operation ID và payload đã lưu để
+gửi lại. Bảng kết quả Worker lưu mã test và số đo, không lưu mã nguồn, input
+hay expected output. Submission tiếp tục tính điểm có hiệu lực.
+
+`JudgingIntegrationTests` dùng ba dịch vụ HTTPS, RabbitMQ và PostgreSQL
+thật. Test thay runtime bằng sandbox kiểm thử có kết quả xác định để kiểm
+claim, snapshot, đọc source/test, định dạng kết quả và retry gửi. Lệnh thử
+Isolate trên Linux ở phần trên kiểm thực thi và dọn vùng chạy.
+
+Kết quả cuối ngày 31/12/2026 với Worker thật, Isolate cgroup v2, giới hạn
+tiến trình và tệp mở, cùng ca tự thu hồi slot sau SIGKILL nằm trong
+[hồ sơ tích hợp Isolate Worker](isolate-worker-e2e.md).

@@ -260,7 +260,7 @@ const internalFile = "http/v1/internal.openapi.json";
 test("CC-66 separates administrator and workload access", () => {
   for (const [file, prefix, scheme, count] of [
     [adminFile, "/api/v1/admin/", "userBearer", 16],
-    [internalFile, "/internal/v1/", "workloadBearer", 7],
+    [internalFile, "/internal/v1/", "workloadBearer", 8],
   ]) {
     const doc = readJson(file);
     const ids = new Set();

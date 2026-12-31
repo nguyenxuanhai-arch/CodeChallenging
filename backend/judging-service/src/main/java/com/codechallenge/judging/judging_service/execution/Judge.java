@@ -89,9 +89,30 @@ public final class Judge {
         }
     }
 
-    public record Plan(Scoring scoring, BigDecimal maximum, List<Group> groups, OutputRule rule, Limits limits) {
+    public record Plan(
+            Scoring scoring,
+            BigDecimal maximum,
+            List<Group> groups,
+            OutputRule rule,
+            Limits limits,
+            List<Boolean> mandatory) {
+        public Plan(Scoring scoring, BigDecimal maximum, List<Group> groups, OutputRule rule, Limits limits) {
+            this(
+                    scoring,
+                    maximum,
+                    groups,
+                    rule,
+                    limits,
+                    java.util.Collections.nCopies(
+                            groups.stream().mapToInt(g -> g.tests.size()).sum(), true));
+        }
+
         public Plan {
             groups = List.copyOf(groups);
+            mandatory = List.copyOf(mandatory);
+            if (mandatory.size()
+                            != groups.stream().mapToInt(g -> g.tests.size()).sum()
+                    || !mandatory.contains(true)) throw new IllegalArgumentException("Invalid mandatory tests");
             Objects.requireNonNull(scoring);
             Objects.requireNonNull(rule);
             Objects.requireNonNull(limits);
@@ -211,9 +232,10 @@ public final class Judge {
                 requireTime(plan, start, time, plan.limits.wallMillis);
                 Run run = sandbox.run(test.stdin(), plan.limits);
                 Verdict current = classify(run, plan.limits, plan.rule, test.expected);
+                boolean required = plan.scoring != Scoring.PARTIAL || plan.mandatory.get(outcomes.size());
                 outcomes.add(new Outcome(current, run.measurement));
                 if (current == Verdict.SYSTEM_ERROR) return current;
-                if (current != Verdict.AC) {
+                if (required && current != Verdict.AC) {
                     if (first == Verdict.AC) first = current;
                     if (plan.scoring == Scoring.ALL_OR_NOTHING) return first;
                     failed = true;
@@ -248,8 +270,14 @@ public final class Judge {
         if (plan.scoring == Scoring.ALL_OR_NOTHING)
             return new Score(verdict == Verdict.AC ? plan.maximum : BigDecimal.ZERO, 1);
         if (plan.scoring == Scoring.PARTIAL) {
-            long passed = tests.stream().filter(t -> t.verdict == Verdict.AC).count();
-            return new Score(plan.maximum.multiply(BigDecimal.valueOf(passed)), tests.size());
+            int passed = 0;
+            int required = 0;
+            for (int i = 0; i < tests.size(); i++) {
+                if (!plan.mandatory.get(i)) continue;
+                required++;
+                if (tests.get(i).verdict == Verdict.AC) passed++;
+            }
+            return new Score(plan.maximum.multiply(BigDecimal.valueOf(passed)), required);
         }
         BigDecimal total = BigDecimal.ZERO;
         int offset = 0;
