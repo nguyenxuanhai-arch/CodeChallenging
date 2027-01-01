@@ -230,13 +230,6 @@ class ClassroomHttpTests {
     void dependenciesAndInvalidIdentityFailClosed() throws Exception {
         mvc.perform(body(post(CLASSES), "offline", Map.of("title", "Không được tạo")))
                 .andExpect(status().isServiceUnavailable());
-        mvc.perform(body(post(CLASSES), "admission", Map.of("title", "Không được tạo bằng token admission")))
-                .andExpect(status().isUnauthorized());
-        assertThat(db.sql("SELECT count(*) FROM learning_class WHERE title = ?")
-                        .param("Không được tạo bằng token admission")
-                        .query(Long.class)
-                        .single())
-                .isZero();
         mvc.perform(as(get(CLASSES), "expired").header("X-User-Id", owner.toString()))
                 .andExpect(status().isUnauthorized());
         assertThat(db.sql("SELECT count(*) FROM learning_class WHERE title = ?")

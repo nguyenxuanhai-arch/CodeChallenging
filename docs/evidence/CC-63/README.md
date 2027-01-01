@@ -44,10 +44,9 @@ Jira CC-63 hiện có thêm AC Q25 về token exchange và permit Lab với CC-6
 
 AC4 dùng Auth, Gateway và Learning thật cùng hai PostgreSQL 16 dùng một lần. Tài khoản giả được chuẩn bị bằng SQL, đăng nhập và thay đổi phân công qua API. Đã chạy verify_classroom.py trên Gateway hợp nhất CC-63 và CC-139. Kết quả 36/36 bao gồm cả bước thiết lập. Chưa có review độc lập cho HEAD này.
 
-
 ## Q25 · Ranh giới triển khai
 
-Đối chiếu Jira, D25 §3.3–3.4 và RFC 8693 của IETF (Jones và cộng sự, tháng 01/2020, Standards Track), https://www.rfc-editor.org/rfc/rfc8693.html. RFC là nguồn giao thức, hợp đồng dự án quyết định caller và scope. Chỉ tham khảo đặc tả, không sao chép mã.
+Đối chiếu Jira, D25 §3.3–3.4 và [RFC 8693 của IETF](https://www.rfc-editor.org/rfc/rfc8693.html) (Jones và cộng sự, tháng 01/2020, Standards Track). RFC là nguồn giao thức, hợp đồng dự án quyết định caller và scope. Chỉ tham khảo đặc tả, không sao chép mã.
 
 | Đầu ra | Chủ công việc và tình trạng |
 | --- | --- |
@@ -62,3 +61,17 @@ Không nhận actor, role hoặc userId do caller khai để cấp ủy quyền.
 Learning consumer phải kiểm JWKS, issuer, audience, actor, scope và exp, introspect trước quyết định mới, lấy sub đã xác minh và so sánh với người trong yêu cầu permit, rồi kiểm quyền Lab hiện hành ở nguồn. sid chỉ dùng truy vết và xác minh Auth. API này chưa chứng minh người dùng có quyền trên bất kỳ Lab nào. Không thêm route hay dữ liệu Lab dưới CC-63.
 
 Auth đạt 39/39 test với PostgreSQL 17 dùng một lần, JDK 21.0.9, lệnh mvnw.cmd -B -ntp -DfailIfNoTests=true verify. WorkloadHttpsTests.exchangesAndRevalidatesOverHttps cấp token qua TLS thật và introspect trước/sau thu hồi. AuthApiTests.delegationTracksSourceSessionAndRejectsEscalation kiểm caller, đích, scope, giả userId, đổi role, phiên thu hồi và chặn cấp admission bằng client_credentials. WorkloadTokensTests.delegatedClaimsExpiryAndKeyRotation kiểm sid, trần TTL, hết hạn và token từ khóa cũ. Không có lỗi hoặc ca bị bỏ qua. Repository checks và D17 đạt. Hợp đồng được kiểm cả hai grant và từ chối trường ngoài phạm vi. Các lượt E2E 72 và 36 trước đó không được tính là kết quả permit Lab hoặc test token exchange.
+
+## Hồi quy phân biệt token admission và phiên người dùng
+
+Kiểm tra cục bộ ngày 01/01/2027 (UTC+7), tiếp nối HEAD PR #94 `6fadf02`. Nguồn bằng chứng là test trong repository và kết quả Maven cục bộ; đây là tự kiểm, chưa phải review độc lập.
+
+`ClassroomSessionBoundaryTests.admissionCannotCreateClassButUserSessionWithSameInstructorCan` đi qua MockMvc, controller, `ClassroomIdentity.current()`, giải mã JSON, service và PostgreSQL thật. Chỉ phản hồi HTTP của Auth và cấu hình SSL được giả lập trong test, không mock `ClassroomIdentity`. Hai phản hồi introspection cùng `active=true`, cùng người dùng và role `INSTRUCTOR`; phản hồi admission có thêm `act`, `aud`, `scope`, `sid`, `exp`.
+
+- Token admission nhận 401 khi tạo lớp, DB không có lớp mới.
+- Phiên người dùng nhận 201, DB có đúng một lớp với `created_by` là subject đã xác minh. Cả hai yêu cầu đều gọi introspection.
+- Tạm bỏ dòng từ chối `!actor.userSession()` làm chính test này thất bại: kỳ vọng 401 nhưng thực tế 201. Khôi phục nguyên mã nguồn rồi chạy lại toàn bộ Learning đạt 8/8, không lỗi hoặc skip. Ca admission cũ dùng mock trong `ClassroomHttpTests` đã được thay bằng ca này.
+
+Môi trường: Windows, JDK 21.0.9, Maven Wrapper 3.9.11, PostgreSQL 16.16 trong container dùng một lần, cổng loopback ngẫu nhiên và dữ liệu giả. Tại `backend/learning-service`, cấu hình `SPRING_DATASOURCE_URL`, `DB_USERNAME`, `DB_PASSWORD` tới DB thử riêng rồi chạy `mvnw.cmd -B -ntp -DfailIfNoTests=true verify`. Chạy riêng ca hồi quy bằng `mvnw.cmd -B -ntp -Dtest=ClassroomSessionBoundaryTests test`.
+
+Giới hạn: Auth không chạy thật trong ca này; không chứng minh TLS, cấp hoặc xác minh chữ ký JWT, hay E2E permit Lab. Phụ thuộc Q25 nêu trên vẫn còn.
