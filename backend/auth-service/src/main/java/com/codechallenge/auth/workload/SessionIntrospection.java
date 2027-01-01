@@ -27,7 +27,10 @@ class SessionIntrospection {
             SessionService sessions,
             @Value("${identity.user-secret}") String user,
             @Value("${identity.gateway-secret}") String gateway,
-            @Value("${identity.problem-secret:}") String problem) {
+            @Value("${identity.problem-secret:}") String problem,
+            @Value("${identity.judging-workers:}") String workers,
+            @Value("${IDENTITY_SUBMISSION_SECRET:}") String submission,
+            @Value("${IDENTITY_LEARNING_SECRET:}") String learning) {
         if (user.isBlank() || gateway.isBlank() || user.length() < 32 || gateway.length() < 32 || user.equals(gateway))
             throw new IllegalArgumentException("Distinct workload credentials required");
         this.tokens = tokens;
@@ -37,6 +40,26 @@ class SessionIntrospection {
             if (problem.isBlank() || problem.length() < 32 || allowed.containsValue(problem))
                 throw new IllegalArgumentException("Distinct workload credentials required");
             allowed.put("problem-service", problem);
+        }
+        for (var entry : Map.of("submission-service", submission, "learning-service", learning)
+                .entrySet()) {
+            String secret = entry.getValue();
+            if (secret.isEmpty()) continue;
+            if (secret.isBlank() || secret.length() < 32 || allowed.containsValue(secret))
+                throw new IllegalArgumentException("Distinct workload credentials required");
+            allowed.put(entry.getKey(), secret);
+        }
+        if (!workers.isEmpty()) {
+            for (String entry : workers.split(",", -1)) {
+                String[] pair = entry.split(":", 2);
+                if (pair.length != 2
+                        || !pair[0].matches("[A-Za-z0-9][A-Za-z0-9_-]{0,95}")
+                        || pair[1].isBlank()
+                        || pair[1].length() < 32
+                        || allowed.containsValue(pair[1])
+                        || allowed.putIfAbsent("judging-" + pair[0], pair[1]) != null)
+                    throw new IllegalArgumentException("Invalid or duplicate worker credential");
+            }
         }
         clients = Map.copyOf(allowed);
     }
@@ -50,7 +73,15 @@ class SessionIntrospection {
     Map<String, Object> token(
             @RequestHeader(value = "Authorization", required = false) String auth,
             @RequestParam("grant_type") String grant,
-            @RequestParam String scope) {
+            @RequestParam String scope,
+            jakarta.servlet.http.HttpServletRequest request) {
+        if (request.getQueryString() != null
+                || request.getParameterMap().size() != 2
+                || request.getParameterValues("scope").length != 1
+                || request.getParameterValues("grant_type").length != 1
+                || java.util.Collections.list(request.getHeaders("Authorization"))
+                                .size()
+                        > 1) throw AuthError.invalid();
         if (auth == null || !auth.startsWith("Basic ")) throw AuthError.denied();
         String client;
         try {
@@ -64,15 +95,9 @@ class SessionIntrospection {
         } catch (IllegalArgumentException ex) {
             throw AuthError.denied();
         }
-        if (!"client_credentials".equals(grant) || !"session:inspect".equals(scope))
-            throw new AuthError(403, "INVALID_SCOPE");
+        if (!"client_credentials".equals(grant)) throw new AuthError(403, "INVALID_SCOPE");
         return Map.of(
-                "access_token",
-                tokens.introspectionGrant(client),
-                "token_type",
-                "Bearer",
-                "expires_in",
-                WorkloadTokens.TTL);
+                "access_token", tokens.grant(client, scope), "token_type", "Bearer", "expires_in", WorkloadTokens.TTL);
     }
 
     @PostMapping(path = "/introspect", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)

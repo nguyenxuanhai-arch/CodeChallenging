@@ -58,6 +58,19 @@ class SessionBoundaryTest {
     }
 
     @Test
+    void submissionsRequireSessionAndRejudgeRequiresAdmin() {
+        check("/api/v1/submissions", HttpStatus.UNAUTHORIZED);
+        check("/api/v1/submissions/1", HttpStatus.UNAUTHORIZED);
+        result = ACTIVE + "[]}";
+        check("/api/v1/submissions", HttpStatus.NO_CONTENT, "Bearer a");
+        check("/api/v1/submissions/1", HttpStatus.NO_CONTENT, "Bearer a");
+        check("/api/v1/admin/rejudge-batches", HttpStatus.FORBIDDEN, "Bearer a");
+        result = ACTIVE + "[\"ADMIN\"]}";
+        check("/api/v1/admin/rejudge-batches/1", HttpStatus.NO_CONTENT, "Bearer a");
+        assertEquals(4, inspections.get());
+    }
+
+    @Test
     void noImplicitIdentity() {
         check(ADMIN, HttpStatus.UNAUTHORIZED);
         check(ADMIN, HttpStatus.UNAUTHORIZED, "Bearer a", "Bearer b");

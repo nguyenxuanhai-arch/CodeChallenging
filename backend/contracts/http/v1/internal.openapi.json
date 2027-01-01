@@ -1,0 +1,1943 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Problem internal",
+    "version": "1.4.0",
+    "description": "D21 v1.0, CC-66 và CC-164. Resolver chỉ cấp metadata cho Submission."
+  },
+  "paths": {
+    "/internal/v1/problem/test-suites/{testSuiteVersionId}/attempts/{attemptId}": {
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "readRestrictedRunnerTests",
+        "summary": "Đọc bộ test ẩn đúng lần chấm",
+        "x-audience": "internal",
+        "x-authorization": "Judging workload có lease hiện hành; Problem xác minh đối chiếu với Submission",
+        "x-traceability": [
+          "FR-07",
+          "FR-10",
+          "NFR-01",
+          "R5"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "testSuiteVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "leaseGeneration",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Thế hệ lease hiện hành"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunnerTestSet"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Xác minh identity, attempt, worker, leaseGeneration, phiên bản đề và bộ test đã ghim. Không ghi dữ liệu test vào lỗi hoặc log."
+      }
+    },
+    "/internal/v1/submission/judging-attempts/{attemptId}/lease": {
+      "get": {
+        "tags": [
+          "Submission"
+        ],
+        "operationId": "verifyActiveAttemptLease",
+        "summary": "Kiểm tra lease được cấp cho worker và bộ test",
+        "x-audience": "internal",
+        "x-authorization": "Problem workload; chỉ kiểm tra ràng buộc attempt, worker và bộ test",
+        "x-traceability": [
+          "FR-07",
+          "NFR-01",
+          "R5",
+          "R6"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "leaseGeneration",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Thế hệ lease hiện hành"
+          },
+          {
+            "name": "workerId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "description": "Worker gọi Problem"
+          },
+          {
+            "name": "testSuiteVersionId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "description": "Đúng bộ test đã ghim"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptLease"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/internal/v1/judging/test-suite-verifications": {
+      "post": {
+        "operationId": "verifyReferenceSolution",
+        "summary": "Judging xác minh bộ test bất biến bằng lời giải tham chiếu",
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Khóa gửi lặp, cùng người gọi, thao tác và nội dung chuẩn hóa"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "problemVersionId",
+                  "testSuiteVersionId",
+                  "contentRevision",
+                  "referenceSolutionRef",
+                  "cases",
+                  "comparatorConfig",
+                  "languages",
+                  "timeLimitMs",
+                  "memoryLimitBytes"
+                ],
+                "properties": {
+                  "problemVersionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "testSuiteVersionId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "contentRevision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "referenceSolutionRef": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 96,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "testCaseId",
+                        "visibility",
+                        "input",
+                        "expectedOutput",
+                        "mandatory"
+                      ],
+                      "properties": {
+                        "testCaseId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 96,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                        },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "SAMPLE",
+                            "HIDDEN"
+                          ]
+                        },
+                        "input": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 1048576
+                        },
+                        "expectedOutput": {
+                          "type": "string",
+                          "minLength": 0,
+                          "maxLength": 1048576
+                        },
+                        "groupKey": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 96,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                        },
+                        "weight": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                        },
+                        "mandatory": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "comparatorConfig": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "mode",
+                      "comparatorVersionId",
+                      "versionNo",
+                      "implementationRef",
+                      "comparatorKey"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "TOKEN",
+                          "EXACT",
+                          "NUMERIC"
+                        ],
+                        "default": "TOKEN"
+                      },
+                      "comparatorTolerance": {
+                        "type": "object",
+                        "required": [
+                          "absolute",
+                          "relative"
+                        ],
+                        "properties": {
+                          "absolute": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                          },
+                          "relative": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "numericTokenPositions": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "comparatorVersionId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 96,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                      },
+                      "versionNo": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "implementationRef": {
+                        "type": "string"
+                      },
+                      "comparatorKey": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "languages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "C",
+                        "CPP",
+                        "JAVA",
+                        "PYTHON"
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  "timeLimitMs": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "memoryLimitBytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "problemVersionId",
+                    "testSuiteVersionId",
+                    "contentRevision",
+                    "referenceSolutionRef",
+                    "verified",
+                    "verificationRef",
+                    "runtimeVersionId"
+                  ],
+                  "properties": {
+                    "problemVersionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                    },
+                    "testSuiteVersionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                    },
+                    "contentRevision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "referenceSolutionRef": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "verificationRef": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                    },
+                    "runtimeVersionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "description": "Judging resolves an immutable referenceSolutionRef including its language and code, checks the allowed languages, pins the runtime and checks every case against the specified comparator. L4 only. No raw code or case data in responses or logs."
+      }
+    },
+    "/internal/v1/problem/submission-configs/resolve": {
+      "post": {
+        "operationId": "resolveSubmissionMetadata",
+        "summary": "Xác nhận metadata chấm cho Submission",
+        "description": "submission-service → problem-service, submission:config. LAB và REJUDGE yêu cầu bộ test đã ghim.",
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveMetadata"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metadata phiên bản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing token"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Unavailable version"
+          },
+          "409": {
+            "description": "Comparator mismatch"
+          },
+          "422": {
+            "description": "Invalid reference"
+          },
+          "503": {
+            "description": "Unavailable storage"
+          }
+        }
+      }
+    },
+    "/internal/v1/submission/judging-runs/{judgingRunId}/attempt-claims": {
+      "post": {
+        "tags": [
+          "Submission"
+        ],
+        "operationId": "claimJudgingAttempt",
+        "summary": "Cấp quyền cho worker và thế hệ lease của lần thử",
+        "x-audience": "internal",
+        "x-authorization": "Judging workload và worker đúng tác vụ",
+        "x-traceability": [
+          "FR-07",
+          "NFR-01",
+          "R6"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "judgingRunId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Ràng buộc người gọi, thao tác, phạm vi tài nguyên và nội dung"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptClaim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptLease"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/internal/v1/submission/judging-runs/{judgingRunId}/attempts/{attemptId}/result": {
+      "put": {
+        "tags": [
+          "Submission"
+        ],
+        "operationId": "writeJudgingAttemptResult",
+        "summary": "Ghi kết quả lần thử còn hiệu lực",
+        "x-audience": "internal",
+        "x-authorization": "Judging workload là worker được cấp; Submission kiểm tra generation và tập test trước khi ghi",
+        "x-traceability": [
+          "FR-07",
+          "FR-11",
+          "NFR-01",
+          "R6"
+        ],
+        "x-error-codes": {
+          "409": [
+            "LEASE_STALE",
+            "RESULT_PAYLOAD_MISMATCH"
+          ],
+          "422": [
+            "TEST_SUITE_MISMATCH"
+          ]
+        },
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "judgingRunId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptResultInput"
+              },
+              "examples": {
+                "system": {
+                  "value": {
+                    "operationId": "result-op-11",
+                    "workerId": "judge-a",
+                    "testSuiteVersionId": "test-v1",
+                    "leaseGeneration": 3,
+                    "outcome": "SYSTEM_ERROR",
+                    "tests": [],
+                    "infraErrorCode": "WORKER_IO"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultRecorded"
+                },
+                "examples": {
+                  "system": {
+                    "value": {
+                      "attemptId": "attempt-11",
+                      "operationId": "result-op-11",
+                      "state": "RECORDED",
+                      "resultEffect": "SYSTEM_ERROR"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Cùng operationId và nội dung đã ghi trả bản xác nhận cũ; không ghi lại. Lease cũ chỉ được nhận replay đã commit cho đúng caller. Lỗi hệ thống giữ riêng, không gán điểm 0."
+      }
+    },
+    "/internal/v1/submission/judging-runs/{judgingRunId}/attempts/{attemptId}/execution-config": {
+      "get": {
+        "tags": [
+          "Submission"
+        ],
+        "operationId": "readAttemptExecutionConfig",
+        "summary": "Đọc cấu hình thực thi đã ghim",
+        "x-audience": "internal",
+        "x-authorization": "Judging workload có scope attempt-source:read và lease hiện hành cho attempt",
+        "x-traceability": [
+          "FR-07",
+          "NFR-01",
+          "R6"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "judgingRunId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "leaseGeneration",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Thế hệ lease hiện hành"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptExecutionConfig"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/internal/v1/submission/judging-runs/{judgingRunId}/attempts/{attemptId}/source": {
+      "get": {
+        "tags": [
+          "Submission"
+        ],
+        "operationId": "readAttemptSourceCode",
+        "summary": "Đọc ảnh chụp mã đã ghim",
+        "x-audience": "internal",
+        "x-authorization": "Judging workload là worker được cấp attempt và lease hiện hành",
+        "x-traceability": [
+          "FR-07",
+          "NFR-01",
+          "R6"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "judgingRunId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "leaseGeneration",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Thế hệ lease hiện hành"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptSource"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "workloadBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Thông tin xác thực riêng cho dịch vụ gọi, ràng buộc caller và audience. Kiểm tra phạm vi tài nguyên theo D21 và chi tiết triển khai CC-31."
+      }
+    },
+    "schemas": {
+      "RunnerTestSet": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "testSuiteVersionId",
+          "problemVersionId",
+          "attemptId",
+          "leaseGeneration",
+          "cases",
+          "comparatorConfig"
+        ],
+        "properties": {
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "attemptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "leaseGeneration": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "testCaseId",
+                "visibility",
+                "input",
+                "expectedOutput",
+                "mandatory"
+              ],
+              "properties": {
+                "testCaseId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "visibility": {
+                  "type": "string",
+                  "enum": [
+                    "SAMPLE",
+                    "HIDDEN"
+                  ]
+                },
+                "input": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 1048576
+                },
+                "expectedOutput": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 1048576
+                },
+                "groupKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "weight": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "mandatory": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "comparatorConfig": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "comparatorVersionId",
+              "versionNo",
+              "implementationRef",
+              "comparatorKey"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "TOKEN",
+                  "EXACT",
+                  "NUMERIC"
+                ],
+                "default": "TOKEN"
+              },
+              "comparatorTolerance": {
+                "type": "object",
+                "required": [
+                  "absolute",
+                  "relative"
+                ],
+                "properties": {
+                  "absolute": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                  },
+                  "relative": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "numericTokenPositions": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "comparatorVersionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "versionNo": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "implementationRef": {
+                "type": "string"
+              },
+              "comparatorKey": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "AttemptLease": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "judgingRunId",
+          "attemptId",
+          "workerId",
+          "receiptId",
+          "problemVersionId",
+          "testSuiteVersionId",
+          "runtimeVersionId",
+          "leaseGeneration",
+          "expiresAt",
+          "language",
+          "timeLimitMs",
+          "memoryLimitBytes",
+          "validUntilClockSource"
+        ],
+        "properties": {
+          "judgingRunId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "attemptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "workerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "receiptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "runtimeVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "leaseGeneration": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "timeLimitMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "memoryLimitBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "validUntilClockSource": {
+            "const": "SUBMISSION_SERVER"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]+$"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                }
+              }
+            },
+            "maxItems": 40
+          }
+        },
+        "additionalProperties": true
+      },
+      "SubmissionMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "problemId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "comparatorVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "gradingConfigId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "timeLimitMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "memoryLimitMiB": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "testCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "testCaseIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          },
+          "mandatoryTestCaseIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        },
+        "required": [
+          "problemId",
+          "problemVersionId",
+          "testSuiteVersionId",
+          "comparatorVersionId",
+          "gradingConfigId",
+          "language",
+          "timeLimitMs",
+          "memoryLimitMiB",
+          "testCount"
+        ]
+      },
+      "ResolveMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "problemVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "comparatorVersionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "PRACTICE",
+              "LAB",
+              "REJUDGE"
+            ]
+          }
+        },
+        "required": [
+          "purpose",
+          "problemVersionId",
+          "language"
+        ],
+        "anyOf": [
+          {
+            "properties": {
+              "purpose": {
+                "const": "PRACTICE"
+              }
+            }
+          },
+          {
+            "required": [
+              "testSuiteVersionId"
+            ],
+            "properties": {
+              "testSuiteVersionId": {}
+            }
+          }
+        ]
+      },
+      "AttemptClaim": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workerId",
+          "claimId"
+        ],
+        "properties": {
+          "workerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "claimId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          }
+        }
+      },
+      "AttemptResultInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "workerId",
+          "testSuiteVersionId",
+          "leaseGeneration",
+          "outcome",
+          "tests"
+        ],
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "workerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "leaseGeneration": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "JUDGED",
+              "SYSTEM_ERROR"
+            ]
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "testCaseId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "PASS",
+                    "WA",
+                    "TLE",
+                    "MLE",
+                    "RE",
+                    "CE",
+                    "SKIPPED"
+                  ]
+                },
+                "cpuMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "peakBytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "skipReason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                }
+              },
+              "required": [
+                "testCaseId",
+                "outcome"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "infraErrorCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "cpuMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "peakBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "restrictedDiagnosticRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "SYSTEM_ERROR"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "infraErrorCode"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "infraErrorCode"
+                ]
+              },
+              "properties": {
+                "tests": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      },
+      "AttemptExecutionConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "judgingRunId",
+          "attemptId",
+          "leaseGeneration",
+          "configId",
+          "testSuiteVersionId",
+          "comparatorVersionId",
+          "engineRevision",
+          "wallTimeLimitMs",
+          "toolchain",
+          "compileArgs",
+          "runArgs",
+          "scoring",
+          "testCaseIds",
+          "mandatoryTestCaseIds"
+        ],
+        "properties": {
+          "judgingRunId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attemptId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "leaseGeneration": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "configId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "comparatorVersionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "engineRevision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "wallTimeLimitMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "toolchain": {"type": "string", "minLength": 1},
+          "compileArgs": {"type": "array", "items": {"type": "string"}},
+          "runArgs": {"type": "array", "items": {"type": "string"}},
+          "scoring": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "maximum",
+              "groups"
+            ],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "ALL_OR_NOTHING",
+                  "PARTIAL",
+                  "SUBTASK"
+                ]
+              },
+              "maximum": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ordinal",
+                    "points",
+                    "testRefs"
+                  ],
+                  "properties": {
+                    "ordinal": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "points": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "testRefs": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "testCaseIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "mandatoryTestCaseIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "AttemptSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attemptId",
+          "receiptId",
+          "problemVersionId",
+          "leaseGeneration",
+          "language",
+          "sourceCode"
+        ],
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "receiptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "leaseGeneration": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "C",
+              "CPP",
+              "JAVA",
+              "PYTHON"
+            ]
+          },
+          "sourceCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1048576
+          }
+        }
+      },
+      "ResultRecorded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attemptId",
+          "operationId",
+          "state",
+          "resultEffect"
+        ],
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "operationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "REPLAYED"
+            ]
+          },
+          "resultEffect": {
+            "description": "Hiệu ứng ghi nhận của attempt. SYSTEM_ERROR có thể đi kèm run đang chờ retry. Submission quản lý trạng thái run.",
+            "type": "string",
+            "enum": [
+              "EFFECTIVE",
+              "PREVIEW_ONLY",
+              "RECONCILIATION_PENDING",
+              "SYSTEM_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Yêu cầu hoặc cursor không hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Bad Request",
+              "status": 400,
+              "code": "INVALID_REQUEST",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "Cần xác thực hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Unauthorized",
+              "status": 401,
+              "code": "AUTH_REQUIRED",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Thao tác không được phép",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Forbidden",
+              "status": 403,
+              "code": "FORBIDDEN",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Không tìm thấy tài nguyên trong phạm vi truy cập",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Not Found",
+              "status": 404,
+              "code": "NOT_FOUND",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Xung đột với khóa, trạng thái hoặc phiên bản",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Conflict",
+              "status": 409,
+              "code": "CONFLICT",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Failed": {
+        "description": "Dịch vụ không thể hoàn tất yêu cầu",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Internal Server Error",
+              "status": 500,
+              "code": "INTERNAL_ERROR",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Phụ thuộc tạm thời không khả dụng hoặc kết quả cần đối soát",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Service Unavailable",
+              "status": 503,
+              "code": "DEPENDENCY_UNAVAILABLE",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "Invalid attempt result"
+      }
+    }
+  }
+}

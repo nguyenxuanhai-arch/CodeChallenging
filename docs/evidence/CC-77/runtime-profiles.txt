@@ -1,0 +1,23 @@
+[C]
+c46424fed5633fe58169420b546358da981b4bb9cc73090229c8ac4d1a594967
+main.c
+gcc-13 -std=c17 -O2 /work/main.c -o /work/main -lm
+/work/main
+[CPP]
+c46424fed5633fe58169420b546358da981b4bb9cc73090229c8ac4d1a594967
+main.cpp
+g++-13 -std=c++20 -O2 /work/main.cpp -o /work/main
+/work/main
+[JAVA]
+7c951ee6a0df599b57a9e2f327a34a1ab91ace271f5302f2636b56ce022aabe9
+Main.java
+javac --release 21 -encoding UTF-8 -d /work/classes /work/Main.java
+java -cp /work/classes Main
+[PYTHON]
+d2987dfddff16d00cb6955932cf8473f47d58f166d615a19f203588aafda0ea5
+main.py
+python3.12 -I -m py_compile /work/main.py
+python3.12 -I -B /work/main.py
+src/main/resources/runtime-lock.json LF eaf3897ad2fa2339b63a1379df5b31c2c6a3bb2935fbe295689426b609169691
+src/main/resources/runtimes.json LF 35dd2fe1a179e9e153eaf7501b38ec532fc8f49cb284451cb42bff2a7bf35d44
+src/test/resources/runtime-cases.json LF 24df7654a16c5dd89f6dd8a3876daa5ad4fac4a825a1d97d1c7ca0e969471409

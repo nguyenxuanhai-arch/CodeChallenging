@@ -15,6 +15,7 @@ const catalog = contractCatalog.http;
 const publicContract = readJson(catalog.file);
 const httpMethods = new Set(["get", "post", "put", "patch", "delete", "head", "options", "trace"]);
 const routesByTag = {
+  Submission: /^\/api\/v1\/submissions(?:\/|$)/u,
   Auth: /^\/api\/v1\/auth\//u,
   Problem: /^\/api\/v1\/problems(?:\/|$)/u,
 };
@@ -186,9 +187,173 @@ const eventSchema = readJson(eventCatalog.file);
 const eventFixtures = readJson("fixtures/events-v1.json");
 
 // Each entry has a parser or validator below. A new contract needs its own checks.
-const covered = new Set(["catalog.json", catalog.file, eventCatalog.file,
+const rejudgeFile = "http/v1/rejudges.openapi.json";
+test("CC-67 rejudge routes only allow administrative authentication", () => {
+  const spec = readJson(rejudgeFile);
+  assertLocalReferences(spec);
+  assert.deepEqual(spec.security, [{ admin: [] }]);
+  assert.equal(spec.components.securitySchemes.admin.scheme, "bearer");
+  const routes = Object.entries(spec.paths).flatMap(([path, item]) =>
+    Object.entries(item).map(([method, op]) => {
+      assert.equal(op.security, undefined);
+      return method + " " + path;
+    }));
+  assert.deepEqual(routes.sort(), [
+    "get /api/v1/admin/rejudge-batches/{batchId}",
+    "post /api/v1/admin/rejudge-batches",
+    "post /api/v1/admin/rejudge-batches/{batchId}/decisions",
+  ]);
+  const body = spec.paths["/api/v1/admin/rejudge-batches"].post.requestBody.content["application/json"].schema;
+  const validate = ajv.compile(body);
+  const sample = { receiptIds: ["00000000-0000-4000-8000-000000000041"], evaluationConfigId: "v2", reason: "correction" };
+  assert.ok(validate(sample));
+  assert.ok(validate({ sourceConfigId: "v1", evaluationConfigId: "v2", reason: "fix" }));
+  assert.equal(validate({ ...sample, sourceConfigId: "v1" }), false);
+  assert.equal(validate({ ...sample, actor: "admin" }), false);
+  assert.equal(validate({ ...sample, receiptIds: [] }), false);
+});
+const gradeSourceFile = "http/v1/grade-source.openapi.json";
+test("CC-67 grade reconciliation is internal and APPLIED requires evidence", () => {
+  const doc = readJson(gradeSourceFile);
+  assertLocalReferences(doc);
+  assert.deepEqual(doc.security, [{ learning: [] }]);
+  assert.equal(Object.keys(doc.paths).length, 2);
+  for (const [path, item] of Object.entries(doc.paths)) {
+    assert.ok(path.startsWith("/internal/v1/submission/labs/{labId}/grade-source"));
+    assert.deepEqual(Object.keys(item), ["get"]);
+    assert.equal(item.get.security, undefined);
+  }
+  const validate = ajv.compile(doc.components.schemas.Operation);
+  const id = "00000000-0000-4000-8000-000000000041";
+  const pending = { labId: "lab", operationId: id, state: "PENDING", sourceSeq: null,
+    affectedReceiptIds: [id], appliedResults: [] };
+  assert.ok(validate(pending));
+  assert.equal(validate({ ...pending, state: "APPLIED" }), false);
+  const applied = { ...pending, state: "APPLIED", sourceSeq: 2,
+    appliedResults: [{ receiptId: id, judgingRunId: id, resultVersion: 1 }] };
+  assert.ok(validate(applied));
+  assert.equal(validate({ ...applied, sourceCode: "hidden" }), false);
+  assert.equal(validate({ ...applied, state: "CANCELED_FINAL" }), false);
+});
+const admissionFile = "http/v1/admission.openapi.json";
+test("CC-67 D21 admission keeps the submission and pinned assignment references", () => {
+  const doc = readJson(admissionFile);
+  assertLocalReferences(doc);
+  const op = Object.values(doc.paths)[0].put;
+  const input = op.requestBody.content["application/json"].examples.boundary.value;
+  const permit = op.responses[200].content["application/json"].examples.boundary.value;
+  const checkInput = ajv.compile(doc.components.schemas.AdmissionInput);
+  const checkPermit = ajv.compile(doc.components.schemas.Admission);
+  assert.ok(checkInput(input));
+  assert.ok(checkPermit(permit));
+  assert.equal(input.operationId, permit.operationId);
+  assert.equal(checkInput({ ...input, fingerprint: "invalid" }), false);
+  for (const field of ["testSuiteVersionId", "gradingConfigId", "authorizedAt", "scoring", "allowLate"]) {
+    const incomplete = { ...permit };
+    delete incomplete[field];
+    assert.equal(checkPermit(incomplete), false);
+  }
+});
+const adminFile = "http/v1/admin.openapi.json";
+const internalFile = "http/v1/internal.openapi.json";
+
+test("CC-66 separates administrator and workload access", () => {
+  for (const [file, prefix, scheme, count] of [
+    [adminFile, "/api/v1/admin/", "userBearer", 16],
+    [internalFile, "/internal/v1/", "workloadBearer", 8],
+  ]) {
+    const doc = readJson(file);
+    const ids = new Set();
+    for (const [path, methods] of Object.entries(doc.paths)) {
+      assert.ok(path.startsWith(prefix));
+      for (const op of Object.values(methods)) {
+        assert.deepEqual(op.security, [{ [scheme]: [] }]);
+        ids.add(op.operationId);
+      }
+    }
+    assert.equal(ids.size, count);
+  }
+  for (const name of ["TestSuiteAdmin", "TestCaseInput", "RunnerTestSet", "ProblemDraftInput"])
+    assert.equal(publicContract.components.schemas[name], undefined);
+});
+
+test("CC-66 validates the ordered test array and rejects missing answers", () => {
+  const schemas = readJson(adminFile).components.schemas;
+  const validate = ajv.compile({ $defs: fixtureSchema(schemas), $ref: "#/$defs/TestSuiteInput" });
+  const item = { input: "", expectedOutput: "", mandatory: true, visibility: "SAMPLE" };
+  assert.ok(validate({ reason: "sample", cases: [item] }));
+  assert.equal(validate({ reason: "sample", cases: [{ ...item, expectedOutput: undefined }] }), false);
+  assert.equal(validate({ reason: "sample", cases: Array(101).fill(item) }), false);
+  assert.equal(validate({ reason: "sample", cases: [{ ...item, input: "x".repeat(16001) }] }), false);
+  assert.equal(validate({ reason: "sample", cases: [{ ...item, visibility: "PUBLIC" }] }), false);
+});
+
+test("CC-66 validates required lease fields and rejects incomplete runner configurations", () => {
+  const defs = fixtureSchema(readJson(internalFile).components.schemas);
+  const lease = ajv.compile({ $defs: defs, $ref: "#/$defs/AttemptLease" });
+  const all = {
+    judgingRunId: "run", receiptId: "receipt", runtimeVersionId: "runtime", language: "CPP",
+    attemptId: "a", workerId: "w", testSuiteVersionId: "s", problemVersionId: "p",
+    timeLimitMs: 1000, memoryLimitBytes: 268435456, leaseGeneration: 1,
+    expiresAt: "2030-01-01T12:00:00Z", validUntilClockSource: "SUBMISSION_SERVER",
+  };
+  assert.ok(lease(all));
+  for (const key of Object.keys(all)) assert.equal(lease({ ...all, [key]: undefined }), false, key);
+  const runner = ajv.compile({ $defs: defs, $ref: "#/$defs/RunnerTestSet" });
+  const old = { attemptId: "a", testSuiteVersionId: "s", problemVersionId: "p", leaseGeneration: 1, cases: [] };
+  assert.equal(runner(old), false);
+  assert.ok(runner({ ...old, comparatorConfig: {
+    comparatorVersionId: "cmp", mode: "TOKEN", versionNo: 1, implementationRef: "D08-D6-v1-TOKEN", comparatorKey: "TOKEN",
+  } }));
+});
+
+test("CC-66 keeps administrator draft creation distinct from subsequent versions", () => {
+  const doc = readJson(adminFile);
+  const draft = { title: "Problem", difficulty: "EASY", languages: ["CPP"], timeLimitMs: 1000,
+    memoryLimitBytes: 268435456, inputSpec: "input", outputSpec: "output", constraints: "limits",
+    topics: [], tags: [], statement: "statement" };
+  for (const suffix of ["", "/{problemId}/versions"]) {
+    const operation = doc.paths["/api/v1/admin/problems" + suffix].post;
+    const schema = operation.requestBody.content["application/json"].schema;
+    const check = ajv.compile({ $defs: fixtureSchema(doc.components.schemas), ...fixtureSchema(schema) });
+    assert.equal(check(draft), suffix === "");
+    assert.ok(check({ ...draft, reason: "updated statement" }));
+    assert.equal(check({ ...draft, reason: "updated", memoryLimitBytes: 1048577 }), false);
+  }
+});
+
+const covered = new Set([adminFile, internalFile, admissionFile, gradeSourceFile, rejudgeFile, "catalog.json", catalog.file, eventCatalog.file,
   "fixtures/http.json", "fixtures/events-v1.json", "e07/manifest.example.json",
   "e07/manifest.schema.json"].map(file => "backend/contracts/" + file));
+
+const workloadFile = "http/v1/auth-workload.openapi.json";
+covered.add("backend/contracts/" + workloadFile);
+
+test("CC-163 keeps workload issuance internal and binds a single scope", () => {
+  const api = readJson(workloadFile);
+  assert.deepEqual(Object.keys(api.paths).sort(), ["/internal/v1/jwks", "/internal/v1/token"]);
+  assert.equal(api.servers[0].url, "https://auth-service");
+  const grant = api.paths["/internal/v1/token"].post;
+  assert.deepEqual(grant.security, [{ clientBasic: [] }]);
+  assert.equal(api.components.securitySchemes.clientBasic.scheme, "basic");
+  const validate = ajv.compile(grant.requestBody.content["application/x-www-form-urlencoded"].schema);
+  const form = { grant_type: "client_credentials", scope: "test-suite:read" };
+  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "submission:admission", "grade-source:read", "attempt:claim", "attempt-source:read", "attempt-result:write"]) {
+    assert.ok(validate({ ...form, scope }));
+  }
+  for (const extra of [{ workerId: "other" }, { audience: "other" }, { grant_type: "password" },
+    { scope: "profile:create" }, { scope: "test-suite:read lease:inspect" }]) {
+    assert.equal(validate({ ...form, ...extra }), false);
+  }
+  const token = ajv.compile(grant.responses[200].content["application/json"].schema);
+  const reply = { token_type: "Bearer", access_token: "fixture", expires_in: 60 };
+  assert.ok(token(reply));
+  assert.equal(token({ ...reply, expires_in: 3600 }), false);
+  assert.equal(token({ ...reply, secret: "fixture" }), false);
+  const keys = ajv.compile(api.paths["/internal/v1/jwks"].get.responses[200].content["application/json"].schema);
+  assert.ok(keys({ keys: [{ kty: "RSA", kid: "test", n: "fixture", e: "AQAB" }] }));
+  assert.equal(keys({ keys: [] }), false);
+});
 
 function checkCoverage(files, contents = path => checkoutContents(resolve(root, path))) {
   const missing = files.filter(path => !covered.has(path) && contractFile(path, contents));
@@ -357,4 +522,21 @@ test("Revision đối soát của LabGradeSourceChanged phải bằng sourceSeq"
   assert.ok(validateEvent(event), "Cặp revision/sourceSeq 1/1 phải hợp lệ");
   event.payload.sourceSeq = 0;
   assert.equal(validateEvent(event), false, "Cặp revision/sourceSeq 1/0 phải bị từ chối");
+});
+
+test("CC-164 requires a pinned suite for historical reads and exposes metadata only", () => {
+  const defs = readJson(internalFile).components.schemas;
+  const request = ajv.compile(defs.ResolveMetadata);
+  const response = ajv.compile(defs.SubmissionMetadata);
+  const input = { problemVersionId: "version", language: "CPP", purpose: "PRACTICE" };
+  assert.ok(request(input));
+  assert.equal(request({ ...input, purpose: "LAB" }), false);
+  assert.ok(request({ ...input, purpose: "REJUDGE", testSuiteVersionId: "suite" }));
+  const result = { problemId: "problem", problemVersionId: "version", language: "CPP",
+    testSuiteVersionId: "suite", comparatorVersionId: "cmp", gradingConfigId: "grading",
+    timeLimitMs: 1000, memoryLimitMiB: 256, testCount: 2 };
+  assert.ok(response(result));
+  assert.ok(response({ ...result, testCaseIds: ["one", "two"] }));
+  assert.equal(response({ ...result, testCaseIds: ["one", "one"] }), false);
+  assert.equal(response({ ...result, cases: [] }), false);
 });

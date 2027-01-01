@@ -1,5 +1,43 @@
 [
   {
+    "name": "CC-67 create a submission",
+    "operationId": "createSubmission",
+    "part": "request",
+    "valid": true,
+    "data": {
+      "problemVersionId": "v1",
+      "language": "C",
+      "sourceCode": "int main(){}"
+    }
+  },
+  {
+    "name": "CC-67 reject client owner",
+    "operationId": "createSubmission",
+    "part": "request",
+    "valid": false,
+    "data": {
+      "problemVersionId": "v1",
+      "language": "C",
+      "sourceCode": "int main(){}",
+      "userId": "another-user"
+    },
+    "keyword": "additionalProperties"
+  },
+  {
+    "name": "CC-67 receipt order 41",
+    "operationId": "createSubmission",
+    "part": "response",
+    "valid": true,
+    "data": {
+      "receiptId": "00000000-0000-4000-8000-000000000041",
+      "receiptOrder": 41,
+      "receivedAt": "2026-12-29T01:00:00Z",
+      "eligibleForGrade": true,
+      "deadlineVersionId": "d1"
+    },
+    "status": "201"
+  },
+  {
     "name": "Đăng ký với email giả và mật khẩu mẫu",
     "operationId": "registerAccount",
     "part": "request",

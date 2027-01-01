@@ -1,0 +1,30 @@
+2026-12-31T09:00:30Z
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+6.8.0-155-generic x86_64
+2
+cgroup2fs
+SwapTotal:             0 kB
+active
+The process isolator 2.6
+(c) 2012--2026 Martin Mares and Bernard Blackham
+box_root = /var/local/lib/isolate
+cg_root = auto:/run/isolate/cgroup
+first_uid = 60000
+first_gid = 60000
+num_boxes = 2
+/var/local/lib/isolate ext4   rw,nosuid,nodev,relatime,quota,usrquota
+user quota on /var/local/lib/isolate (/dev/loop0) is on
+openjdk version "21.0.13.1" 2026-11-17
+af20669cb25e62aced801a01c12d957e8bd7cc253deb0658146b37a5df1f1ee3  /usr/local/bin/isolate
+b938819a3ff0707aaf8451268e5f85262acd90bf2b8688e4f077bf5b64c0cdea  /usr/local/etc/isolate
+21893ae50623b1bc01f1ee70c7cbd7e47c32fa71d2c59acc54779ac078862835  DockerFixtureIT.java
+171349aac82bc1b4254760e546f338399390577245f51dc0a7c41cbcca99aff6  IsolateReport.java
+3326e6b3154e5af9b7e9fb25811ea876b94dc764388f7c44fdb9bb1fdab540ce  IsolateReportTest.java
+69e79625af1850e083d885b15f47e79717e21aa1295ad3ad8971728e2bad52a7  IsolateSandbox.java
+fa2c1df0f78096b4bf974e384fe813d10ba4f0bd463c3004bf12d17708e2a28f  Judge.java
+8541b4888892ad61e6e686c5f7f1c9313bc6412539265aec70c76eb9cc40acb6  JudgeTest.java
+729d079e4f2fb5105c973dcd182fb6f8af70a6a155733a3a386c428fbc7fca5d  OutputRule.java
+a484a08d70b2fb3e152db592aed8f980cb326757649d7e771f4d4cd08f6a8e09  SlotRecoveryProbe.java
+9ce9e4117ab59823ee96e494ba6b0aaa8f6572d1ff8d9ed92b22caeafa504977  src/main/resources/runtime-lock.json
+17752b389e4b548141d987cea4a31e52001199bd95a99b4039bbe90599504587  src/main/resources/runtimes.json
+bbcf4ef69340238f4be2976671f67d532d5c7f6ae80d54a246a4c1f9758d0cff  src/test/resources/runtime-cases.json

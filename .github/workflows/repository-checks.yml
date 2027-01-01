@@ -42,6 +42,9 @@ jobs:
       - name: Validate D17 traceability regression
         run: python3 docs/requirements/check_d17.py
 
+      - name: Run judging runtime regression tests
+        run: python3 -B infrastructure/docker/runtimes/test_verify.py
+
       - name: Validate local infrastructure configuration
         env:
           POSTGRES_PASSWORD: ci-validation-only
@@ -108,7 +111,7 @@ jobs:
           POSTGRES_DB: ${{ matrix.service == 'auth-service' && 'auth_test' || 'service_test' }}
           POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
         ports:
-          - 5432/tcp
+          - ${{ matrix.service == 'submission-service' && '56468:5432' || '5432/tcp' }}
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 12
@@ -123,6 +126,7 @@ jobs:
       - name: Verify selected service
         env:
           MODULE: ${{ matrix.service }}
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
           DB_USERNAME: postgres
           DB_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
           FIRST_MODULE: ${{ fromJSON(needs.detect-changes.outputs.modules)[0] }}
@@ -136,6 +140,9 @@ jobs:
           grep -F 'Temurin-21.0.13.1+2 ' "$RUNNER_TEMP/java-version"
           if [[ "$MODULE" == "$FIRST_MODULE" ]]; then
             python3 scripts/check-quality.py java ${BASE:+--base "$BASE"}
+          fi
+          if [[ "$MODULE" == submission-service || "$MODULE" == judging-service ]]; then
+            source .github/tooling/judging-fixtures.sh
           fi
           cd "backend/$MODULE"
           sh ./mvnw -B -ntp -DfailIfNoTests=true clean verify

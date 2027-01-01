@@ -49,6 +49,14 @@ class ProfileRoutes {
                         .and()
                         .method(HttpMethod.GET)
                         .uri("lb:https://user-service"))
+                .route("submissions-v1", r -> r.path(
+                                "/api/v1/submissions",
+                                "/api/v1/submissions/**",
+                                "/api/v1/admin/rejudge-batches",
+                                "/api/v1/admin/rejudge-batches/**")
+                        .and()
+                        .method(HttpMethod.GET, HttpMethod.POST)
+                        .uri("lb:https://submission-service"))
                 .build();
     }
 
@@ -72,10 +80,11 @@ class ProfileRoutes {
     SessionFilter protect(WebClient auth, String secret) {
         var admin = PathPatternParser.defaultInstance.parse("/api/v1/admin/**");
         var profile = PathPatternParser.defaultInstance.parse("/api/v1/me/profile");
+        var submissions = PathPatternParser.defaultInstance.parse("/api/v1/submissions/**");
         return (exchange, chain) -> {
             var path = exchange.getRequest().getPath().pathWithinApplication();
             boolean management = admin.matches(path);
-            if (!management && !profile.matches(path)) return chain.filter(exchange);
+            if (!management && !profile.matches(path) && !submissions.matches(path)) return chain.filter(exchange);
             var headers = exchange.getRequest().getHeaders();
             var value = headers.getFirst("Authorization");
             if (value == null
