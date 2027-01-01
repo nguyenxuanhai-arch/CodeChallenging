@@ -24,9 +24,31 @@ Không thêm dependency, sửa backend, đổi hợp đồng hoặc workflow CI.
 | 3 · Kiểm trình duyệt | Đăng ký/xác minh thật, mã sai, đăng nhập đúng/sai, tài khoản LOCKED, reset qua Mailpit, đổi mật khẩu, đăng xuất | Đạt các ca đã chạy trên Chromium, dữ liệu giả. Không nghiệm thu đồng bộ profile hoặc luồng lớp học với backend trong lượt này. |
 | 4 · Google/GitHub, hủy và phương thức cuối | UI chặn gỡ phương thức cuối; Auth thật từ chối link khi chưa xác minh lại; unit kiểm popup hủy, provider từ chối, identity conflict và thành công mô phỏng | Đã triển khai và kiểm mock. Chưa xác nhận đăng nhập/liên kết/gỡ qua Google hoặc GitHub thật; không có cấu hình nhà cung cấp thử trong môi trường này. |
 
-Tổng cộng **37/37 test frontend**, sáu suite. Kiểm trình duyệt có **20 điểm kiểm tra**
+Lượt bàn giao ban đầu đạt **37/37 test frontend**, sáu suite. Kiểm trình duyệt có **20 điểm kiểm tra**
 trong [kết quả](browser-results.json), gồm 15 điểm luồng tài khoản, hai điểm phiên,
 hai điểm refresh/bàn phím và một ca tài khoản khóa. Đây không phải 20 ca D17 độc lập.
+
+### Sửa lỗi theo review đăng xuất
+
+[Review REQUEST CHANGES](https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/113#pullrequestreview-6582692174)
+của `xangjjj22-eng` ngày 01/01/2027 chỉ ra khoảng trống của AC2: hai tab dùng chung
+cookie refresh nhưng giữ access token riêng. Đăng xuất ở tab A có thể thu hồi A dù
+cookie đã chuyển sang B, rồi báo thành công trong khi tải lại vẫn khôi phục B.
+Kết quả 37 test và phép thử hai browser context độc lập ban đầu không bao phủ ca này.
+
+Đã kiểm chứng trên mã `2b9156e`: ba ca hồi quy mới thất bại đúng với lỗi khôi phục B.
+Bản sửa refresh để xác định phiên theo cookie chung trước khi đăng xuất và tính lại
+ID đích ở từng lần gửi/retry. Nếu đổi người dùng, tác vụ cũ dừng. Nếu phiên đổi trong
+lúc DELETE đang chạy, client không báo đăng xuất thành công. Không trả thành công
+ngầm khi gọi đăng xuất lặp hoặc chưa xác định được phiên.
+
+Sau sửa: **45/45 test frontend**, gồm tám ca hồi quy bổ sung. Ba kịch bản Chromium
+dùng tab chung cookie HTTPS/HttpOnly đều đạt: access hết hạn, access còn hạn và
+đổi phiên khi retry 401; reload không khôi phục B, phiên độc lập vẫn dùng được.
+API của ba kịch bản mới là fixture mô phỏng hợp đồng Auth, không phải Spring Auth.
+Không cộng ba ca này vào 20 điểm tích hợp Auth thật đã chạy trước đó.
+[Kết quả bổ sung](logout-review-results.json) ghi rõ phạm vi. Chờ Reviewer kiểm tra lại;
+không thay kết luận review độc lập bằng kết quả tự kiểm.
 
 ## Môi trường và phép thử
 

@@ -238,6 +238,8 @@ test('logout during reauthentication waits and revokes the new current session',
       await gate.promise;
       return response({ ...session('new-login'), sessionId: 'session-new' });
     }
+    if (url.endsWith('/refresh'))
+      return response({ ...session('refreshed-login'), sessionId: 'session-new' });
     return response(null, 204);
   });
   const client = createAuthClient(send);
@@ -247,6 +249,186 @@ test('logout during reauthentication waits and revokes the new current session',
   gate.resolve();
   await reauth;
   await logout;
-  expect(send.mock.calls[2][0]).toBe('/api/v1/auth/sessions/session-new');
+  expect(send.mock.calls.find(([, options]) => options.method === 'DELETE')[0]).toBe(
+    '/api/v1/auth/sessions/session-new',
+  );
   expect(client.getSnapshot().session).toBeNull();
+});
+
+// Two tabs share the browser's HttpOnly cookie, but keep separate access tokens in memory.
+function sharedBrowser(firstExpiry = '2099-01-01T00:00:00Z') {
+  const sessions = new Map([
+    ['independent', { ...session('independent-access'), sessionId: 'independent' }],
+  ]);
+  let cookie = null;
+  let issued = 0;
+  let rotations = 0;
+  const send = jest.fn(async (url, options) => {
+    if (url.endsWith('/sessions') && options.method === 'POST') {
+      const input = JSON.parse(options.body);
+      const id = 'session-' + ++issued;
+      const grant = {
+        ...session('access-' + issued),
+        sessionId: id,
+        userId: input.email.startsWith('other') ? 'user-B' : 'user-A',
+        expiresAt: issued === 1 ? firstExpiry : '2099-01-01T00:00:00Z',
+      };
+      sessions.set(id, grant);
+      cookie = id;
+      return response({ ...grant }, 201);
+    }
+    if (url.endsWith('/refresh')) {
+      const current = sessions.get(cookie);
+      if (!current) return response({ code: 'UNAUTHENTICATED' }, 401);
+      const grant = {
+        ...current,
+        accessToken: 'rotated-' + ++rotations,
+        expiresAt: '2099-01-01T00:00:00Z',
+      };
+      sessions.set(cookie, grant);
+      return response({ ...grant });
+    }
+    if (options.method === 'DELETE') {
+      const owner = [...sessions.values()].find(
+        (item) => 'Bearer ' + item.accessToken === options.headers.Authorization,
+      );
+      if (!owner || Date.parse(owner.expiresAt) <= Date.now()) return response({}, 401);
+      const target = sessions.get(url.split('/').pop());
+      if (!target || target.userId !== owner.userId) return response({}, 404);
+      sessions.delete(target.sessionId);
+      return response(null, 204);
+    }
+    return response({}, 404);
+  });
+  return { sessions, send };
+}
+
+test.each(['2000-01-01T00:00:00Z', '2099-01-01T00:00:00Z'])(
+  'logout uses the browser session after another tab reauthenticates (access expires %s)',
+  async (expiresAt) => {
+    const server = sharedBrowser(expiresAt);
+    const tabA = createAuthClient(server.send);
+    const tabB = createAuthClient(server.send);
+    const old = await tabA.authenticate('a@example.invalid', 'fixture');
+    const current = await tabB.authenticate('a@example.invalid', 'fixture', {
+      reauthenticate: true,
+    });
+    await tabA.logout();
+    expect(tabA.getSnapshot().notice).toBe('Đã đăng xuất.');
+    const reloaded = createAuthClient(server.send);
+    await reloaded.initialize();
+    expect(reloaded.getSnapshot().session).toBeNull();
+    expect(server.sessions.has(current.sessionId)).toBe(false);
+    expect(server.sessions.has(old.sessionId)).toBe(true);
+    expect(server.sessions.has('independent')).toBe(true);
+  },
+);
+
+test('logout retargets a 401 retry to the refreshed session and preserves other sessions', async () => {
+  const server = sharedBrowser();
+  const otherTab = createAuthClient(server.send);
+  let current;
+  let rejected = false;
+  const client = createAuthClient(async (url, options) => {
+    if (options.method === 'DELETE' && !rejected) {
+      rejected = true;
+      current = await otherTab.authenticate('a@example.invalid', 'fixture');
+      return response({}, 401);
+    }
+    return server.send(url, options);
+  });
+  const old = await client.authenticate('a@example.invalid', 'fixture');
+  await client.logout();
+  const reloaded = createAuthClient(server.send);
+  await reloaded.initialize();
+  expect(reloaded.getSnapshot().session).toBeNull();
+  expect(server.sessions.has(current.sessionId)).toBe(false);
+  expect(server.sessions.has(old.sessionId)).toBe(true);
+  expect(server.sessions.has('independent')).toBe(true);
+});
+
+test('logout stops without revoking another user when the shared cookie switches accounts', async () => {
+  const server = sharedBrowser('2000-01-01T00:00:00Z');
+  const tabA = createAuthClient(server.send);
+  const tabB = createAuthClient(server.send);
+  await tabA.authenticate('a@example.invalid', 'fixture');
+  const next = await tabB.authenticate('other@example.invalid', 'fixture');
+  await expect(tabA.logout()).rejects.toMatchObject({ name: 'AbortError' });
+  expect(tabA.getSnapshot().session.userId).toBe(next.userId);
+  expect(server.send.mock.calls.filter(([, options]) => options.method === 'DELETE')).toHaveLength(
+    0,
+  );
+  expect(server.sessions.has(next.sessionId)).toBe(true);
+  expect(tabA.getSnapshot().notice).not.toBe('Đã đăng xuất.');
+});
+
+test('logout does not report success if the session changes while DELETE is in flight', async () => {
+  const server = sharedBrowser();
+  const otherTab = createAuthClient(server.send);
+  let client;
+  let next;
+  client = createAuthClient(async (url, options) => {
+    const result = await server.send(url, options);
+    if (options.method === 'DELETE') {
+      next = await otherTab.authenticate('a@example.invalid', 'fixture');
+      await client.refresh();
+    }
+    return result;
+  });
+  await client.authenticate('a@example.invalid', 'fixture');
+  await expect(client.logout()).rejects.toMatchObject({ code: 'SESSION_CHANGED' });
+  expect(client.getSnapshot().session.sessionId).toBe(next.sessionId);
+  expect(client.getSnapshot().notice).not.toBe('Đã đăng xuất.');
+  expect(server.sessions.has(next.sessionId)).toBe(true);
+});
+
+test('logout aborts its 401 retry when refresh selects another account', async () => {
+  const server = sharedBrowser();
+  const otherTab = createAuthClient(server.send);
+  const deletes = [];
+  let next;
+  const client = createAuthClient(async (url, options) => {
+    if (options.method === 'DELETE') {
+      deletes.push(url);
+      next = await otherTab.authenticate('other@example.invalid', 'fixture');
+      return response({}, 401);
+    }
+    return server.send(url, options);
+  });
+  const original = await client.authenticate('a@example.invalid', 'fixture');
+  await expect(client.logout()).rejects.toMatchObject({ name: 'AbortError' });
+  expect(deletes).toEqual(['/api/v1/auth/sessions/' + original.sessionId]);
+  expect(server.sessions.has(original.sessionId)).toBe(true);
+  expect(server.sessions.has(next.sessionId)).toBe(true);
+  expect(client.getSnapshot().session.userId).toBe(next.userId);
+  expect(client.getSnapshot().notice).not.toBe('Đã đăng xuất.');
+});
+
+test('a repeated logout call cannot report completion while the first is still pending', async () => {
+  const server = sharedBrowser();
+  const gate = deferred();
+  const started = deferred();
+  const client = createAuthClient(async (url, options) => {
+    if (url.endsWith('/refresh')) {
+      started.resolve();
+      await gate.promise;
+    }
+    return server.send(url, options);
+  });
+  await client.authenticate('a@example.invalid', 'fixture');
+  const logout = client.logout();
+  await started.promise;
+  await expect(client.logout()).rejects.toMatchObject({ code: 'SESSION_BUSY' });
+  expect(client.getSnapshot().notice).not.toBe('Đã đăng xuất.');
+  gate.resolve();
+  await logout;
+  expect(client.getSnapshot().session).toBeNull();
+});
+
+test('logout without a known session cannot report a successful revocation', async () => {
+  const send = jest.fn();
+  const client = createAuthClient(send);
+  await expect(client.logout()).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
+  expect(send).not.toHaveBeenCalled();
+  expect(client.getSnapshot().notice).not.toBe('Đã đăng xuất.');
 });

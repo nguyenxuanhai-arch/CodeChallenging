@@ -49,6 +49,7 @@ const messages = {
   SESSION_EXPIRED: 'Phiên đã hết hạn hoặc bị thu hồi. Hãy đăng nhập lại.',
   ACCOUNT_CHANGED:
     'Bạn đã đăng nhập sang tài khoản khác. Hãy kiểm tra tài khoản trước khi tiếp tục.',
+  SESSION_CHANGED: 'Phiên đăng nhập đã thay đổi. Hãy kiểm tra tài khoản và thử đăng xuất lại.',
   PROVIDER_DENIED:
     'Nhà cung cấp đã từ chối hoặc không hoàn tất xác minh. Liên kết hiện có được giữ nguyên; bạn có thể thử lại.',
 };
@@ -156,6 +157,7 @@ export function createAuthClient(send = (...args) => fetch(...args)) {
     return promise;
   }
 
+  // Session-derived routes must be resolved again if a refresh changes the session.
   async function request(path, options = {}) {
     const started = generation;
     let current = snapshot.session;
@@ -164,7 +166,10 @@ export function createAuthClient(send = (...args) => fetch(...args)) {
     if (started !== generation || options.signal?.aborted) throw stale();
     let response;
     try {
-      response = await raw(path, { ...options, token: current.accessToken });
+      response = await raw(typeof path === 'function' ? path(current) : path, {
+        ...options,
+        token: current.accessToken,
+      });
     } catch (error) {
       if (started !== generation || options.signal?.aborted) throw stale();
       if (error.status !== 401) throw error;
@@ -172,7 +177,10 @@ export function createAuthClient(send = (...args) => fetch(...args)) {
         snapshot.session?.accessToken !== current.accessToken ? snapshot.session : await refresh();
       if (!next || started !== generation || options.signal?.aborted) throw stale();
       try {
-        response = await raw(path, { ...options, token: next.accessToken });
+        response = await raw(typeof path === 'function' ? path(next) : path, {
+          ...options,
+          token: next.accessToken,
+        });
       } catch (retryError) {
         if (started === generation && retryError.status === 401) clear(messages.SESSION_EXPIRED);
         throw retryError;
@@ -278,16 +286,27 @@ export function createAuthClient(send = (...args) => fetch(...args)) {
       if (snapshot.session?.sessionId === sessionId) clear('Đã đăng xuất.');
     },
     async logout(signal) {
-      if (ending) return;
+      if (ending) throw new AuthError(409, 'SESSION_BUSY');
       ending = true;
       try {
+        const expectedUser = snapshot.session?.userId;
         if (authenticating) await authenticating.catch(() => null);
-        const current = snapshot.session;
-        if (!current) return;
-        await request(root + '/sessions/' + encodeURIComponent(current.sessionId), {
-          method: 'DELETE',
-          signal,
-        });
+        if (!snapshot.session) throw new AuthError(401, 'SESSION_EXPIRED');
+        if (snapshot.session.userId !== expectedUser || signal?.aborted) throw stale();
+        const started = generation;
+        // Other tabs can replace the shared cookie without changing this tab's access token.
+        await refresh();
+        if (started !== generation || signal?.aborted) throw stale();
+        let revokedSessionId;
+        await request(
+          (current) => {
+            revokedSessionId = current.sessionId;
+            return root + '/sessions/' + encodeURIComponent(revokedSessionId);
+          },
+          { method: 'DELETE', signal },
+        );
+        if (snapshot.session?.sessionId !== revokedSessionId)
+          throw new AuthError(409, 'SESSION_CHANGED');
         clear('Đã đăng xuất.');
       } finally {
         ending = false;
