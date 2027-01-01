@@ -92,7 +92,8 @@ def stop(process):
 
 
 def start(service):
-    root = args.cc63 if args.cc63 and service in (GATEWAY, PROBLEM) else ROOT
+    root = getattr(globals().get("args"), "cc63", None) if service in (GATEWAY, PROBLEM) else None
+    root = root or ROOT
     jar, = (root / "backend" / service / "target").glob("*.jar")
     java = Path(KEYTOOL).resolve().with_name("java.exe" if os.name == "nt" else "java")
     log = cleanup.enter_context((folder / (service + ".log")).open("ab"))
