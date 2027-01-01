@@ -13,7 +13,7 @@ migrate() {
   java -cp "$libs/*" .github/tooling/Migrate.java "$1" "$schema" "$2"
 }
 
-for domain in auth user problem submission judging; do
+for domain in auth user problem submission judging learning; do
   service="backend/$domain-service"
   directory="$service/src/main/resources/db/migration"
   schema="${domain}_v1"
@@ -50,6 +50,9 @@ for domain in auth user problem submission judging; do
     sql -c "INSERT INTO judging_v1.judging_delivery(event_id,fingerprint,run_id,receipt_id,config_id,worker_id,claim_id,state)
       VALUES ('cc68-event','fixture','run','receipt','config','worker',gen_random_uuid(),'PENDING')"
     query="SELECT count(*) FROM judging_v1.judging_delivery WHERE event_id='cc68-event' AND state='PENDING'"
+  elif [[ $domain == learning ]]; then
+    sql -c "INSERT INTO learning_v1.learning_class(title,created_by) VALUES('fixture',gen_random_uuid())"
+    query="SELECT count(*) FROM learning_v1.learning_class WHERE title='fixture' AND state='ACTIVE'"
   elif [[ $domain == submission ]]; then
     sql -c "INSERT INTO submission_v1.submission_request
       (operation_id,user_id,request_key,fingerprint,receipt_id,state)

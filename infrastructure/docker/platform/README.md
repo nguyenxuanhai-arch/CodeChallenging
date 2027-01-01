@@ -56,7 +56,7 @@ Tất cả cổng host dưới đây chỉ dùng trên loopback. Không đưa m�
 | Eureka, Gateway | 8761 và 8080 |
 | Auth, User, Problem, Submission, Judging | 8081 đến 8085 theo thứ tự |
 | PostgreSQL | 15432. Role `<owner>_app` có CONNECT và quyền tạo bảng trong public của `<owner>_db` |
-| Owner | auth, user, problem, submission, learning, ai_tutor. Hai owner cuối chỉ có DB |
+| Owner | auth, user, problem, submission, learning, ai_tutor. AI Tutor mới có DB |
 | AMQP, Management | 15673 và 15674. Vhost `codechallenging-local` |
 | Submission | Chỉ ghi exchange `local.diagnostics.submission`, routing key thử `probe` |
 | Judging | Chỉ đọc queue `local.diagnostics.judging`, không có quyền DB |

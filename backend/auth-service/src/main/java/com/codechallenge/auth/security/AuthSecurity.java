@@ -11,7 +11,11 @@ class AuthSecurity {
     @Bean
     @org.springframework.core.annotation.Order(1)
     SecurityFilterChain workloads(HttpSecurity http) throws Exception {
-        return http.securityMatcher("/internal/v1/token", "/internal/v1/introspect", "/internal/v1/jwks")
+        return http.securityMatcher(
+                        "/internal/v1/token",
+                        "/internal/v1/introspect",
+                        "/internal/v1/jwks",
+                        "/internal/v1/accounts/*/classroom-eligibility")
                 .csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a.anyRequest()

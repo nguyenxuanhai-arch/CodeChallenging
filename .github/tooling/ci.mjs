@@ -3,7 +3,7 @@ import { appendFileSync, lstatSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 export const services = ["api-gateway", "auth-service", "user-service", "problem-service",
-  "submission-service", "judging-service", "discovery-server"];
+  "submission-service", "judging-service", "discovery-server", "learning-service"];
 export const groups = ["backend", "frontend", "contracts", "migration", "infrastructure", "prototype"];
 const identity = services.slice(0, 3);
 const grading = services.slice(3, 6);
@@ -74,7 +74,7 @@ export function plan(files, contents = checkoutContents) {
     const [, service] = path.split("/");
     if (/^(ai|backend\/ai-tutor-service)\//i.test(path))
       throw Error("AI module requires a mapped mock test runner before integration");
-    if (/^backend\/[^/]+\/.*\/db\/migration\//.test(path) && !["auth-service", "user-service", "problem-service", "submission-service", "judging-service"].includes(service))
+    if (/^backend\/[^/]+\/.*\/db\/migration\//.test(path) && !["auth-service", "user-service", "problem-service", "submission-service", "judging-service", "learning-service"].includes(service))
       throw Error("Missing database upgrade fixture for " + service);
     if (path.startsWith("backend/") && services.includes(service)) {
       backend(identity.includes(service) ? identity : grading.includes(service) ? grading : services);

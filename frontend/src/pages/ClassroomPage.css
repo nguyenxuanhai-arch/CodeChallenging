@@ -1,0 +1,389 @@
+.classroom-shell {
+  --surface: #f5f6f2;
+  --ink: #20302b;
+  --muted: #52645a;
+  --line: #cbd4cb;
+  --accent: #205846;
+  --panel: #fff;
+  min-height: 100vh;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+  color-scheme: light;
+}
+
+.classroom-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  background: #17362c;
+  color: #f2f7f3;
+  padding: 0.9rem max(1rem, calc((100vw - 76rem) / 2));
+}
+
+.classroom-top a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.classroom-top span {
+  color: #dce8de;
+}
+
+.classroom-content {
+  width: min(76rem, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) 0 3rem;
+}
+
+.classroom-skip {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 10;
+  transform: translateY(-110%);
+  background: #fff;
+  padding: 0.7rem 1rem;
+}
+
+.classroom-skip:focus {
+  transform: translateY(0);
+}
+
+.classroom-shell h1,
+.classroom-shell h2,
+.classroom-shell h3,
+.classroom-shell h4 {
+  color: inherit;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.classroom-shell h1 {
+  font-size: clamp(1.8rem, 4vw, 2.75rem);
+  font-weight: 720;
+}
+.classroom-shell h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.classroom-shell h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+.classroom-shell h4 {
+  font-size: 1rem;
+  font-weight: 680;
+}
+
+.classroom-heading,
+.classroom-record,
+.classroom-actions,
+.classroom-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.classroom-status:not(:empty) {
+  margin-top: 0.75rem;
+  color: var(--accent);
+}
+
+.classroom-board {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.85fr) minmax(0, 2.35fr);
+  margin-top: 1.5rem;
+  gap: 1.25rem;
+}
+
+.classroom-index,
+.classroom-main,
+.classroom-signin {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.classroom-signin {
+  max-width: 29rem;
+  margin-top: 1.5rem;
+}
+.classroom-shell form,
+.classroom-dialog form {
+  display: grid;
+  gap: 0.75rem;
+}
+.classroom-index form,
+.classroom-signin form {
+  margin-top: 1rem;
+}
+.classroom-shell label,
+.classroom-dialog label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.classroom-shell input:not([type='checkbox']),
+.classroom-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  color: #20302b;
+  background: white;
+  border: 1px solid #80968a;
+  border-radius: 0.3rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+}
+
+.classroom-shell button,
+.classroom-dialog button {
+  width: fit-content;
+  min-height: 2.75rem;
+  border: 1px solid #8ba095;
+  border-radius: 0.3rem;
+  padding: 0.45rem 0.82rem;
+  background: #fff;
+  color: #20302b;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.classroom-shell button:hover:not(:disabled),
+.classroom-dialog button:hover:not(:disabled) {
+  background: #e9efe9;
+}
+.classroom-shell button:disabled,
+.classroom-dialog button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.classroom-shell .classroom-primary,
+.classroom-dialog .classroom-primary {
+  color: #fff;
+  background: #205846;
+  border-color: #205846;
+}
+
+.classroom-shell .classroom-primary:hover:not(:disabled) {
+  background: #164335;
+}
+.classroom-dialog .classroom-danger {
+  color: #fff;
+  background: #983f34;
+  border-color: #983f34;
+}
+.classroom-dialog .classroom-danger:hover:not(:disabled) {
+  background: #7d3027;
+}
+
+.classroom-shell :focus-visible,
+.classroom-dialog :focus-visible {
+  outline: 3px solid #377966;
+  outline-offset: 3px;
+}
+
+.classroom-top a:focus-visible {
+  outline-color: #c4edd9;
+}
+.classroom-index ul,
+.classroom-rows,
+.classroom-group-list {
+  margin: 1rem 0 0;
+  list-style: none;
+  padding: 0;
+}
+.classroom-index li + li {
+  border-top: 1px solid var(--line);
+}
+.classroom-index nav a,
+.classroom-tabs a {
+  min-height: 2.75rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.classroom-index nav a {
+  display: grid;
+  padding: 0.65rem 0.55rem;
+  border-radius: 0.25rem;
+}
+.classroom-index nav a:hover,
+.classroom-tabs a:hover {
+  background: #edf2ec;
+}
+.classroom-index nav a[aria-current] {
+  background: #dfece4;
+  font-weight: 700;
+}
+.classroom-record p,
+.classroom-rows span,
+.classroom-index small {
+  color: var(--muted);
+}
+.classroom-record p,
+.classroom-main section > p {
+  margin: 0.45rem 0 0;
+}
+
+.classroom-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 1.05rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.classroom-tabs a {
+  display: flex;
+  align-items: center;
+  padding: 0.35rem 0.65rem;
+  border-bottom: 3px solid transparent;
+}
+.classroom-tabs a[aria-current] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.classroom-shell .classroom-inline {
+  display: flex;
+  align-items: end;
+  justify-content: flex-start;
+  margin: 1rem 0;
+}
+.classroom-issued {
+  display: grid;
+  padding: 0.8rem;
+  background: #e9f4ed;
+  border: 1px solid #a6c7b3;
+  border-radius: 0.3rem;
+  margin-top: 0.85rem;
+}
+.classroom-issued code {
+  font-size: 1.05rem;
+  color: #164335;
+  overflow-wrap: anywhere;
+}
+.classroom-rows li {
+  display: flex;
+  align-items: start;
+  align-content: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 0;
+}
+.classroom-rows li > div:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+.classroom-rows li > form {
+  flex-basis: 100%;
+  background: #f5f7f3;
+  padding: 0.8rem;
+}
+
+.classroom-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.classroom-forms form {
+  align-content: start;
+  min-width: 0;
+  background: #f5f7f3;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+}
+.classroom-group-list {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+.classroom-checks {
+  display: grid;
+  gap: 0.25rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.classroom-checks label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+.classroom-checks input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: #205846;
+  flex: none;
+}
+.classroom-error {
+  color: #982e24;
+  margin: 0.65rem 0;
+}
+
+.classroom-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  color: #20302b;
+}
+.classroom-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(12 31 24 / 58%);
+}
+.classroom-dialog-position {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 1rem;
+  overscroll-behavior: contain;
+}
+.classroom-dialog-panel {
+  width: min(100%, 29rem);
+  background: white;
+  border-radius: 0.5rem;
+  padding: 1.4rem;
+}
+.classroom-dialog-panel h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.classroom-dialog-panel p {
+  margin: 0.5rem 0 1rem;
+}
+
+@media (max-width: 46rem) {
+  .classroom-board,
+  .classroom-forms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .classroom-shell,
+  .classroom-dialog {
+    scroll-behavior: auto;
+  }
+}

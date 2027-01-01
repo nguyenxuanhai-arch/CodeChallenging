@@ -57,6 +57,21 @@ class ProfileRoutes {
                         .and()
                         .method(HttpMethod.GET, HttpMethod.POST)
                         .uri("lb:https://submission-service"))
+                .route("classroom-v1", r -> r.path(
+                                "/api/v1/classes",
+                                "/api/v1/classes/*",
+                                "/api/v1/classes/*/archivals",
+                                "/api/v1/classes/*/invitations",
+                                "/api/v1/classes/*/invitations/*",
+                                "/api/v1/classes/*/groups",
+                                "/api/v1/classes/*/memberships",
+                                "/api/v1/classes/*/memberships/*",
+                                "/api/v1/classes/*/me/membership",
+                                "/api/v1/classes/*/teaching-assistant-assignments",
+                                "/api/v1/class-memberships")
+                        .and()
+                        .method(HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE)
+                        .uri("lb:https://learning-service"))
                 .build();
     }
 
@@ -81,10 +96,16 @@ class ProfileRoutes {
         var admin = PathPatternParser.defaultInstance.parse("/api/v1/admin/**");
         var profile = PathPatternParser.defaultInstance.parse("/api/v1/me/profile");
         var submissions = PathPatternParser.defaultInstance.parse("/api/v1/submissions/**");
+        var classes = PathPatternParser.defaultInstance.parse("/api/v1/classes/**");
+        var memberships = PathPatternParser.defaultInstance.parse("/api/v1/class-memberships");
         return (exchange, chain) -> {
             var path = exchange.getRequest().getPath().pathWithinApplication();
             boolean management = admin.matches(path);
-            if (!management && !profile.matches(path) && !submissions.matches(path)) return chain.filter(exchange);
+            if (!management
+                    && !profile.matches(path)
+                    && !submissions.matches(path)
+                    && !classes.matches(path)
+                    && !memberships.matches(path)) return chain.filter(exchange);
             var headers = exchange.getRequest().getHeaders();
             var value = headers.getFirst("Authorization");
             if (value == null

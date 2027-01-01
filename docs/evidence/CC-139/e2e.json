@@ -1,0 +1,137 @@
+{
+  "issue": "CC-139",
+  "cases": [
+    {
+      "case": "Đăng nhập teacher-a",
+      "status": 201
+    },
+    {
+      "case": "Đăng nhập teacher-b",
+      "status": 201
+    },
+    {
+      "case": "Đăng nhập student",
+      "status": 201
+    },
+    {
+      "case": "Đăng nhập assistant",
+      "status": 201
+    },
+    {
+      "case": "AC1 · Sinh viên không tạo lớp",
+      "status": 403
+    },
+    {
+      "case": "AC1 · Tạo lớp A",
+      "status": 201
+    },
+    {
+      "case": "AC1 · Tạo lớp B",
+      "status": 201
+    },
+    {
+      "case": "AC1 · Phát mã mời",
+      "status": 201
+    },
+    {
+      "case": "AC2 · Tham gia đồng thời lần 2",
+      "status": 200
+    },
+    {
+      "case": "AC2 · Tham gia đồng thời lần 3",
+      "status": 200
+    },
+    {
+      "case": "AC2 · Tham gia đồng thời lần 1",
+      "status": 200
+    },
+    {
+      "case": "AC1 · Phát mã mời",
+      "status": 201
+    },
+    {
+      "case": "AC1 · Thu hồi mã",
+      "status": 204
+    },
+    {
+      "case": "AC2 · Mã đã thu hồi",
+      "status": 404
+    },
+    {
+      "case": "AC1 · Phát mã mời",
+      "status": 201
+    },
+    {
+      "case": "AC2 · Mã hết hạn",
+      "status": 404
+    },
+    {
+      "case": "FR-13 · Tạo nhóm",
+      "status": 201
+    },
+    {
+      "case": "FR-13 · Phân công trợ giảng",
+      "status": 201
+    },
+    {
+      "case": "FR-13 · Trợ giảng đọc nhóm được giao",
+      "status": 200
+    },
+    {
+      "case": "AC1 · Phát mã mời",
+      "status": 201
+    },
+    {
+      "case": "FR-13 · Chặn trùng vai",
+      "status": 409
+    },
+    {
+      "case": "FR-13 · Thu hồi phân công",
+      "status": 200
+    },
+    {
+      "case": "FR-13 · Phiên cũ mất quyền lớp B",
+      "status": 404
+    },
+    {
+      "case": "FR-13 · Phiên cũ giữ quyền lớp A",
+      "status": 200
+    },
+    {
+      "case": "NFR-01 · Dịch vụ đích xác minh lại phiên",
+      "status": 404
+    },
+    {
+      "case": "NFR-01 · Auth nội bộ không qua Gateway",
+      "status": 404
+    },
+    {
+      "case": "AC1 · Lưu trữ lớp",
+      "status": 201
+    },
+    {
+      "case": "AC1 · Còn đọc lịch sử đúng quyền",
+      "status": 200
+    },
+    {
+      "case": "AC1 · Không phát mã cho lớp lưu trữ",
+      "status": 409
+    },
+    {
+      "case": "NFR-01 · Thu hồi phiên",
+      "status": 204
+    },
+    {
+      "case": "NFR-01 · Gateway từ chối phiên đã thu hồi",
+      "status": 401
+    },
+    {
+      "case": "NFR-01 · Gateway thất bại an toàn khi Auth dừng",
+      "status": 503
+    },
+    {
+      "case": "NFR-01 · Learning thất bại an toàn khi Auth dừng",
+      "status": 503
+    }
+  ]
+}

@@ -30,7 +30,7 @@ OPTIONAL_AUTH_SETTINGS = {
 }
 OWNERS = ('auth', 'user', 'problem', 'submission', 'learning', 'ai_tutor')
 SERVICES = ('discovery-server', 'auth-service', 'user-service', 'problem-service',
-            'submission-service', 'judging-service', 'api-gateway')
+            'submission-service', 'judging-service', 'learning-service', 'api-gateway')
 LEGACY_CREDENTIAL_KEYS = {
     'CC_PG_ADMIN': 'POSTGRES_SUPERUSER_PASSWORD',
     'CC_MQ_ADMIN': 'RABBITMQ_ADMIN_PASSWORD',
@@ -299,7 +299,7 @@ def build():
         if name != 'discovery-server':
             env['EUREKA_CLIENT_ENABLED'] = 'false'
         print('Maven verify', name, flush=True)
-        db = {'auth-service': 'auth_test', 'problem-service': 'problem_test'}.get(name)
+        db = {'auth-service': 'auth_test', 'problem-service': 'problem_test', 'learning-service': 'learning_test'}.get(name)
         database = test_database(env, db) if db else nullcontext()
         with database, (BUILD / (name + '-verify.log')).open('w') as out:
             result = sp.run(cmd + ['-B', 'clean', 'verify'], cwd=folder, env=env,
@@ -381,7 +381,7 @@ def runtime_tls():
     for name in SERVICES:
         env = read_env(BACKEND / name / '.env.local')
         values[name] = {k: v for k, v in env.items() if k.startswith(
-            ('SERVER_SSL_', 'EUREKA_CLIENT_TLS_', 'IDENTITY_', 'PROBLEM_CURSOR_'))}
+            ('SERVER_SSL_', 'EUREKA_CLIENT_TLS_', 'IDENTITY_', 'PROBLEM_CURSOR_', 'LEARNING_RESPONSE_'))}
     return values
 
 
@@ -416,7 +416,7 @@ def start():
             return up(port)
 
         wait(ready, name)
-    wait(registered, 'Eureka 6/6')
+    wait(registered, f'Eureka {len(SERVICES) - 1} services')
     wait(lambda: up(service_ports()['api-gateway'], '/local/problem-health'), 'Gateway -> Problem')
 
 
