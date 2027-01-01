@@ -1,0 +1,42 @@
+{
+  "date": "2027-01-01",
+  "review": "https://github.com/nguyenxuanhai-arch/CodeChallenging/pull/113#pullrequestreview-6582692174",
+  "before": {
+    "head": "2b9156e1fd8c7cf0c7f0b0692f6b1e2c071977b5",
+    "command": "npm.cmd --prefix frontend test -- --watchAll=false --runInBand --silent --testPathPattern=authClient.test.js",
+    "tests": 21,
+    "failed": 3,
+    "observed": "After logout reported success, a newly initialized client restored session B for expired access, valid access and a 401 retry."
+  },
+  "after": {
+    "frontendTests": 45,
+    "frontendSuites": 6,
+    "newRegressionTests": 8,
+    "productionBuild": "passed",
+    "browser": {
+      "engine": "Chromium via Playwright CLI 0.1.27",
+      "transport": "HTTPS with native HttpOnly Secure SameSite Strict cookies",
+      "backend": "Temporary local Auth protocol fixture; not Spring Auth",
+      "passed": 3,
+      "scenarios": [
+        "Another tab reauthenticates; access A expires; logout revokes B; reload stays signed out",
+        "Another tab reauthenticates; access A remains valid; logout revokes B; reload stays signed out",
+        "First DELETE returns 401 after another tab reauthenticates; retry targets B; reload stays signed out"
+      ],
+      "independentSessionPreservedInEveryScenario": true
+    },
+    "additionalUnitChecks": [
+      "Changing user before refresh cancels the old logout without deleting the new user's session",
+      "Changing user on the 401 retry cancels the old logout without deleting the new user's session",
+      "Changing session while DELETE is in flight cannot produce a signed-out success notice",
+      "A repeated logout cannot finish successfully before the pending logout",
+      "Logout without a known session cannot report successful revocation"
+    ]
+  },
+  "limits": [
+    "The three new browser scenarios use an Auth protocol fixture, not Spring Auth or Gateway",
+    "The earlier 20 real Auth integration checks are a separate historical result",
+    "Google and GitHub provider completion remains unverified with real providers",
+    "Independent re-review is still required"
+  ]
+}
