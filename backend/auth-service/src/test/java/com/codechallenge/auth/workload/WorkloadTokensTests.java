@@ -108,7 +108,13 @@ class WorkloadTokensTests {
         assertDoesNotThrow(
                 () -> tokens.requireInspector("Bearer " + tokens.grant("submission-service", "session:inspect")));
         assertDoesNotThrow(() -> tokens.grant("learning-service", "grade-source:read"));
-        assertThrows(AuthError.class, () -> tokens.grant("learning-service", "session:inspect"));
+        String session = "Bearer " + tokens.grant("learning-service", "session:inspect");
+        String account = "Bearer " + tokens.grant("learning-service", "classroom:account:inspect");
+        assertDoesNotThrow(() -> tokens.requireInspector(session));
+        assertDoesNotThrow(() -> tokens.requireClassroomAccountInspector(account));
+        assertThrows(AuthError.class, () -> tokens.requireInspector(account));
+        assertThrows(AuthError.class, () -> tokens.requireClassroomAccountInspector(session));
+        assertThrows(AuthError.class, () -> tokens.grant("api-gateway", "classroom:account:inspect"));
         assertThrows(AuthError.class, () -> tokens.grant("submission-service", "test-suite:read"));
         assertThrows(AuthError.class, () -> tokens.grant("submission-service", "grade-source:read"));
     }

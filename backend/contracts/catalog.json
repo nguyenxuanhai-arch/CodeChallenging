@@ -198,5 +198,41 @@
         "status": "chờ xác nhận tiếp nhận theo luồng"
       }
     }
+  },
+  "classroom": {
+    "file": "http/v1/classroom.openapi.json",
+    "majorVersion": "v1",
+    "documentVersion": "1.0.0",
+    "implementation": "CC-139",
+    "provider": "learning-service",
+    "source": {
+      "document": "D21 v1.0",
+      "page": "https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888",
+      "pageVersion": 2,
+      "attachment": "https://haixuan.atlassian.net/wiki/pages/viewpageattachments.action?pageId=8290888&preview=%2F8290888%2F8323513%2FCC-27_D21_v1.0.openapi.json",
+      "attachmentVersion": 1,
+      "sha256": "7cf36efc44ccbab2fd39eeeb43691d3baa56688c6df1a3ecb3d3cba1055ada93"
+    },
+    "requirements": [
+      "FR-13",
+      "NFR-01"
+    ],
+    "operations": {
+      "createClass": "POST /api/v1/classes",
+      "listMyClasses": "GET /api/v1/classes",
+      "getClass": "GET /api/v1/classes/{classId}",
+      "archiveClass": "POST /api/v1/classes/{classId}/archivals",
+      "createClassInvite": "POST /api/v1/classes/{classId}/invitations",
+      "listClassInvites": "GET /api/v1/classes/{classId}/invitations",
+      "revokeClassInvite": "DELETE /api/v1/classes/{classId}/invitations/{invitationId}",
+      "joinClass": "POST /api/v1/class-memberships",
+      "leaveClass": "DELETE /api/v1/classes/{classId}/me/membership",
+      "listClassGroups": "GET /api/v1/classes/{classId}/groups",
+      "createClassGroup": "POST /api/v1/classes/{classId}/groups",
+      "assignTeachingAssistant": "POST /api/v1/classes/{classId}/teaching-assistant-assignments",
+      "listClassMembers": "GET /api/v1/classes/{classId}/memberships",
+      "getMembership": "GET /api/v1/classes/{classId}/memberships/{membershipId}",
+      "updateMembership": "PUT /api/v1/classes/{classId}/memberships/{membershipId}"
+    }
   }
 }

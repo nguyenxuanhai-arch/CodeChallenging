@@ -3,6 +3,7 @@ import ExerciseList from './pages/ExerciseList';
 import LearningPreviewLayout from './layouts/LearningPreviewLayout';
 import PracticePreviewPage from './pages/PracticePreviewPage';
 import ClassesPreviewPage from './pages/ClassesPreviewPage';
+import ClassroomPage from './pages/ClassroomPage';
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
           <Route path="classes" element={<ClassesPreviewPage />} />
         </Route>
         <Route path="/" element={<ExerciseList />} />
+        <Route path="/classes" element={<ClassroomPage />} />
         <Route path="/practice" element={<ExerciseList />} />
       </Routes>
     </BrowserRouter>

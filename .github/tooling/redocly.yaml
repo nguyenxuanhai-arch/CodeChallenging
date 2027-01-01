@@ -1,4 +1,6 @@
 apis:
+  classroom@v1:
+    root: ../../backend/contracts/http/v1/classroom.openapi.json
   admission@v1:
     root: ../../backend/contracts/http/v1/admission.openapi.json
   grade-source@v1:

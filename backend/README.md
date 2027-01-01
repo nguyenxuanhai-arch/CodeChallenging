@@ -10,6 +10,7 @@ Các dịch vụ Spring Boot/Maven độc lập; mã nguồn đặt tại `src/m
 | [problem-service](problem-service/) | Bài tập và test case | 8083 |
 | [submission-service](submission-service/) | Bài nộp | 8084 |
 | [judging-service](judging-service/) | Bộ chấm | 8085 |
+| [learning-service](learning-service/) | Lớp và thành viên | 8086 |
 | [discovery-server](discovery-server/) | Eureka | 8761 |
 
 Tên và cổng được đối chiếu với cấu hình trong repo; bảng không chứng nhận chức năng đã nghiệm thu.
@@ -20,7 +21,7 @@ Tên và cổng được đối chiếu với cấu hình trong repo; bảng kh�
 - Chạy riêng từng service từ IDE với file `.env.local` trong thư mục service. Sau bước setup của platform, chạy `python platform_stack.py init-service-env` tại `infrastructure/docker/platform` để tạo các file còn thiếu. Nạp file của từng module trong cấu hình chạy và dùng profile `local,observe`. Ví dụ Auth kết nối PostgreSQL tại `127.0.0.1:15432` theo cấu hình Docker mặc định.
 - Để theo dõi bảy ứng dụng HTTPS bằng Grafana, dùng profile Spring `local,observe` và profile Docker Compose `monitoring` theo [hướng dẫn giám sát](../infrastructure/docker/observability/README.md).
 - [Hạ tầng Docker](../infrastructure/docker/platform/README.md) gồm PostgreSQL, RabbitMQ và Mailpit. Stack tích hợp dùng file .env riêng đặt cạnh Compose.
-- Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning và AI Tutor mới có DB dự phòng. Auth dùng Flyway trên schema auth_v1. Chỉ dùng dữ liệu giả.
+- Auth, User, Problem và Submission dùng DB riêng. Judging nhận việc từ broker, không có datasource. Learning dùng DB riêng cho lớp, nhóm và thành viên. AI Tutor mới có DB dự phòng. Auth dùng Flyway trên schema auth_v1. Chỉ dùng dữ liệu giả.
 - [SQL tham khảo](../infrastructure/database/reference-schema.sql) là lược đồ cũ giữ để đối chiếu, không phải migration và không được Compose tự nạp.
 
 ## Khởi động từ IntelliJ

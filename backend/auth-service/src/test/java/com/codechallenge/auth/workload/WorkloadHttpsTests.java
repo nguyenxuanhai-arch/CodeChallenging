@@ -34,6 +34,7 @@ import org.springframework.test.context.DynamicPropertySource;
 class WorkloadHttpsTests {
     private static final String PASSWORD = UUID.randomUUID().toString();
     private static final String PROBLEM = UUID.randomUUID().toString();
+    private static final String LEARNING = UUID.randomUUID().toString();
     private static final String WORKER = UUID.randomUUID().toString();
     private static final String SECOND = UUID.randomUUID().toString();
     private static HttpClient client;
@@ -72,6 +73,7 @@ class WorkloadHttpsTests {
         properties.add("server.ssl.key-store", () -> store.toUri().toString());
         properties.add("server.ssl.key-store-password", () -> PASSWORD);
         properties.add("identity.problem-secret", () -> PROBLEM);
+        properties.add("IDENTITY_LEARNING_SECRET", () -> LEARNING);
         properties.add("identity.judging-workers", () -> "worker-01:" + WORKER + ",worker-02:" + SECOND);
         var trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         trust.init(KeyStore.getInstance(store.toFile(), PASSWORD.toCharArray()));
@@ -136,6 +138,24 @@ class WorkloadHttpsTests {
         assertEquals("judging-worker-01", first.getClaimAsString("client_id"));
         var second = verify("judging-worker-02", SECOND, "test-suite:read", "problem-service", "judging-service");
         assertEquals("worker-02", second.getClaimAsString("workerId"));
+    }
+
+    @Test
+    void classroomEligibilityRequiresTheLearningAccountScopeOverHttps() throws Exception {
+        String path = "accounts/" + UUID.randomUUID() + "/classroom-eligibility";
+        var denied = client.send(request(path).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, denied.statusCode());
+        var wrong = token("learning-service", LEARNING, "session:inspect", 200);
+        var wrongScope = client.send(
+                request(path).header("Authorization", "Bearer " + wrong).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, wrongScope.statusCode());
+        var right = token("learning-service", LEARNING, "classroom:account:inspect", 200);
+        var eligible = client.send(
+                request(path).header("Authorization", "Bearer " + right).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, eligible.statusCode());
+        assertFalse(new ObjectMapper().readTree(eligible.body()).path("active").asBoolean());
     }
 
     @Test
