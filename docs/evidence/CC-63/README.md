@@ -40,6 +40,25 @@ Nguồn chuẩn của nhóm CodeChallenging trên Confluence, đối chiếu ng�
 
 Develop 9283bbe đã chứa CC-139. Merge tại 72d0f87 giữ route lớp học, dùng bộ kiểm phiên chung CC-63 cho classes và class-memberships. Bản kiểm AC1–AC3 mới vẫn đạt 72/72 phản hồi, ghi trong e2e.json. Gateway có 7 test đạt. Repository checks và D17 đạt. Không thay đổi Learning hay nghiệp vụ lớp.
 
-Jira CC-63 hiện có thêm AC Q25 về token exchange và permit Lab với CC-67. Đây là tiêu chí ngoài bốn AC được kiểm ở bản báo cáo cũ. Auth hiện chỉ nhận client_credentials tại SessionIntrospection.token. Learning chưa cung cấp API admissions mà Peers.permit của Submission gọi. Vì vậy chưa đủ nghiệm thu toàn bộ issue hoặc chuyển Done, dù AC4 lớp học đã có thể kiểm thực tế. Cần hoàn thành hợp đồng và provider permit Lab cùng kiểm thử ủy quyền theo D25; không thay thế bằng fixture.
+Jira CC-63 hiện có thêm AC Q25 về token exchange và permit Lab với CC-67. Đây là tiêu chí ngoài bốn AC được kiểm ở bản báo cáo cũ. Phần Auth token exchange đã được bổ sung trong lượt Q25 bên dưới. Learning chưa cung cấp API admissions mà Peers.permit của Submission gọi. Vì vậy chưa đủ nghiệm thu toàn bộ issue hoặc chuyển Done, dù AC4 lớp học đã có thể kiểm thực tế. Cần hoàn thành hợp đồng và provider permit Lab cùng kiểm thử ủy quyền theo D25; không thay thế bằng fixture.
 
 AC4 dùng Auth, Gateway và Learning thật cùng hai PostgreSQL 16 dùng một lần. Tài khoản giả được chuẩn bị bằng SQL, đăng nhập và thay đổi phân công qua API. Đã chạy verify_classroom.py trên Gateway hợp nhất CC-63 và CC-139. Kết quả 36/36 bao gồm cả bước thiết lập. Chưa có review độc lập cho HEAD này.
+
+
+## Q25 · Ranh giới triển khai
+
+Đối chiếu Jira, D25 §3.3–3.4 và RFC 8693 của IETF (Jones và cộng sự, tháng 01/2020, Standards Track), https://www.rfc-editor.org/rfc/rfc8693.html. RFC là nguồn giao thức, hợp đồng dự án quyết định caller và scope. Chỉ tham khảo đặc tả, không sao chép mã.
+
+| Đầu ra | Chủ công việc và tình trạng |
+| --- | --- |
+| Auth cấp token đại diện người dùng, kiểm phiên nguồn, caller, scope, đích | CC-63, đã triển khai. Submission Basic đúng credential, grant_type token-exchange, subject_token opaque, subject_token_type access_token, audience learning-service, scope submission:admission. |
+| JWT và kiểm lại ngữ cảnh phiên | CC-63. sub là UUID người dùng, act.sub là submission-service, sid là phiên nguồn, audience và scope cố định. TTL tối đa 60 giây, không vượt access_until nguồn. Chỉ Learning với session:inspect được introspect token này. Kiểm chữ ký, issuer, hạn và phiên hiện hành. Đổi role, khóa tài khoản hoặc thu hồi phiên nguồn vô hiệu quyền ở lần kiểm tiếp theo. |
+| Caller Submission xin ủy quyền khi nhận bài Lab | CC-67 đã có Peers.token dùng token exchange với phiên nguồn. Chưa có E2E permit thật vì chưa có provider Learning. |
+| Provider permit, phiên bản Lab và chính sách hạn | CC-141, phối hợp biên nhận và điểm theo CC-142. CC-67 ghi phụ thuộc hai task này trong AC tích hợp. Chưa có admissions ở Learning. CC-139 quản lý lớp, không phải provider permit Lab. |
+| JWT workload client_credentials và Worker | CC-163/CC-165. Không mở rộng các luồng này. Riêng submission:admission chuyển sang chỉ token exchange để tránh dùng danh tính workload thay người dùng. |
+
+Không nhận actor, role hoặc userId do caller khai để cấp ủy quyền. Không nhận actor_token, tham số trùng, query hoặc trường ngoài hợp đồng. Không nhận JWT đã ủy quyền làm nguồn để ủy quyền tiếp. Credential sai nhận 401, sai caller/đích/scope nhận 403, sai schema nhận 400. Phiên nguồn sai hoặc mất hiệu lực nhận 401. Introspection token mất hiệu lực trả active=false. Lỗi phụ thuộc không được chuyển thành active=true.
+
+Learning consumer phải kiểm JWKS, issuer, audience, actor, scope và exp, introspect trước quyết định mới, lấy sub đã xác minh và so sánh với người trong yêu cầu permit, rồi kiểm quyền Lab hiện hành ở nguồn. sid chỉ dùng truy vết và xác minh Auth. API này chưa chứng minh người dùng có quyền trên bất kỳ Lab nào. Không thêm route hay dữ liệu Lab dưới CC-63.
+
+Auth đạt 39/39 test với PostgreSQL 17 dùng một lần, JDK 21.0.9, lệnh mvnw.cmd -B -ntp -DfailIfNoTests=true verify. WorkloadHttpsTests.exchangesAndRevalidatesOverHttps cấp token qua TLS thật và introspect trước/sau thu hồi. AuthApiTests.delegationTracksSourceSessionAndRejectsEscalation kiểm caller, đích, scope, giả userId, đổi role, phiên thu hồi và chặn cấp admission bằng client_credentials. WorkloadTokensTests.delegatedClaimsExpiryAndKeyRotation kiểm sid, trần TTL, hết hạn và token từ khóa cũ. Không có lỗi hoặc ca bị bỏ qua. Repository checks và D17 đạt. Hợp đồng được kiểm cả hai grant và từ chối trường ngoài phạm vi. Các lượt E2E 72 và 36 trước đó không được tính là kết quả permit Lab hoặc test token exchange.

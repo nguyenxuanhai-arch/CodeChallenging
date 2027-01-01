@@ -76,7 +76,8 @@ class SessionIntrospection {
             @RequestParam String scope,
             jakarta.servlet.http.HttpServletRequest request) {
         if (request.getQueryString() != null
-                || request.getParameterMap().size() != 2
+                || request.getParameterMap().size()
+                        != ("urn:ietf:params:oauth:grant-type:token-exchange".equals(grant) ? 5 : 2)
                 || request.getParameterValues("scope").length != 1
                 || request.getParameterValues("grant_type").length != 1
                 || java.util.Collections.list(request.getHeaders("Authorization"))
@@ -95,6 +96,37 @@ class SessionIntrospection {
         } catch (IllegalArgumentException ex) {
             throw AuthError.denied();
         }
+        if ("urn:ietf:params:oauth:grant-type:token-exchange".equals(grant)) {
+            for (String name : java.util.List.of("subject_token", "subject_token_type", "audience")) {
+                if (request.getParameterValues(name) == null || request.getParameterValues(name).length != 1)
+                    throw AuthError.invalid();
+            }
+            if (!"submission-service".equals(client)
+                    || !"learning-service".equals(request.getParameter("audience"))
+                    || !"submission:admission".equals(scope)) throw new AuthError(403, "INVALID_SCOPE");
+            if (!"urn:ietf:params:oauth:token-type:access_token".equals(request.getParameter("subject_token_type")))
+                throw AuthError.invalid();
+            // No caller-supplied user ID, role or actor is accepted.
+            var principal = sessions.authenticate("Bearer " + request.getParameter("subject_token"));
+            var expires = sessions.accessExpiry(principal.session());
+            var issued = tokens.delegate(principal, expires);
+            return Map.of(
+                    "access_token",
+                    issued,
+                    "token_type",
+                    "Bearer",
+                    "issued_token_type",
+                    "urn:ietf:params:oauth:token-type:access_token",
+                    "expires_in",
+                    Math.max(
+                            0,
+                            Math.min(
+                                    WorkloadTokens.TTL,
+                                    java.time.Duration.between(java.time.Instant.now(), expires)
+                                            .toSeconds())),
+                    "scope",
+                    scope);
+        }
         if (!"client_credentials".equals(grant)) throw new AuthError(403, "INVALID_SCOPE");
         return Map.of(
                 "access_token", tokens.grant(client, scope), "token_type", "Bearer", "expires_in", WorkloadTokens.TTL);
@@ -111,6 +143,31 @@ class SessionIntrospection {
                 || request.getParameterValues("token") == null
                 || request.getParameterValues("token").length != 1) throw AuthError.invalid();
         try {
+            if (token.contains(".")) {
+                tokens.requireLearningInspector(auth);
+                if (!clients.containsKey("submission-service") || !clients.containsKey("learning-service"))
+                    throw AuthError.denied();
+                var delegated = tokens.delegation(token);
+                var principal = sessions.requireSession(java.util.UUID.fromString(delegated.getClaimAsString("sid")));
+                if (!principal.user().toString().equals(delegated.getSubject())) throw AuthError.denied();
+                return Map.of(
+                        "active",
+                        true,
+                        "sub",
+                        principal.user(),
+                        "roles",
+                        principal.roles(),
+                        "act",
+                        delegated.getClaim("act"),
+                        "aud",
+                        delegated.getAudience(),
+                        "scope",
+                        delegated.getClaimAsString("scope"),
+                        "sid",
+                        principal.session(),
+                        "exp",
+                        delegated.getExpiresAt().getEpochSecond());
+            }
             var principal = sessions.authenticate("Bearer " + token);
             return Map.of("active", true, "sub", principal.user(), "roles", principal.roles());
         } catch (AuthError ex) {

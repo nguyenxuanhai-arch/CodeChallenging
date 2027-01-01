@@ -448,6 +448,114 @@ class AuthApiTests {
                 .andExpect(jsonPath("$.roles", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("ADMIN"))));
     }
 
+    @org.springframework.test.context.DynamicPropertySource
+    static void delegationCredentials(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("IDENTITY_SUBMISSION_SECRET", () -> "submission-fixture-01234567890123456789");
+        registry.add("IDENTITY_LEARNING_SECRET", () -> "learning-fixture-01234567890123456789");
+    }
+
+    private ResultActions internal(String path, String client, String secret, java.util.Map<String, String> params)
+            throws Exception {
+        var builder = post("/internal/v1/" + path)
+                .secure(true)
+                .header(
+                        "Authorization",
+                        "Basic "
+                                + java.util.Base64.getEncoder()
+                                        .encodeToString((client + ":" + secret)
+                                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .contentType("application/x-www-form-urlencoded");
+        params.forEach((key, value) -> builder.param(key, value));
+        return mvc.perform(builder);
+    }
+
+    @Test
+    void delegationTracksSourceSessionAndRejectsEscalation() throws Exception {
+        active();
+        var grant = accounts.login(email, password);
+        var form = new java.util.HashMap<>(java.util.Map.of(
+                "grant_type",
+                "urn:ietf:params:oauth:grant-type:token-exchange",
+                "scope",
+                "submission:admission",
+                "subject_token",
+                grant.session().accessToken(),
+                "subject_token_type",
+                "urn:ietf:params:oauth:token-type:access_token",
+                "audience",
+                "learning-service"));
+        String caller = "submission-fixture-01234567890123456789";
+        String receiver = "learning-fixture-01234567890123456789";
+        var reply = internal("token", "submission-service", caller, form)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String delegated = json.readTree(reply).get("access_token").asText();
+        var issued = json.readTree(internal(
+                        "token",
+                        "learning-service",
+                        receiver,
+                        java.util.Map.of("grant_type", "client_credentials", "scope", "session:inspect"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString());
+        String inspector = "Bearer " + issued.get("access_token").asText();
+        inspect(inspector, delegated)
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.sub").value(grant.session().userId().toString()))
+                .andExpect(jsonPath("$.act.sub").value("submission-service"))
+                .andExpect(jsonPath("$.aud[0]").value("learning-service"))
+                .andExpect(jsonPath("$.scope").value("submission:admission"));
+        internal("token", "learning-service", receiver, form).andExpect(status().isForbidden());
+        internal("token", "submission-service", "wrong", form).andExpect(status().isUnauthorized());
+        form.put("audience", "problem-service");
+        internal("token", "submission-service", caller, form).andExpect(status().isForbidden());
+        form.put("audience", "learning-service");
+        form.put("scope", "profile:create");
+        internal("token", "submission-service", caller, form).andExpect(status().isForbidden());
+        form.put("scope", "submission:admission");
+        form.put("userId", java.util.UUID.randomUUID().toString());
+        internal("token", "submission-service", caller, form).andExpect(status().isBadRequest());
+        form.remove("userId");
+        var otherInspector = json.readTree(internal(
+                                "token",
+                                "submission-service",
+                                caller,
+                                java.util.Map.of("grant_type", "client_credentials", "scope", "session:inspect"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("access_token")
+                .asText();
+        inspect("Bearer " + otherInspector, delegated)
+                .andExpect(jsonPath("$.active").value(false));
+        db.update(
+                "insert into auth_v1.account_role(user_id,system_role,granted_by) values(?,'TEST',?)",
+                grant.session().userId(),
+                grant.session().userId());
+        inspect(inspector, delegated).andExpect(jsonPath("$.active").value(false));
+        var next = accounts.login(email, password).session();
+        form.put("subject_token", next.accessToken());
+        delegated = json.readTree(internal("token", "submission-service", caller, form)
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("access_token")
+                .asText();
+        sessions.revoke("Bearer " + next.accessToken(), next.sessionId().toString());
+        inspect(inspector, delegated).andExpect(jsonPath("$.active").value(false));
+        internal("token", "submission-service", caller, form).andExpect(status().isUnauthorized());
+        internal(
+                        "token",
+                        "submission-service",
+                        caller,
+                        java.util.Map.of("grant_type", "client_credentials", "scope", "submission:admission"))
+                .andExpect(status().isForbidden());
+    }
+
     private ResultActions inspect(String workload, String... tokens) throws Exception {
         return mvc.perform(post("/internal/v1/introspect")
                 .secure(true)
