@@ -346,12 +346,21 @@ test("CC-163 keeps workload issuance internal and binds a single scope", () => {
   const validate = ajv.compile(grant.requestBody.content["application/x-www-form-urlencoded"].schema);
   const form = { grant_type: "client_credentials", scope: "test-suite:read" };
   assert.ok(validate({ ...form, scope: "classroom:account:inspect" }));
-  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "submission:admission", "grade-source:read", "attempt:claim", "attempt-source:read", "attempt-result:write"]) {
+  for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "grade-source:read", "attempt:claim", "attempt-source:read", "attempt-result:write"]) {
     assert.ok(validate({ ...form, scope }));
   }
   for (const extra of [{ workerId: "other" }, { audience: "other" }, { grant_type: "password" },
     { scope: "profile:create" }, { scope: "test-suite:read lease:inspect" }]) {
     assert.equal(validate({ ...form, ...extra }), false);
+  }
+  const exchange = { grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+    scope: "submission:admission", subject_token: "fixture",
+    subject_token_type: "urn:ietf:params:oauth:token-type:access_token", audience: "learning-service" };
+  assert.ok(validate(exchange));
+  assert.equal(validate({ ...form, scope: "submission:admission" }), false);
+  for (const override of [{ audience: "problem-service" }, { scope: "profile:create" },
+    { subject_token_type: "jwt" }, { userId: "other" }, { actor_token: "other" }]) {
+    assert.equal(validate({ ...exchange, ...override }), false);
   }
   const token = ajv.compile(grant.responses[200].content["application/json"].schema);
   const reply = { token_type: "Bearer", access_token: "fixture", expires_in: 60 };

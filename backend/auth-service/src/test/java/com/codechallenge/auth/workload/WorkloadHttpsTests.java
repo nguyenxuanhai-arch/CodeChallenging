@@ -32,6 +32,7 @@ import org.springframework.test.context.DynamicPropertySource;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"server.ssl.enabled=true", "server.address=127.0.0.1", "server.ssl.key-store-type=PKCS12"})
 class WorkloadHttpsTests {
+    private static final String SUBMISSION = UUID.randomUUID().toString();
     private static final String PASSWORD = UUID.randomUUID().toString();
     private static final String PROBLEM = UUID.randomUUID().toString();
     private static final String LEARNING = UUID.randomUUID().toString();
@@ -74,6 +75,7 @@ class WorkloadHttpsTests {
         properties.add("server.ssl.key-store-password", () -> PASSWORD);
         properties.add("identity.problem-secret", () -> PROBLEM);
         properties.add("IDENTITY_LEARNING_SECRET", () -> LEARNING);
+        properties.add("IDENTITY_SUBMISSION_SECRET", () -> SUBMISSION);
         properties.add("identity.judging-workers", () -> "worker-01:" + WORKER + ",worker-02:" + SECOND);
         var trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         trust.init(KeyStore.getInstance(store.toFile(), PASSWORD.toCharArray()));
@@ -83,6 +85,52 @@ class WorkloadHttpsTests {
                 .sslContext(tls)
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.JdbcTemplate database;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    com.codechallenge.auth.session.application.SessionService sessions;
+
+    @org.junit.jupiter.api.Test
+    void exchangesAndRevalidatesOverHttps() throws Exception {
+        UUID user = UUID.randomUUID();
+        database.update("insert into auth_v1.account(user_id,state) values(?,'ACTIVE')", user);
+        var source = sessions.create(user).session();
+        String basic = Base64.getEncoder()
+                .encodeToString(("submission-service:" + SUBMISSION).getBytes(StandardCharsets.UTF_8));
+        String form = "grant_type=urn:ietf:params:oauth:grant-type:token-exchange"
+                + "&scope=submission:admission&audience=learning-service"
+                + "&subject_token_type=urn:ietf:params:oauth:token-type:access_token"
+                + "&subject_token=" + source.accessToken();
+        var response = client.send(
+                request("token")
+                        .header("Authorization", "Basic " + basic)
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(form))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode());
+        String delegated =
+                new ObjectMapper().readTree(response.body()).get("access_token").asText();
+        String inspector = token("learning-service", LEARNING, "session:inspect", 200);
+        for (boolean active : java.util.List.of(true, false)) {
+            if (!active)
+                sessions.revoke(
+                        "Bearer " + source.accessToken(), source.sessionId().toString());
+            var result = client.send(
+                    request("introspect")
+                            .header("Authorization", "Bearer " + inspector)
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .POST(HttpRequest.BodyPublishers.ofString("token=" + delegated))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, result.statusCode());
+            var json = new ObjectMapper().readTree(result.body());
+            assertEquals(active, json.get("active").asBoolean());
+            if (active) assertEquals(user.toString(), json.get("sub").asText());
+        }
     }
 
     private HttpRequest.Builder request(String path) {

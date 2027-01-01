@@ -2,6 +2,7 @@ package com.codechallenge.learning.classroom;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
@@ -23,9 +24,21 @@ class ClassroomIdentity {
     private final String secret;
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Actor(Boolean active, UUID sub, List<String> roles) {
+    record Actor(
+            Boolean active,
+            UUID sub,
+            List<String> roles,
+            JsonNode act,
+            JsonNode aud,
+            JsonNode scope,
+            JsonNode sid,
+            JsonNode exp) {
         boolean instructor() {
             return roles != null && roles.contains("INSTRUCTOR");
+        }
+
+        boolean userSession() {
+            return act == null && aud == null && scope == null && sid == null && exp == null;
         }
     }
 
@@ -75,6 +88,7 @@ class ClassroomIdentity {
                     .body(Actor.class);
             if (actor == null || actor.active() == null) throw ClassroomError.unavailable();
             if (!actor.active()) throw ClassroomError.unauthorized();
+            if (!actor.userSession()) throw ClassroomError.unauthorized();
             if (actor.sub() == null || actor.roles() == null) throw ClassroomError.unavailable();
             return actor;
         } catch (RestClientException ex) {

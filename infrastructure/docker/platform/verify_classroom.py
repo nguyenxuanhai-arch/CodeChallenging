@@ -97,6 +97,13 @@ def run(auth_process):
                         teacher_b, "FR-13 · Phân công trợ giảng")
     roster = b + "/memberships"
     case("FR-13 · Trợ giảng đọc nhóm được giao", roster, 200, headers=bearer(assistant))
+    case("CC-63 AC4 · Sinh viên A không đọc danh sách lớp A", a + "/memberships", 403,
+         headers=bearer(assistant))
+    case("CC-63 AC4 · Giả role không cấp quyền lớp A", a + "/memberships", 403,
+         headers=bearer(assistant, **{"X-Role": "INSTRUCTOR", "X-User-Id": teacher_a["userId"]}), target=LEARNING)
+    case("CC-63 AC4 · Gọi Learning trực tiếp đúng phân công", roster, 200,
+         headers=bearer(assistant), target=LEARNING)
+
     create(MEMBERSHIPS, {"code": invite(b, teacher_b)["code"]}, assistant, "FR-13 · Chặn trùng vai", 409)
     case("FR-13 · Thu hồi phân công", roster + "/" + assignment["membershipId"], 200, "PUT",
          {"role": "TEACHING_ASSISTANT", "state": "REMOVED", "groupIds": [], "reason": "Kết thúc phân công"},

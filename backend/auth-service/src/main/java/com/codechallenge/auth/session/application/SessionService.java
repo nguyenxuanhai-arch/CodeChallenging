@@ -27,6 +27,10 @@ public class SessionService {
         return repository.byAccess(Tokens.hash(bearer.substring(7)));
     }
 
+    public Instant accessExpiry(UUID id) {
+        return repository.accessExpiry(id);
+    }
+
     public Principal requireSession(UUID id) {
         return repository.byId(id);
     }

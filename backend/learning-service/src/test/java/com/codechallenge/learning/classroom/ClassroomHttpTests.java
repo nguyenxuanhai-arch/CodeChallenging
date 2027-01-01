@@ -249,7 +249,7 @@ class ClassroomHttpTests {
     }
 
     private ClassroomIdentity.Actor actor(UUID id, String... roles) {
-        return new ClassroomIdentity.Actor(true, id, List.of(roles));
+        return new ClassroomIdentity.Actor(true, id, List.of(roles), null, null, null, null, null);
     }
 
     private long memberCount(String clazz, UUID user) {

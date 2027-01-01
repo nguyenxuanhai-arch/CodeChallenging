@@ -380,6 +380,219 @@ class AuthApiTests {
     }
 
     @Test
+    void sessionOwnerCannotBeOverriddenByClient() throws Exception {
+        active();
+        var first = accounts.login(email, password).session();
+        email = UUID.randomUUID() + "@example.invalid";
+        active();
+        var other = accounts.login(email, password).session();
+        var bearer = "Bearer " + first.accessToken();
+        mvc.perform(get(BASE + "sessions")
+                        .header("Authorization", bearer)
+                        .header("X-User-Id", other.userId())
+                        .param("userId", other.userId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(
+                        jsonPath("$.items[0].sessionId").value(first.sessionId().toString()));
+        mvc.perform(delete(BASE + "sessions/" + other.sessionId())
+                        .header("Authorization", bearer)
+                        .header("X-User-Id", other.userId())
+                        .header("X-Role", "ADMIN"))
+                .andExpect(status().isNotFound());
+        assertEquals(
+                other.userId(),
+                sessions.authenticate("Bearer " + other.accessToken()).user());
+    }
+
+    private static final String PROBLEM_SECRET = UUID.randomUUID().toString();
+
+    @org.springframework.test.context.DynamicPropertySource
+    static void problemCredential(org.springframework.test.context.DynamicPropertyRegistry properties) {
+        properties.add("identity.problem-secret", () -> PROBLEM_SECRET);
+    }
+
+    @Test
+    void problemSeesOnlyCurrentSystemRoles() throws Exception {
+        active();
+        var id = accounts.login(email, password).session().userId();
+        var roles = java.util.List.of("ADMIN", "CONTENT_EDITOR", "CONTENT_TESTS", "CONTENT_PUBLISH");
+        for (var role : roles) {
+            db.update("insert into auth_v1.account_role(user_id,system_role,granted_by) values(?,?,?)", id, role, id);
+        }
+        var access = accounts.login(email, password).session().accessToken();
+        var basic = java.util.Base64.getEncoder()
+                .encodeToString(
+                        ("problem-service:" + PROBLEM_SECRET).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var grant = mvc.perform(post("/internal/v1/token")
+                        .secure(true)
+                        .header("Authorization", "Basic " + basic)
+                        .contentType("application/x-www-form-urlencoded")
+                        .param("grant_type", "client_credentials")
+                        .param("scope", "session:inspect"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var workload = "Bearer " + json.readTree(grant).get("access_token").asText();
+        inspect(workload, access)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sub").value(id.toString()))
+                .andExpect(jsonPath("$.roles", org.hamcrest.Matchers.containsInAnyOrder(roles.toArray(String[]::new))));
+        inspect(workload, access, access).andExpect(status().isBadRequest());
+        db.update("update auth_v1.account_role set revoked_at=now() where user_id=? and system_role='ADMIN'", id);
+        inspect(workload, access)
+                .andExpect(jsonPath("$.active").value(false))
+                .andExpect(jsonPath("$.roles").doesNotExist());
+        inspect(workload, accounts.login(email, password).session().accessToken())
+                .andExpect(jsonPath("$.roles", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("ADMIN"))));
+    }
+
+    @org.springframework.test.context.DynamicPropertySource
+    static void delegationCredentials(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("IDENTITY_SUBMISSION_SECRET", () -> "submission-fixture-01234567890123456789");
+        registry.add("IDENTITY_LEARNING_SECRET", () -> "learning-fixture-01234567890123456789");
+    }
+
+    private ResultActions internal(String path, String client, String secret, java.util.Map<String, String> params)
+            throws Exception {
+        var builder = post("/internal/v1/" + path)
+                .secure(true)
+                .header(
+                        "Authorization",
+                        "Basic "
+                                + java.util.Base64.getEncoder()
+                                        .encodeToString((client + ":" + secret)
+                                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .contentType("application/x-www-form-urlencoded");
+        params.forEach((key, value) -> builder.param(key, value));
+        return mvc.perform(builder);
+    }
+
+    @Test
+    void delegationTracksSourceSessionAndRejectsEscalation() throws Exception {
+        active();
+        var grant = accounts.login(email, password);
+        var form = new java.util.HashMap<>(java.util.Map.of(
+                "grant_type",
+                "urn:ietf:params:oauth:grant-type:token-exchange",
+                "scope",
+                "submission:admission",
+                "subject_token",
+                grant.session().accessToken(),
+                "subject_token_type",
+                "urn:ietf:params:oauth:token-type:access_token",
+                "audience",
+                "learning-service"));
+        String caller = "submission-fixture-01234567890123456789";
+        String receiver = "learning-fixture-01234567890123456789";
+        var reply = internal("token", "submission-service", caller, form)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String delegated = json.readTree(reply).get("access_token").asText();
+        var issued = json.readTree(internal(
+                        "token",
+                        "learning-service",
+                        receiver,
+                        java.util.Map.of("grant_type", "client_credentials", "scope", "session:inspect"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString());
+        String inspector = "Bearer " + issued.get("access_token").asText();
+        inspect(inspector, delegated)
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.sub").value(grant.session().userId().toString()))
+                .andExpect(jsonPath("$.act.sub").value("submission-service"))
+                .andExpect(jsonPath("$.aud[0]").value("learning-service"))
+                .andExpect(jsonPath("$.scope").value("submission:admission"));
+        internal("token", "learning-service", receiver, form).andExpect(status().isForbidden());
+        internal("token", "submission-service", "wrong", form).andExpect(status().isUnauthorized());
+        form.put("audience", "problem-service");
+        internal("token", "submission-service", caller, form).andExpect(status().isForbidden());
+        form.put("audience", "learning-service");
+        form.put("scope", "profile:create");
+        internal("token", "submission-service", caller, form).andExpect(status().isForbidden());
+        form.put("scope", "submission:admission");
+        form.put("userId", java.util.UUID.randomUUID().toString());
+        internal("token", "submission-service", caller, form).andExpect(status().isBadRequest());
+        form.remove("userId");
+        var otherInspector = json.readTree(internal(
+                                "token",
+                                "submission-service",
+                                caller,
+                                java.util.Map.of("grant_type", "client_credentials", "scope", "session:inspect"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("access_token")
+                .asText();
+        inspect("Bearer " + otherInspector, delegated)
+                .andExpect(jsonPath("$.active").value(false));
+        db.update(
+                "insert into auth_v1.account_role(user_id,system_role,granted_by) values(?,'TEST',?)",
+                grant.session().userId(),
+                grant.session().userId());
+        inspect(inspector, delegated).andExpect(jsonPath("$.active").value(false));
+        var next = accounts.login(email, password).session();
+        form.put("subject_token", next.accessToken());
+        delegated = json.readTree(internal("token", "submission-service", caller, form)
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("access_token")
+                .asText();
+        sessions.revoke("Bearer " + next.accessToken(), next.sessionId().toString());
+        inspect(inspector, delegated).andExpect(jsonPath("$.active").value(false));
+        internal("token", "submission-service", caller, form).andExpect(status().isUnauthorized());
+        internal(
+                        "token",
+                        "submission-service",
+                        caller,
+                        java.util.Map.of("grant_type", "client_credentials", "scope", "submission:admission"))
+                .andExpect(status().isForbidden());
+    }
+
+    private ResultActions inspect(String workload, String... tokens) throws Exception {
+        return mvc.perform(post("/internal/v1/introspect")
+                .secure(true)
+                .header("Authorization", workload)
+                .header("X-Roles", "ADMIN")
+                .contentType("application/x-www-form-urlencoded")
+                .param("token", tokens));
+    }
+
+    @Test
+    void classAssignmentFixtureChangesWithoutChangingAuthSession() throws Exception {
+        active();
+        var session = accounts.login(email, password).session();
+        String bearer = "Bearer " + session.accessToken();
+        // Learning fixture only. Auth supplies the subject, never the class assignment.
+        record Grant(UUID subject, String classroom, String group, String action) {}
+        var own = new Grant(session.userId(), "A", "A1", "READ_OWN");
+        var assistant = new Grant(session.userId(), "B", "B1", "READ_GROUP");
+        var grants = new java.util.HashSet<>(java.util.List.of(own, assistant));
+        java.util.function.Predicate<Grant> allowed = target -> {
+            var actor = sessions.authenticate(bearer);
+            assertTrue(actor.roles().isEmpty());
+            return grants.contains(new Grant(actor.user(), target.classroom(), target.group(), target.action()));
+        };
+        assertTrue(allowed.test(own));
+        assertFalse(allowed.test(new Grant(session.userId(), "A", "A1", "READ_GROUP")));
+        assertTrue(allowed.test(assistant));
+        assertFalse(allowed.test(new Grant(session.userId(), "B", "B2", "READ_GROUP")));
+        assertFalse(allowed.test(new Grant(session.userId(), "B", "B1", "PUBLISH_GRADES")));
+        grants.remove(assistant);
+        assertFalse(allowed.test(assistant));
+        assertTrue(allowed.test(own));
+        grants.add(assistant);
+        assertTrue(allowed.test(assistant));
+    }
+
+    @Test
     void lockedExpiredOrRoleChanged() throws Exception {
         active();
         var a = accounts.login(email, password);
