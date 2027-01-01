@@ -1,0 +1,34 @@
+{
+  "date": "2027-01-01",
+  "environment": "Isolated local Auth, PostgreSQL 16, Mailpit 1.35.1, Chromium over HTTPS loopback",
+  "passed": 20,
+  "checks": [
+    "Registration accepted by real Auth",
+    "Invalid email verification proof rejected",
+    "Email verified with Mailpit proof and browser-bound cookie",
+    "Incorrect password rejected",
+    "Login loads methods and sessions; last method removal disabled",
+    "Refresh cookie has HttpOnly, Secure and SameSite Strict",
+    "No token persisted in localStorage or sessionStorage",
+    "Provider linking requires recent reauthentication",
+    "Reauthentication keeps the same account accessible",
+    "Security view fits 320 CSS pixels",
+    "Logout after reauthentication ends the current server session",
+    "Invalid password reset proof rejected",
+    "Password reset succeeds with real test mail",
+    "Password change ends the client session",
+    "Login view fits 320 CSS pixels",
+    "Escape closes confirmation and restores focus",
+    "A revokes B; B cannot restore while A stays active",
+    "Two expired protected requests use exactly one real refresh",
+    "Tab reaches email, password and submit in reading order",
+    "Locked test account is rejected through keyboard form submission"
+  ],
+  "limits": [
+    "Google and GitHub provider completion tested with mocks only",
+    "No real provider credentials or production data used",
+    "Temporary web proxy connects directly to Auth; Gateway not covered",
+    "Profile delivery and Classroom backend integration not covered",
+    "No remote CI or independent acceptance review"
+  ]
+}

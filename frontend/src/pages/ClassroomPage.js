@@ -5,82 +5,15 @@ import {
   listClasses,
   listMembers,
   loadClass,
-  signIn,
-  signOut,
 } from '../features/classroom/classroomApi';
+import { useAuth } from '../features/auth';
 import ClassroomDetail from '../features/classroom/ClassroomDetail';
 import './ClassroomPage.css';
 
 const message = (error) =>
   error instanceof TypeError ? 'Không kết nối được dịch vụ. Hãy thử lại.' : error.message;
 
-function SignIn({ onSignIn, notice }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const active = useRef(null);
-  const email = useRef(null);
-
-  useEffect(() => () => active.current?.abort(), []);
-
-  async function submit(event) {
-    event.preventDefault();
-    if (active.current) return;
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const request = new AbortController();
-    active.current = request;
-    setBusy(true);
-    setError('');
-    try {
-      const session = await signIn(values.get('email'), values.get('password'), request.signal);
-      if (request.signal.aborted) return;
-      form.reset();
-      onSignIn(session);
-    } catch (failure) {
-      if (!request.signal.aborted) {
-        setError(message(failure));
-        email.current?.focus();
-      }
-    } finally {
-      if (!request.signal.aborted) setBusy(false);
-      active.current = null;
-    }
-  }
-
-  return (
-    <section className="classroom-signin" aria-labelledby="classroom-login">
-      <h2 id="classroom-login">Đăng nhập</h2>
-      {notice && <p role="status">{notice}</p>}
-      <form onSubmit={submit}>
-        <label>
-          Email
-          <input
-            ref={email}
-            name="email"
-            type="email"
-            autoComplete="username"
-            spellCheck={false}
-            required
-          />
-        </label>
-        <label>
-          Mật khẩu
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        {error && (
-          <p className="classroom-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="classroom-primary" type="submit" disabled={busy}>
-          {busy ? 'Đang đăng nhập…' : 'Đăng nhập'}
-        </button>
-      </form>
-    </section>
-  );
-}
-
-function ClassroomWorkspace({ session, onEnd }) {
+function ClassroomWorkspace({ session, client, onEnd }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get('class');
   const view = params.get('view') === 'members' ? 'members' : 'invites';
@@ -98,7 +31,7 @@ function ClassroomWorkspace({ session, onEnd }) {
   const currentClass = useRef(selected);
   const alive = useRef(true);
   const pages = useRef(null);
-  const token = session.accessToken;
+  const token = useMemo(() => (path, options) => client.request(path, options), [client]);
   const actions = useMemo(() => createActions(token), [token]);
 
   useEffect(() => {
@@ -229,10 +162,10 @@ function ClassroomWorkspace({ session, onEnd }) {
 
   async function endSession() {
     try {
-      await signOut(session);
+      await client.logout();
       onEnd('Đã đăng xuất.');
     } catch {
-      onEnd('Đã xóa phiên trên trang này. Chưa xác nhận thu hồi phiên ở máy chủ.');
+      setActionError('Chưa thu hồi được phiên trên máy chủ. Hãy thử đăng xuất lại.');
     }
   }
 
@@ -332,15 +265,8 @@ function ClassroomWorkspace({ session, onEnd }) {
 }
 
 export default function ClassroomPage() {
-  const [session, setSession] = useState(null);
-  const [notice, setNotice] = useState('');
-  const onEnd = useMemo(
-    () => (next) => {
-      setSession(null);
-      setNotice(next);
-    },
-    [],
-  );
+  const { session, ready, client, notice } = useAuth();
+  const onEnd = useMemo(() => (next) => client.clear(next), [client]);
 
   return (
     <div className="classroom-shell">
@@ -350,14 +276,24 @@ export default function ClassroomPage() {
       <header className="classroom-top">
         <Link to="/">CodeChallenging</Link>
         <span>Không gian giảng dạy</span>
+        <Link to="/auth">Tài khoản và phiên</Link>
       </header>
       <main id="classroom-main" className="classroom-content" tabIndex={-1}>
-        {session ? (
-          <ClassroomWorkspace key={session.sessionId} session={session} onEnd={onEnd} />
+        {!ready ? (
+          <p role="status">Đang kiểm tra phiên…</p>
+        ) : session ? (
+          <ClassroomWorkspace
+            key={session.sessionId}
+            session={session}
+            client={client}
+            onEnd={onEnd}
+          />
         ) : (
           <>
             <h1>Quản lý lớp</h1>
-            <SignIn onSignIn={setSession} notice={notice} />
+            {notice && <p role="status">{notice}</p>}
+            <p>Đăng nhập để xem các lớp bạn được phép truy cập.</p>
+            <Link to="/auth">Đăng nhập</Link>
           </>
         )}
       </main>

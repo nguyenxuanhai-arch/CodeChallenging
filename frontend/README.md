@@ -24,7 +24,7 @@ npm test -- --watchAll=false
 
 Trên PowerShell có thể dùng `npm.cmd`. Đây là các lệnh lấy từ package.json.
 
-Test mẫu “learn react” được bỏ vì không còn khớp giao diện. Bộ test hành vi frontend cần được xây dựng và tích hợp theo [CC-124](https://haixuan.atlassian.net/browse/CC-124); không dùng `--passWithNoTests` để công bố ứng dụng đã PASS.
+Test hành vi dùng React Testing Library và Jest. Mock kiểm tra cách client xử lý phản hồi; cần kiểm thử dịch vụ và trình duyệt để xác nhận tích hợp. Không dùng `--passWithNoTests` để công bố ứng dụng đã PASS.
 
 Đọc [hướng dẫn đóng góp](../CONTRIBUTING.md) trước khi tạo nhánh/PR.
 
@@ -43,3 +43,30 @@ Dependencies của preview được khóa bằng `package-lock.json` và không 
 | [Lucide React](https://github.com/lucide-icons/lucide) | Biểu tượng điều hướng và trạng thái. ISC. | Dự án Lucide. Có thể thay các icon tại layout và feature rồi gỡ package. |
 
 Giấy phép đối chiếu từ metadata của các package đã khóa.
+
+## Tài khoản và phiên
+
+Mở `/auth` để đăng nhập hoặc quản lý tài khoản. Query `view` hỗ trợ `login`,
+`register`, `verify`, `forgot`, `reset`, `password` và `security`.
+Màn hình cần phiên sẽ yêu cầu đăng nhập khi phiên không còn hợp lệ.
+
+- Đăng ký gửi email và mật khẩu theo hợp đồng Auth hiện có. Nhập mã thư trong
+  cùng trình duyệt để giữ cookie xác minh. Mã không được đưa vào URL.
+- Access token chỉ giữ trong bộ nhớ. Cookie refresh do máy chủ quản lý với
+  HttpOnly, Secure và SameSite. Tải lại trang khôi phục phiên qua refresh;
+  các request đồng thời dùng chung một lượt refresh và chỉ thử lại một lần.
+- Trang lớp học dùng cùng phiên với khu vực tài khoản. Đăng xuất, đổi tài khoản,
+  đổi mật khẩu và gỡ phương thức sẽ xóa dữ liệu riêng của phiên trước.
+- Google/GitHub mở cửa sổ nhà cung cấp. Cho phép popup và xác minh lại tài khoản
+  hiện hữu trước khi liên kết hoặc gỡ phương thức. Hủy trên trình duyệt đóng
+  cửa sổ; giao dịch chưa hoàn tất phía Auth hết hạn theo chính sách máy chủ.
+
+Để nối backend local, dùng HTTPS và cấu hình `CC_GATEWAY_ORIGIN` theo
+`src/setupProxy.js`, cùng origin web trong `AUTH_ORIGIN` của Auth. CRA hỗ trợ
+`HTTPS=true`, `SSL_CRT_FILE`, `SSL_KEY_FILE` trong file môi trường cục bộ.
+CA của Gateway phải được Node tin cậy; không tắt xác minh TLS.
+Không đưa cookie, mã xác minh, token hoặc thông tin nhà cung cấp vào file mẫu.
+
+[Auth API](../backend/auth-service/README.md) mô tả 14 thao tác, cookie và chính sách
+xác minh lại. [Bằng chứng kiểm thử](../docs/evidence/CC-59/README.md) phân biệt mock,
+trình duyệt với Auth thật và phần OAuth chưa chạy với nhà cung cấp thật.

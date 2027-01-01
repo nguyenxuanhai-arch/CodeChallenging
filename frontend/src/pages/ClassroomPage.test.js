@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ClassroomPage from './ClassroomPage';
+import { AuthProvider } from '../features/auth';
+import { createAuthClient } from '../features/auth/api/authClient';
 
 jest.mock('react-router-dom', () => {
   const { TextDecoder, TextEncoder } = jest.requireActual('util');
@@ -32,14 +34,16 @@ function response(data, status = 200, headers = {}) {
 }
 
 async function enter(path = '/classes') {
+  const client = createAuthClient();
+  await client.authenticate('gv@example.invalid', 'fixture-password');
+  client.initialize = () => Promise.resolve();
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <ClassroomPage />
-    </MemoryRouter>,
+    <AuthProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <ClassroomPage />
+      </MemoryRouter>
+    </AuthProvider>,
   );
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'gv@example.invalid' } });
-  fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'fixture-password' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
   await screen.findByRole('heading', { name: 'Lớp của tôi' });
 }
 
@@ -66,7 +70,10 @@ test('AC1 tạo lớp, phát và thu hồi mã rồi lưu trữ có xác nhận'
   fetch.mockImplementation(async (url, options) => {
     const method = options.method;
     if (url.endsWith('/auth/sessions')) {
-      return response({ sessionId: 'session', userId, accessToken: 'fixture' }, 201);
+      return response(
+        { sessionId: 'session', userId, accessToken: 'fixture', expiresAt: '2099-01-01T00:00:00Z' },
+        201,
+      );
     }
     if (url === '/api/v1/classes' && method === 'POST') {
       created = true;
@@ -137,7 +144,10 @@ test('FR-13 phân công đích danh và thu hồi bằng phiên bản thành vi�
   let removed = false;
   fetch.mockImplementation(async (url, options) => {
     if (url.endsWith('/auth/sessions')) {
-      return response({ sessionId: 'session', userId, accessToken: 'fixture' }, 201);
+      return response(
+        { sessionId: 'session', userId, accessToken: 'fixture', expiresAt: '2099-01-01T00:00:00Z' },
+        201,
+      );
     }
     if (url === '/api/v1/classes') return response({ items: [classInfo], nextCursor: null });
     if (url.endsWith('/invitations')) return response([]);
@@ -185,7 +195,10 @@ test('FR-13 phân công đích danh và thu hồi bằng phiên bản thành vi�
 test('Không cho thao tác quản lý khi API trả quyền chỉ đọc', async () => {
   fetch.mockImplementation(async (url) => {
     if (url.endsWith('/auth/sessions')) {
-      return response({ sessionId: 'session', userId, accessToken: 'fixture' }, 201);
+      return response(
+        { sessionId: 'session', userId, accessToken: 'fixture', expiresAt: '2099-01-01T00:00:00Z' },
+        201,
+      );
     }
     if (url === '/api/v1/classes') return response({ items: [classInfo], nextCursor: null });
     return response(classInfo, 200, { ETag: '"1"', 'X-Classroom-Manage': 'false' });

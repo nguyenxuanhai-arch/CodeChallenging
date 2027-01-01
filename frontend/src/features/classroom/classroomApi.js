@@ -52,11 +52,12 @@ class ClassroomRequestError extends Error {
 
 async function request(path, { token, method = 'GET', body, key, etag, signal, validate } = {}) {
   const headers = { Accept: 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (typeof token === 'string') headers.Authorization = `Bearer ${token}`;
   if (body) headers['Content-Type'] = 'application/json';
   if (key) headers['Idempotency-Key'] = key;
   if (etag) headers['If-Match'] = etag;
-  const response = await fetch(`${apiRoot}${path}`, {
+  const send = typeof token === 'function' ? token : fetch;
+  const response = await send(`${apiRoot}${path}`, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
