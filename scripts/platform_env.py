@@ -10,6 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 AUTH, USER, GATEWAY = "auth-service", "user-service", "api-gateway"
 PROBLEM, DISCOVERY = "problem-service", "discovery-server"
+LEARNING = "learning-service"
 SERVICES = (AUTH, USER, GATEWAY)
 KEYTOOL = shutil.which("keytool")
 TLS = ROOT / "backend/build/tls"
@@ -66,11 +67,13 @@ def generate(directory, ports):
             if name == GATEWAY:
                 env["IDENTITY_PEER_CERT"] = cert.as_uri()
     for name, key in [(USER, "IDENTITY_USER_SECRET"), (GATEWAY, "IDENTITY_GATEWAY_SECRET"),
-                      (PROBLEM, "IDENTITY_PROBLEM_SECRET")]:
+                      (PROBLEM, "IDENTITY_PROBLEM_SECRET"), (LEARNING, "IDENTITY_LEARNING_SECRET")]:
         if name in settings:
             settings[AUTH][key] = settings[name][key] = secrets.token_hex(32)
     if PROBLEM in settings:
         settings[PROBLEM]["PROBLEM_CURSOR_SECRET"] = secrets.token_hex(32)
+    if LEARNING in settings:
+        settings[LEARNING]["LEARNING_RESPONSE_SECRET"] = secrets.token_hex(32)
     return settings
 
 
@@ -94,7 +97,7 @@ def setup():
         legacy = read(module / ".env.identity") if (module / ".env.identity").exists() else {}
         additions = settings[name]
         for key in additions:
-            if (key.startswith("IDENTITY_") and key.endswith("_SECRET")) or key == "PROBLEM_CURSOR_SECRET":
+            if (key.startswith("IDENTITY_") and key.endswith("_SECRET")) or key in ("PROBLEM_CURSOR_SECRET", "LEARNING_RESPONSE_SECRET"):
                 additions[key] = current.get(key) or legacy.get(key) or additions[key]
         if name == AUTH and not current.get("AUTH_ORIGIN"):
             additions["AUTH_ORIGIN"] = legacy.get("AUTH_ORIGIN") or f"https://localhost:{base[GATEWAY]['SERVER_PORT']}"

@@ -23,6 +23,10 @@ Bộ kiểm tra repository kiểm riêng từng tệp, ranh giới quyền và f
 
 CC-77 bổ sung `GET /internal/v1/submission/judging-runs/{judgingRunId}/attempts/{attemptId}/execution-config` trong Internal 1.4.0. Worker dùng token `attempt-source:read` và lease hiện hành để đọc cấu hình đã ghim. Claim, kiểm tra lease và API đọc mã giữ schema cũ.
 
+## Classroom · CC-139
+
+[API Classroom 1.0.0](http/v1/classroom.openapi.json) giữ HTTP v1 theo [D21 §3.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888). CC-139 bổ sung danh sách mã mời không chứa mã, tạo và đọc nhóm, cấp trợ giảng lần đầu. [Auth Workload 1.2.0](http/v1/auth-workload.openapi.json) cho Learning xác minh phiên hiện hành và xác nhận tài khoản đích qua scope riêng. [Hướng dẫn Learning](../learning-service/README.md).
+
 ## Kiểm tra hợp đồng
 
 Chạy từ thư mục gốc sau khi cài dependency tooling đã khóa.

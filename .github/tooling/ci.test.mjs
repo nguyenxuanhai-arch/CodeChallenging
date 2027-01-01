@@ -88,6 +88,8 @@ test("both sides of move, deletion, shared contract and fallback", () => {
   assert.ok(submission.jobs.includes("migration") && submission.modules.includes("submission-service"));
   const judging = plan(["backend/judging-service/src/main/resources/db/migration/V1__judging_inbox.sql"]);
   assert.ok(judging.jobs.includes("migration") && judging.modules.includes("judging-service"));
+  const classroom = plan(["backend/learning-service/src/main/resources/db/migration/V1__classroom.sql"]);
+  assert.ok(classroom.jobs.includes("migration") && classroom.modules.includes("learning-service"));
   assert.throws(() => plan(["backend/gateway-service/src/main/resources/db/migration/V1.sql"]),
     /Missing database upgrade fixture for gateway-service/);
   const old = "backend/submission-service/removed.java";

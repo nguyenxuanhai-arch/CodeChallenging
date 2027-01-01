@@ -331,13 +331,21 @@ covered.add("backend/contracts/" + workloadFile);
 
 test("CC-163 keeps workload issuance internal and binds a single scope", () => {
   const api = readJson(workloadFile);
-  assert.deepEqual(Object.keys(api.paths).sort(), ["/internal/v1/jwks", "/internal/v1/token"]);
+  assert.deepEqual(Object.keys(api.paths).sort(), [
+    "/internal/v1/accounts/{userId}/classroom-eligibility", "/internal/v1/jwks", "/internal/v1/token",
+  ]);
+  const eligibility = api.paths["/internal/v1/accounts/{userId}/classroom-eligibility"].get;
+  assert.deepEqual(eligibility.security, [{ learningWorkload: [] }]);
+  const eligible = ajv.compile(eligibility.responses[200].content["application/json"].schema);
+  assert.ok(eligible({ active: true }));
+  assert.equal(eligible({ active: true, email: "fixture@example.invalid" }), false);
   assert.equal(api.servers[0].url, "https://auth-service");
   const grant = api.paths["/internal/v1/token"].post;
   assert.deepEqual(grant.security, [{ clientBasic: [] }]);
   assert.equal(api.components.securitySchemes.clientBasic.scheme, "basic");
   const validate = ajv.compile(grant.requestBody.content["application/x-www-form-urlencoded"].schema);
   const form = { grant_type: "client_credentials", scope: "test-suite:read" };
+  assert.ok(validate({ ...form, scope: "classroom:account:inspect" }));
   for (const scope of ["session:inspect", "test-suite:read", "lease:inspect", "test-suite:verify", "submission:config", "submission:admission", "grade-source:read", "attempt:claim", "attempt-source:read", "attempt-result:write"]) {
     assert.ok(validate({ ...form, scope }));
   }
@@ -353,6 +361,31 @@ test("CC-163 keeps workload issuance internal and binds a single scope", () => {
   const keys = ajv.compile(api.paths["/internal/v1/jwks"].get.responses[200].content["application/json"].schema);
   assert.ok(keys({ keys: [{ kty: "RSA", kid: "test", n: "fixture", e: "AQAB" }] }));
   assert.equal(keys({ keys: [] }), false);
+});
+
+const classroomFile = "http/v1/classroom.openapi.json";
+covered.add("backend/contracts/" + classroomFile);
+
+test("CC-139 exposes only session-protected Classroom operations and validates reserved fields", () => {
+  const spec = readJson(classroomFile);
+  const operations = {};
+  for (const [path, methods] of Object.entries(spec.paths)) {
+    assert.ok(path.startsWith("/api/v1/"));
+    for (const [method, operation] of Object.entries(methods)) {
+      assert.deepEqual(operation.security, [{ userBearer: [] }]);
+      operations[operation.operationId] = method.toUpperCase() + " " + path;
+    }
+  }
+  assert.deepEqual(operations, contractCatalog.classroom.operations);
+  const schema = spec.components.schemas;
+  const join = ajv.compile(schema.JoinInput);
+  const invite = ajv.compile(schema.InviteSummary);
+  assert.ok(join({ code: "fixture-classroom-code" }));
+  assert.equal(join({ code: "fixture-classroom-code", userId: "injected" }), false);
+  const meta = { invitationId: "8ec8ca76-7873-4a18-a71b-0b6299f33ed1",
+    expiresAt: "2027-01-01T12:00:00Z", revokedAt: null, state: "ACTIVE" };
+  assert.ok(invite(meta));
+  assert.equal(invite({ ...meta, code: "fixture-classroom-code" }), false);
 });
 
 function checkCoverage(files, contents = path => checkoutContents(resolve(root, path))) {

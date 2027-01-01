@@ -67,6 +67,26 @@ class ProfileRoutes {
                         .method(HttpMethod.GET, HttpMethod.POST)
                         .filters(f -> f.filter(session))
                         .uri("lb:https://submission-service"))
+                .route("classroom-v1", r -> r.path(
+                                "/api/v1/classes",
+                                "/api/v1/classes/*",
+                                "/api/v1/classes/*/archivals",
+                                "/api/v1/classes/*/invitations",
+                                "/api/v1/classes/*/invitations/*",
+                                "/api/v1/classes/*/groups",
+                                "/api/v1/classes/*/memberships",
+                                "/api/v1/classes/*/memberships/*",
+                                "/api/v1/classes/*/me/membership",
+                                "/api/v1/classes/*/teaching-assistant-assignments",
+                                "/api/v1/class-memberships")
+                        .and()
+                        .method(HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE)
+                        .filters(f -> f.filter(session)
+                                .removeRequestHeader("X-User-Id")
+                                .removeRequestHeader("X-User-Roles")
+                                .removeRequestHeader("X-Roles")
+                                .removeRequestHeader("X-Role"))
+                        .uri("lb:https://learning-service"))
                 .build();
     }
 
