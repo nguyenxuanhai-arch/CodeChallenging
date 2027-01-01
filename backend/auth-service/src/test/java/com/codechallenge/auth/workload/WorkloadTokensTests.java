@@ -17,6 +17,27 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 class WorkloadTokensTests {
     @Test
+    void delegatedClaimsExpiryAndKeyRotation() throws Exception {
+        var tokens = new WorkloadTokens();
+        var p = new com.codechallenge.auth.session.domain.Principal(
+                UUID.randomUUID(), UUID.randomUUID(), false, java.util.List.of());
+        var expiry = java.time.Instant.now().plusSeconds(30);
+        var token = tokens.delegate(p, expiry);
+        var jwt = tokens.delegation(token);
+        org.junit.jupiter.api.Assertions.assertEquals(p.session().toString(), jwt.getClaimAsString("sid"));
+        org.junit.jupiter.api.Assertions.assertTrue(!jwt.getExpiresAt().isAfter(expiry));
+        assertThrows(AuthError.class, () -> new WorkloadTokens().delegation(token));
+        assertThrows(AuthError.class, () -> tokens.delegation(tokens.grant("submission-service", "submission:config")));
+        assertThrows(
+                AuthError.class,
+                () -> tokens.delegate(p, java.time.Instant.now().minusSeconds(1)));
+        assertThrows(AuthError.class, () -> tokens.grant("submission-service", "submission:admission"));
+        var shortToken = tokens.delegate(p, java.time.Instant.now().plusMillis(100));
+        Thread.sleep(150);
+        assertThrows(AuthError.class, () -> tokens.delegation(shortToken));
+    }
+
+    @Test
     void deniesInvalidRegistrationsAndCrossServiceGrants() throws Exception {
         var tokens = new WorkloadTokens();
         var user = UUID.randomUUID().toString();
@@ -95,8 +116,7 @@ class WorkloadTokensTests {
     @Test
     void submissionAndLearningHaveDistinctGrants() throws Exception {
         var tokens = new WorkloadTokens();
-        var grants =
-                java.util.Map.of("submission:config", "problem-service", "submission:admission", "learning-service");
+        var grants = java.util.Map.of("submission:config", "problem-service");
         for (var entry : grants.entrySet()) {
             var jwt = com.nimbusds.jwt.SignedJWT.parse(tokens.grant("submission-service", entry.getKey()));
             var claims = jwt.getJWTClaimsSet();

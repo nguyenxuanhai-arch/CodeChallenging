@@ -26,6 +26,13 @@ public class SessionRepository {
         return resolve("s.refresh_verifier=?", hash);
     }
 
+    public Instant accessExpiry(UUID id) {
+        return db.queryForObject(
+                "select access_until from auth_v1.auth_session where session_id=?",
+                (r, n) -> r.getTimestamp(1).toInstant(),
+                id);
+    }
+
     public Principal byId(UUID id) {
         return resolve("s.session_id=?", id);
     }

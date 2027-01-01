@@ -58,7 +58,7 @@ public class WorkloadTokens {
             return issue(client, "auth-service", scope);
         } else if ("submission-service".equals(client)) {
             if ("submission:config".equals(scope)) return issue(client, "problem-service", scope);
-            if ("submission:admission".equals(scope)) return issue(client, "learning-service", scope);
+
         } else if ("learning-service".equals(client)) {
             if ("grade-source:read".equals(scope)) return issue(client, "submission-service", scope);
             if ("classroom:account:inspect".equals(scope)) return issue(client, "auth-service", scope);
@@ -67,6 +67,49 @@ public class WorkloadTokens {
             if ("test-suite:verify".equals(scope)) return issue(client, "judging-service", scope);
         }
         throw new AuthError(403, "INVALID_SCOPE");
+    }
+
+    String delegate(com.codechallenge.auth.session.domain.Principal principal, Instant accessExpiry) {
+        Instant now = Instant.now();
+        Instant expires = accessExpiry.isBefore(now.plusSeconds(TTL)) ? accessExpiry : now.plusSeconds(TTL);
+        if (!expires.isAfter(now)) throw AuthError.denied();
+        var claims = JwtClaimsSet.builder()
+                .issuer("auth-service")
+                .subject(principal.user().toString())
+                .audience(List.of("learning-service"))
+                .issuedAt(now)
+                .expiresAt(expires)
+                .id(UUID.randomUUID().toString())
+                .claim("scope", "submission:admission")
+                .claim("act", Map.of("sub", "submission-service"))
+                .claim("sid", principal.session().toString())
+                .build();
+        return encoder.encode(JwtEncoderParameters.from(
+                        JwsHeader.with(SignatureAlgorithm.RS256)
+                                .keyId(key.getKeyID())
+                                .build(),
+                        claims))
+                .getTokenValue();
+    }
+
+    org.springframework.security.oauth2.jwt.Jwt delegation(String value) {
+        try {
+            var jwt = decoder.decode(value);
+            if (!List.of("learning-service").equals(jwt.getAudience())
+                    || !"submission:admission".equals(jwt.getClaimAsString("scope"))
+                    || !Map.of("sub", "submission-service").equals(jwt.getClaim("act"))
+                    || jwt.getExpiresAt() == null
+                    || !jwt.getExpiresAt().isAfter(Instant.now())) throw AuthError.denied();
+            UUID.fromString(jwt.getSubject());
+            UUID.fromString(jwt.getClaimAsString("sid"));
+            return jwt;
+        } catch (JwtException | IllegalArgumentException ex) {
+            throw AuthError.denied();
+        }
+    }
+
+    void requireLearningInspector(String authorization) {
+        requireAuthScope(authorization, List.of("learning-service"), "session:inspect");
     }
 
     private String issue(String subject, String audience, String scope) {

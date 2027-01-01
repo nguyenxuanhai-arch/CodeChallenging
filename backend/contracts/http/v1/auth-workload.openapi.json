@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Auth workload API",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "CC-163, CC-139 · D21 §4, D25 §3.3. Chỉ gọi nội bộ qua HTTPS."
   },
   "servers": [
@@ -15,7 +15,7 @@
       "post": {
         "operationId": "issueWorkloadToken",
         "summary": "Cấp JWT RS256 cho đúng client và thao tác",
-        "description": "Auth suy ra audience từ scope. session:inspect dành cho Gateway, User, Problem, Submission và Learning tới Auth. Submission dùng submission:config tới Problem và submission:admission tới Learning. Learning dùng grade-source:read tới Submission và classroom:account:inspect tới Auth. Permit nộp Lab cần thêm ủy quyền CC-63. Problem gọi Submission với lease:inspect và Judging với test-suite:verify. Các scope attempt:claim, attempt-source:read và attempt-result:write dành riêng cho Worker đã đăng ký tới Submission. Chỉ client judging-<workerId> đã đăng ký được xin test-suite:read tới Problem, sub=judging-service, client_id và workerId do Auth xác định. Không nhận query, tham số lặp hoặc trường khác.",
+        "description": "Auth suy ra audience từ scope. session:inspect dành cho Gateway, User, Problem, Submission và Learning tới Auth. Submission dùng submission:config tới Problem. Learning dùng grade-source:read tới Submission và classroom:account:inspect tới Auth. CC-63 cấp submission:admission chỉ bằng token exchange cho Submission đại diện phiên người dùng tới Learning. JWT có sub, act.sub=submission-service, aud=learning-service, scope, sid, exp. Thời hạn tối đa 60 giây và không vượt access token nguồn. Learning phải kiểm chữ ký, issuer, audience, actor, scope, hạn và introspect qua Auth trước quyết định mới, rồi kiểm quyền Lab tại nguồn. Không nhận userId/role do caller khai. Problem gọi Submission với lease:inspect và Judging với test-suite:verify. Các scope attempt:claim, attempt-source:read và attempt-result:write dành riêng cho Worker đã đăng ký tới Submission. Chỉ client judging-<workerId> đã đăng ký được xin test-suite:read tới Problem, sub=judging-service, client_id và workerId do Auth xác định. Không nhận query, tham số lặp hoặc trường khác.",
         "security": [
           {
             "clientBasic": []
@@ -26,34 +26,70 @@
           "content": {
             "application/x-www-form-urlencoded": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "grant_type",
-                  "scope"
-                ],
-                "properties": {
-                  "grant_type": {
-                    "type": "string",
-                    "const": "client_credentials"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "grant_type",
+                      "scope"
+                    ],
+                    "properties": {
+                      "grant_type": {
+                        "type": "string",
+                        "const": "client_credentials"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "session:inspect",
+                          "lease:inspect",
+                          "test-suite:verify",
+                          "test-suite:read",
+                          "attempt:claim",
+                          "attempt-source:read",
+                          "attempt-result:write",
+                          "submission:config",
+                          "grade-source:read",
+                          "classroom:account:inspect"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
                   },
-                  "scope": {
-                    "type": "string",
-                    "enum": [
-                      "session:inspect",
-                      "lease:inspect",
-                      "test-suite:verify",
-                      "test-suite:read",
-                      "attempt:claim",
-                      "attempt-source:read",
-                      "attempt-result:write",
-                      "submission:config",
-                      "submission:admission",
-                      "grade-source:read",
-                      "classroom:account:inspect"
-                    ]
+                  {
+                    "type": "object",
+                    "required": [
+                      "grant_type",
+                      "scope",
+                      "subject_token",
+                      "subject_token_type",
+                      "audience"
+                    ],
+                    "properties": {
+                      "grant_type": {
+                        "type": "string",
+                        "const": "urn:ietf:params:oauth:grant-type:token-exchange"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "const": "submission:admission"
+                      },
+                      "subject_token": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "subject_token_type": {
+                        "type": "string",
+                        "const": "urn:ietf:params:oauth:token-type:access_token"
+                      },
+                      "audience": {
+                        "type": "string",
+                        "const": "learning-service"
+                      }
+                    },
+                    "additionalProperties": false
                   }
-                },
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -77,11 +113,20 @@
                     },
                     "expires_in": {
                       "type": "integer",
-                      "const": 60
+                      "minimum": 0,
+                      "maximum": 60
                     },
                     "token_type": {
                       "type": "string",
                       "const": "Bearer"
+                    },
+                    "issued_token_type": {
+                      "type": "string",
+                      "const": "urn:ietf:params:oauth:token-type:access_token"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "const": "submission:admission"
                     }
                   },
                   "additionalProperties": false

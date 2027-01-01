@@ -15,7 +15,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-from platform_env import AUTH, USER, GATEWAY, KEYTOOL, ROOT, SERVICES, generate
+from platform_env import AUTH, USER, GATEWAY, PROBLEM, KEYTOOL, ROOT, SERVICES, generate
 
 
 def docker(*args):
@@ -29,8 +29,15 @@ def container(image, ports, *args):
     return cid, [int(docker("port", cid, str(port) + "/tcp").split(":")[-1]) for port in ports]
 
 
+SUBMISSION = "submission-service"
+
+
+def database(service):
+    return "problem_test" if service == PROBLEM else "identity_test"
+
+
 def sql(service, query):
-    return docker("exec", databases[service], "psql", "-U", "postgres", "-d", "identity_test",
+    return docker("exec", databases[service], "psql", "-U", "postgres", "-d", database(service),
                   "-v", "ON_ERROR_STOP=1", "-Atqc", query)
 
 
@@ -85,7 +92,9 @@ def stop(process):
 
 
 def start(service):
-    jar, = (ROOT / "backend" / service / "target").glob("*.jar")
+    root = getattr(globals().get("args"), "cc63", None) if service in (GATEWAY, PROBLEM) else None
+    root = root or ROOT
+    jar, = (root / "backend" / service / "target").glob("*.jar")
     java = Path(KEYTOOL).resolve().with_name("java.exe" if os.name == "nt" else "java")
     log = cleanup.enter_context((folder / (service + ".log")).open("ab"))
     process = subprocess.Popen([str(java), "-XX:TieredStopAtLevel=1", "-jar", str(jar)],
@@ -234,6 +243,7 @@ if __name__ == "__main__":
         raise RuntimeError("Run without -O")
     parser = argparse.ArgumentParser()
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--cc63', type=Path, help="Build root for Problem and Gateway (use . on integrated develop)")
     args = parser.parse_args()
     correlation = []
     runtime = {k: v for k, v in os.environ.items() if k.upper() in
@@ -241,22 +251,32 @@ if __name__ == "__main__":
     with contextlib.ExitStack() as cleanup:
         folder = Path(cleanup.enter_context(tempfile.TemporaryDirectory())).resolve()
         ports = {}
+        services = (*SERVICES, PROBLEM, SUBMISSION) if args.cc63 else SERVICES
         with contextlib.ExitStack() as bindings:
-            for service in SERVICES:
+            for service in services:
                 sock = bindings.enter_context(socket.socket())
                 sock.bind(("127.0.0.1", 0))
                 ports[service] = sock.getsockname()[1]
         settings = generate(folder / "keys", ports)
+        if args.cc63:
+            settings[AUTH]["IDENTITY_SUBMISSION_SECRET"] = settings[SUBMISSION]["IDENTITY_SUBMISSION_SECRET"] = secrets.token_hex(32)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         databases = {}
-        for service in SERVICES:
+        for service in services:
+            if args.cc63:
+                registry = json.loads(settings[service]["SPRING_APPLICATION_JSON"])
+                registry["spring.cloud.discovery.client.simple.instances.problem-service[0].uri"] = (
+                    f"https://127.0.0.1:{ports[PROBLEM]}")
+                registry["spring.cloud.discovery.client.simple.instances.submission-service[0].uri"] = (
+                    f"https://127.0.0.1:{ports[SUBMISSION]}")
+                settings[service]["SPRING_APPLICATION_JSON"] = json.dumps(registry)
             tls.load_verify_locations(cafile=str(folder / "keys" / "ca.pem"))
             if service == GATEWAY:
                 continue
             os.environ["POSTGRES_PASSWORD"] = secrets.token_hex(32)
             databases[service], (pg,) = container("postgres:17", [5432], "-e", "POSTGRES_PASSWORD",
-                                                  "-e", "POSTGRES_DB=identity_test")
-            settings[service].update(SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{pg}/identity_test",
+                                                  "-e", "POSTGRES_DB=" + database(service))
+            settings[service].update(SPRING_DATASOURCE_URL=f"jdbc:postgresql://127.0.0.1:{pg}/{database(service)}",
                                      DB_USERNAME="postgres", DB_PASSWORD=os.environ.pop("POSTGRES_PASSWORD"))
         _, (smtp, mail) = container("axllent/mailpit:v1.35.1", [1025, 8025])
         settings[AUTH].update(SPRING_MAIL_HOST="127.0.0.1", SPRING_MAIL_PORT=str(smtp), AUTH_SMTP_STARTTLS="false")
@@ -265,7 +285,18 @@ if __name__ == "__main__":
                                    "-U", "postgres", "-d", "identity_test"], capture_output=True).returncode == 0
         wait(postgres_ready)
         sql(USER, "create table public.legacy_probe(value text); insert into public.legacy_probe values ('preserve')")
-        report = exercise()
+        if args.cc63:
+            from verify_authorization import prepare_submission
+            processes = {name: start(name) for name in services if name != SUBMISSION}
+            ready(PROBLEM)
+            prepare_submission(sys.modules[__name__])
+            processes[SUBMISSION] = start(SUBMISSION)
+            for name in services:
+                ready(name)
+            from verify_authorization import exercise_authorization
+            report = exercise_authorization(sys.modules[__name__], processes)
+        else:
+            report = exercise()
     if args.report:
         with args.report.open('x', encoding='utf-8') as output:
             json.dump(report, output)
