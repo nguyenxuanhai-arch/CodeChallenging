@@ -236,6 +236,9 @@ function ClassroomWorkspace({ session, client, onEnd }) {
           )}
         </aside>
         <section className="classroom-main" aria-label="Chi tiết lớp">
+          {selected && ready && (
+            <Link to={'/classes/' + encodeURIComponent(selected) + '/labs'}>Mở Lab của lớp</Link>
+          )}
           {!selected && <p>Chọn lớp để quản lý mã mời và thành viên.</p>}
           {selected && !ready && !detailError && <p role="status">Đang tải chi tiết lớp…</p>}
           {selected && detailError && (

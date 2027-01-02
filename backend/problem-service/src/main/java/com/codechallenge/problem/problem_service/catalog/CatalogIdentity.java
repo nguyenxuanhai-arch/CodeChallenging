@@ -1,6 +1,9 @@
 package com.codechallenge.problem.problem_service.catalog;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
@@ -17,6 +20,7 @@ import org.springframework.web.client.RestClientException;
 
 @Service
 public class CatalogIdentity {
+    private static final ObjectReader SESSION = new ObjectMapper().readerFor(Inspection.class);
     private final RestClient auth;
     private final String secret;
 
@@ -80,12 +84,15 @@ public class CatalogIdentity {
                     .headers(h -> h.setBearerAuth(grant.value()))
                     .body(form)
                     .retrieve()
-                    .body(Inspection.class);
-            if (result == null || result.active() == null) throw CatalogError.unavailable();
-            if (!result.active()) throw CatalogError.unauthorized();
-            if (result.sub() == null) throw CatalogError.unavailable();
-            return result;
-        } catch (RestClientException | IllegalStateException e) {
+                    .body(JsonNode.class);
+            if (result == null) throw CatalogError.unavailable();
+            if (result.has("act") || result.has("scope") || result.has("aud")) throw CatalogError.unauthorized();
+            var session = SESSION.<Inspection>readValue(result);
+            if (session == null || session.active() == null) throw CatalogError.unavailable();
+            if (!session.active()) throw CatalogError.unauthorized();
+            if (session.sub() == null) throw CatalogError.unavailable();
+            return session;
+        } catch (RestClientException | IllegalStateException | java.io.IOException e) {
             throw CatalogError.unavailable();
         }
     }

@@ -402,6 +402,49 @@ function checkCoverage(files, contents = path => checkoutContents(resolve(root, 
   assert.deepEqual(missing, [], "Unvalidated contract(s): " + missing.join(", "));
 }
 
+for (const file of ["http/v1/labs.openapi.json", "http/v1/lab-internal.openapi.json"])
+  covered.add("backend/contracts/" + file);
+
+test("CC-141 Lab contracts keep public configuration separate from internal test references", () => {
+  const spec = readJson("http/v1/labs.openapi.json");
+  assertLocalReferences(spec);
+  for (const [path, methods] of Object.entries(spec.paths)) {
+    assert.ok(path.startsWith("/api/v1/classes/"));
+    for (const op of Object.values(methods)) assert.deepEqual(op.security, [{ userBearer: [] }]);
+  }
+  const input = ajv.compile({ $defs: fixtureSchema(spec.components.schemas), $ref: "#/$defs/LabInput" });
+  const sample = { title: "Lab giả", opensAt: "2027-01-01T01:00:00Z", deadlineAt: "2027-01-01T02:00:00Z",
+    timeZone: "Asia/Ho_Chi_Minh", maxScore: "10", audienceMembershipIds: ["fixture-member"],
+    items: [{ problemVersionId: "fixture-version", mode: "SUBTASK", maxScore: "10", languages: ["C"],
+      aiPolicy: { preset: "OFF", allowedFunctions: [], maxHintLevel: 0, reason: "Bài vận dụng" },
+      weights: [{ groupKey: "basic", weight: "10" }] }] };
+  assert.ok(input(sample), JSON.stringify(input.errors));
+  assert.equal(input({ ...sample, userId: "injected" }), false);
+  assert.equal(input({ ...sample, items: [{ ...sample.items[0], testRefs: ["hidden-test"] }] }), false);
+  assert.equal(input({ ...sample, items: [{ ...sample.items[0], aiPolicy: {
+    preset: "OFF", allowedFunctions: ["AI-04"], maxHintLevel: 0, reason: "Không hợp lệ" } }] }), false);
+  const internal = readJson("http/v1/lab-internal.openapi.json");
+  assertLocalReferences(internal);
+  for (const [path, methods] of Object.entries(internal.paths)) {
+    assert.ok(path.startsWith("/internal/v1/"));
+    for (const [method, op] of Object.entries(methods)) {
+      if (httpMethods.has(method)) assert.deepEqual(op.security, [{ workloadBearer: [] }]);
+    }
+  }
+  assert.equal(spec.components.schemas.LabProblemMetadata, undefined);
+  assert.equal(internal.components.schemas.LabProblemMetadata.properties.input, undefined);
+  assert.equal(internal.components.schemas.LabProblemMetadata.properties.expectedOutput, undefined);
+});
+
+test("CC-142 registration scope does not substitute a workload for the submitting learner", () => {
+  const doc = readJson("http/v1/auth-workload.openapi.json");
+  const validate = ajv.compile(doc.paths["/internal/v1/token"].post.requestBody.content["application/x-www-form-urlencoded"].schema);
+  assert.ok(validate({ grant_type: "client_credentials", scope: "grade-operation:register" }));
+  assert.equal(validate({ grant_type: "client_credentials", scope: "submission:admission" }), false);
+  assert.ok(validate({ grant_type: "urn:ietf:params:oauth:grant-type:token-exchange", scope: "lab:metadata:read",
+    subject_token: "fixture", subject_token_type: "urn:ietf:params:oauth:token-type:access_token", audience: "problem-service" }));
+});
+
 test("Every contract in the checkout has a registered check", () => {
   const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
     { cwd: root, encoding: "utf8" });

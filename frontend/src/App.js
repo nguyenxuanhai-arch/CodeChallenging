@@ -5,6 +5,7 @@ import PracticePreviewPage from './pages/PracticePreviewPage';
 import ClassesPreviewPage from './pages/ClassesPreviewPage';
 import ClassroomPage from './pages/ClassroomPage';
 import AccountPage from './pages/AccountPage';
+import LabPage from './pages/LabPage';
 import { AuthProvider } from './features/auth';
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
           </Route>
           <Route path="/" element={<ExerciseList />} />
           <Route path="/classes" element={<ClassroomPage />} />
+          <Route path="/classes/:classId/labs" element={<LabPage />} />
           <Route path="/practice" element={<ExerciseList />} />
         </Routes>
       </BrowserRouter>

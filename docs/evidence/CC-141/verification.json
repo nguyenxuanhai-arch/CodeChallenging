@@ -1,0 +1,269 @@
+{
+  "date": "2027-01-01",
+  "branch": "feature/CC-141-lab-assignment",
+  "baseCommit": "96963aa58d7427703e60113442ee78294438199e",
+  "state": "Local implementation evidence recorded before delivery commit; final SHA/CI linked in Draft PR and Jira; no independent acceptance",
+  "environment": {
+    "os": "Windows",
+    "java": "21.0.9",
+    "node": "26.4.0",
+    "npm": "11.12.1",
+    "docker": "28.4.0",
+    "database": "PostgreSQL 16; disposable synthetic only"
+  },
+  "backend": [
+    {
+      "module": "auth-service",
+      "command": "mvnw.cmd -B -ntp -DfailIfNoTests=true verify",
+      "exitCode": 0,
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "problem-service",
+      "command": "mvnw.cmd -B -ntp -DfailIfNoTests=true verify",
+      "exitCode": 0,
+      "tests": 35,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "learning-service",
+      "command": "mvnw.cmd -B -ntp -DfailIfNoTests=true verify",
+      "exitCode": 0,
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "submission-service",
+      "command": "mvnw.cmd -B -ntp -DfailIfNoTests=true verify",
+      "exitCode": 0,
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    {
+      "module": "api-gateway",
+      "command": "mvnw.cmd -B -ntp -DfailIfNoTests=true verify",
+      "exitCode": 0,
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "backendLimit": "1 JudgingRelayTests.missingRouteThenReplay skipped: requires CC68 RabbitMQ fixture; no relay/Worker run in this task",
+  "realHttps": {
+    "passed": 47,
+    "failed": 0,
+    "CC-141": 31,
+    "CC-142": 16,
+    "database": "Learning V1->V2 upgrade with retained class and pg_dump/restore verified; fresh V2 in module tests",
+    "restoration": "Rejoin denies old Lab until explicit instructor confirmation; LabAssigned intent verified; final backend jar"
+  },
+  "frontend": {
+    "testSuites": 9,
+    "tests": 56,
+    "build": "PASS; npm run build; no deployment",
+    "failed": 0,
+    "lint": "PASS; 9 changed JS sources",
+    "format": "PASS; 10 changed web sources"
+  },
+  "browser": {
+    "engine": "Chromium via Playwright CLI",
+    "api": "real Gateway HTTPS via local frontend proxy",
+    "passed": [
+      "Login with synthetic instructor",
+      "Classroom -> Lab navigation",
+      "Catalog selection and metadata resolution",
+      "Save draft on Learning, navigate away and reopen",
+      "SUBTASK group points and AI OFF",
+      "Select recipient, VN local dates, publication shows new Lab",
+      "1440x1000 preview and 390x844 list; horizontal scrollWidth=390"
+    ],
+    "limits": [
+      "Frontend served HTTP loopback; Secure-cookie refresh across full document reload not accepted as evidence",
+      "After final date/text spacing and schema guards, unit tests/build rerun; browser publication result predates those minor changes",
+      "Browser fixture student membership restored via authenticated Classroom API for setup"
+    ]
+  },
+  "quality": {
+    "contracts": {
+      "schemaTests": 53,
+      "openapiDocuments": 10
+    },
+    "whitespaceRegression": 9,
+    "d17Regression": 6,
+    "javaFilesChecked": 13,
+    "webFilesChecked": 10,
+    "checks": [
+      "repository tooling check",
+      "Spotless + Checkstyle using check-quality.py functions on actual changed Java files",
+      "ESLint + Prettier on all changed frontend sources",
+      "git diff --check; git diff --cached --check"
+    ],
+    "limits": [
+      "Pre-commit source checks used working tree file list; delivery also runs check-quality.py both --base origin/develop on clean committed HEAD, with result reported by SHA in PR/Jira",
+      "Initial D17 Windows default encoding failure resolved by python -X utf8",
+      "Initial 34 Problem cases skipped due fixture DB name, then all 35 Problem tests executed successfully"
+    ],
+    "result": "PASS within listed scope; independent CI/review still pending",
+    "uiReview": "ui-review.md"
+  },
+  "sourceFileDigests": [
+    {
+      "path": ".github/tooling/check-contracts.test.mjs",
+      "sha256": "cf8b59f6a2da70a4ba4949a6d539740747ee3d57c7664de560539fe81399b39b"
+    },
+    {
+      "path": ".github/tooling/redocly.yaml",
+      "sha256": "05485b00458de5e94f511b3cf916092e40a1f81dfb7e9b51f48e9fdbe1581c34"
+    },
+    {
+      "path": "backend/api-gateway/src/main/java/com/codechallenge/gateway/api_gateway/ProfileRoutes.java",
+      "sha256": "b4fd6a681c1f746504d3e8a5c49dc9c3f3bc8833e57bb0f3d70500cf51d5097d"
+    },
+    {
+      "path": "backend/auth-service/src/main/java/com/codechallenge/auth/workload/SessionIntrospection.java",
+      "sha256": "20857fb659557400b5437d4d8ede6599b4a6214c19044789fd38120a342bdc70"
+    },
+    {
+      "path": "backend/auth-service/src/main/java/com/codechallenge/auth/workload/WorkloadTokens.java",
+      "sha256": "967d9f597f1ec545417a2f7af60784a65614efd90de4131e25f6479f77ee228d"
+    },
+    {
+      "path": "backend/contracts/README.md",
+      "sha256": "c8dfa0ee4f2fc847d7b030b9182bc45cd2d0eeffe4b0f3b1f4f4b50a67460b91"
+    },
+    {
+      "path": "backend/contracts/catalog.json",
+      "sha256": "33d7df8c91c383734e4102da48a042dae87c805c135e77a82cb02f40ccafa5e7"
+    },
+    {
+      "path": "backend/contracts/http/v1/admission.openapi.json",
+      "sha256": "3f90b2924e94c965e4b5dde71393b0b60ec03e7d6fc7a5d60417300635c376ae"
+    },
+    {
+      "path": "backend/contracts/http/v1/auth-workload.openapi.json",
+      "sha256": "5c8a8f3ed8c24b96f52549fa2dcb0a36ad46fc4dcca5f3283af1b6fd0725bac9"
+    },
+    {
+      "path": "backend/contracts/http/v1/lab-internal.openapi.json",
+      "sha256": "c7b258777c848d662574974b80ec7c649d7969303575d6938d9a8f5191e582c4"
+    },
+    {
+      "path": "backend/contracts/http/v1/labs.openapi.json",
+      "sha256": "7bf391f293275d90deff279b3484cfa869def34e2bfb248bc554b7d2b6194dbc"
+    },
+    {
+      "path": "backend/learning-service/README.md",
+      "sha256": "3128efa7dc79f0265748180a319a41f0bd7bbf24cc29e5e577006f54ce2160e1"
+    },
+    {
+      "path": "backend/learning-service/pom.xml",
+      "sha256": "be88c70de2854cf54a04c17fc4ce16d4e2ef7f98c0f29186985526ab442fa632"
+    },
+    {
+      "path": "backend/learning-service/src/main/java/com/codechallenge/learning/classroom/LabController.java",
+      "sha256": "3aab908de3d4cca014f948ac939c29a917a0d64a0122cbafb4bbb7391d51f5d6"
+    },
+    {
+      "path": "backend/learning-service/src/main/java/com/codechallenge/learning/classroom/LabError.java",
+      "sha256": "25418a79b931d2e3c91c694c767a21e65ff28ff718339c94f318ff68cba19ee6"
+    },
+    {
+      "path": "backend/learning-service/src/main/java/com/codechallenge/learning/classroom/LabInput.java",
+      "sha256": "c08b43e8be43b9f939c8c51d488e67119a50a77b4e7825a7175f7e93398c6de3"
+    },
+    {
+      "path": "backend/learning-service/src/main/java/com/codechallenge/learning/classroom/LabPeers.java",
+      "sha256": "fb8fc0b8d0609df502c7c39c7fcd41a21d21b8dace26cb4f47634058827c50ad"
+    },
+    {
+      "path": "backend/learning-service/src/main/java/com/codechallenge/learning/classroom/Labs.java",
+      "sha256": "0d5352ebac79a223caa878732718e76a46b3845e770e5d6ac2a3c95f3076c8da"
+    },
+    {
+      "path": "backend/learning-service/src/main/resources/db/migration/V2__lab_assignment.sql",
+      "sha256": "6a7f2b3748c5b12a581480cebb9ae40eb7daf0cfa38f028b36e1f3e7d53f9cf3"
+    },
+    {
+      "path": "backend/learning-service/src/test/java/com/codechallenge/learning/classroom/LabHttpTests.java",
+      "sha256": "0017740e482e4bebbdba7a326655af0c48c74a7691116a9288a79ac92a455a11"
+    },
+    {
+      "path": "backend/problem-service/src/main/java/com/codechallenge/problem/problem_service/catalog/CatalogSecurity.java",
+      "sha256": "f4a54dcdfabd275cb3b251f608fc98922eea4de74dad7543f56811513317f5ac"
+    },
+    {
+      "path": "backend/problem-service/src/main/java/com/codechallenge/problem/problem_service/catalog/LabAccess.java",
+      "sha256": "d734c3567dfd989b7b8f1e81245a2c2e463c9db4e076dc5d7bdb081c9c08adfd"
+    },
+    {
+      "path": "backend/problem-service/src/main/java/com/codechallenge/problem/problem_service/management/LabMetadata.java",
+      "sha256": "866bde7f5d429b349b7ecf4a7c6ab9458ec1d92b5c96ceabd4ae4e16adf3aa2f"
+    },
+    {
+      "path": "backend/submission-service/src/main/java/com/codechallenge/submission/submission_service/submission/Peers.java",
+      "sha256": "b60c2e6833bb456442570540366ff04b7c053405cc9b30f6d6871af55efd5506"
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "5cc823bfec2f59b392c8307d2625152c5f30f2eb506daf840c87f846c86408f0"
+    },
+    {
+      "path": "frontend/README.md",
+      "sha256": "8f36b3758ac5121d34c463bfc4b847833f3a9e268d5d2fe67b620f6982c55cca"
+    },
+    {
+      "path": "frontend/src/App.js",
+      "sha256": "0dc34c126ca7a397791825e28f37e6987ec4ccf527f6cf302c7f45ae9834b360"
+    },
+    {
+      "path": "frontend/src/features/auth/api/authClient.js",
+      "sha256": "ae46d077d47bde81c9ae98dac91055bdaab2070ead069e772fbd6cf21af1ab15"
+    },
+    {
+      "path": "frontend/src/features/labs/LabWizard.js",
+      "sha256": "8279417fc238a54cf602fd8d3766acad8758f7359c0bf4491239a331e0df3d79"
+    },
+    {
+      "path": "frontend/src/features/labs/LabWizard.test.js",
+      "sha256": "95fc610dcd6cd6dd1161d3b2902bb09a779f1c2533b0d95e25750bf157198977"
+    },
+    {
+      "path": "frontend/src/features/labs/labApi.js",
+      "sha256": "ba59cbf64cbb9c0463ad1d1a4928498f79003639552b88c764299f80f6920c82"
+    },
+    {
+      "path": "frontend/src/features/labs/labApi.test.js",
+      "sha256": "38ca0e74978d77cfb5db768c416d8342a1d9698f91df69157554cec151165aaf"
+    },
+    {
+      "path": "frontend/src/pages/ClassroomPage.js",
+      "sha256": "b096368c6d71091e766a1c97a85baf05aeaa7c1c175bb9afde1565fae716ff41"
+    },
+    {
+      "path": "frontend/src/pages/LabPage.css",
+      "sha256": "58325e743894937f5dbfa475614af72d3d371862ae2167697b81dbe4bc881db2"
+    },
+    {
+      "path": "frontend/src/pages/LabPage.js",
+      "sha256": "c8f4dce45c24dd33778d41bac3524005aa90e38ded36fb996c0cdf8e32c1899b"
+    },
+    {
+      "path": "frontend/src/pages/LabPage.test.js",
+      "sha256": "574c247141993544e98c57848b480d2ac2fb3e2a8e3a32369772d4bfebfbb2ec"
+    },
+    {
+      "path": "infrastructure/docker/platform/verify_labs.py",
+      "sha256": "5c5e97719c40f0c5069955247055fd4f592bf5a0f8cbf60eb3046a8354f69127"
+    }
+  ]
+}

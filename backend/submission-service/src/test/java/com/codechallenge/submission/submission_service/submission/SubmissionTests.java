@@ -527,6 +527,10 @@ class SubmissionTests {
     }
 
     Submission.Admission admission(UUID op) {
+        return admission(op, new Submission.Scoring("PARTIAL", BigDecimal.TEN, List.of()));
+    }
+
+    Submission.Admission admission(UUID op, Submission.Scoring scoring) {
         return new Submission.Admission(
                 op.toString(),
                 user.toString(),
@@ -548,7 +552,7 @@ class SubmissionTests {
                 "HIDDEN_MARKER",
                 "ai-v1",
                 Instant.parse("2020-01-01T00:00:00Z"),
-                new Submission.Scoring("PARTIAL", BigDecimal.TEN, List.of()));
+                scoring);
     }
 
     Submission.Completion claim(UUID run, String verdict, int count) {
@@ -850,6 +854,31 @@ class SubmissionTests {
         assertThrows(
                 Submission.Failure.class,
                 () -> permit.validate(op, user, new Submission.Input("wrong", "C", "fixture", "item")));
+    }
+
+    @Test
+    void persistedAdmissionPreservesSubtaskDecimalPrecision() {
+        var scoring = new Submission.Scoring(
+                "SUBTASK",
+                BigDecimal.ONE,
+                List.of(
+                        new Submission.Group(1, new BigDecimal("0.33333333333333333"), List.of("a")),
+                        new Submission.Group(2, new BigDecimal("0.33333333333333333"), List.of("b")),
+                        new Submission.Group(3, new BigDecimal("0.33333333333333334"), List.of("c", "d"))));
+        org.mockito.Mockito.doAnswer(call -> admission(call.getArgument(2), scoring))
+                .when(peers)
+                .permit(any(), any(), any(), any());
+
+        var receipt = intake.accept(user, "precise-subtask", lab);
+        String stored = store.db()
+                .queryForObject(
+                        "SELECT admission FROM submission_request WHERE receipt_id=?",
+                        String.class,
+                        receipt.receiptId());
+        var restored = store.read(stored, Submission.Admission.class);
+        restored.scoring().validate(4);
+
+        assertEquals(scoring, restored.scoring());
     }
 
     @Test

@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Learning admission · CC-67 consumer",
-    "version": "1.1.0",
-    "description": "D21 Q22. Hợp đồng consumer chờ đối chiếu Learning CC-141/142 và ủy quyền CC-63."
+    "version": "1.2.0",
+    "description": "CC-141 provider / CC-67 consumer; Q1–Q4 được duyệt 01/01/2027. Chỉ token exchange Submission đại diện phiên người dùng."
   },
   "servers": [
     {
@@ -388,7 +388,7 @@
           "opensAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Mốc lưu biên nhận thành công tại máy chủ Submission, UTC, theo D08."
+            "description": "Giờ mở Lab theo UTC; không phải thời điểm lưu biên nhận."
           },
           "expiresAt": {
             "type": "string",
