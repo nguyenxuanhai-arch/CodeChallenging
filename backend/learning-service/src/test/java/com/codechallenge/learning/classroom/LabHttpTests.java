@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -255,6 +256,73 @@ class LabHttpTests {
         assertThatThrownBy(() -> labs.admit(
                         student, item, op, new LabInput.AdmissionInput(op, student, VERSION, "C", "different")))
                 .hasMessage("ADMISSION_INPUT_MISMATCH");
+    }
+
+    @Test
+    void decimalSubtaskScoringSurvivesAdmissionStorageAndReplay() throws Exception {
+        when(peers.metadata(any(), anyString())).thenReturn(json.valueToTree(Map.of(
+                "problemId",
+                "fixture-problem",
+                "problemVersionId",
+                VERSION,
+                "title",
+                "Tổng hai số",
+                "testSuiteVersionId",
+                "fixture-suite-v1",
+                "gradingConfigId",
+                "fixture-grading-v1",
+                "languages",
+                List.of("C", "JAVA"),
+                "eligibleModes",
+                List.of("ALL_OR_NOTHING", "PARTIAL", "SUBTASK"),
+                "testCaseIds",
+                List.of("test-a", "test-b", "test-c"),
+                "groupKeys",
+                List.of("basic", "edge", "boundary"),
+                "groups",
+                Map.of(
+                        "basic", List.of("test-a"),
+                        "edge", List.of("test-b"),
+                        "boundary", List.of("test-c")))));
+        var request = input("SUBTASK");
+        request.put("maxScore", "1");
+        var item = (Map<String, Object>) ((List<?>) request.get("items")).getFirst();
+        item.put("maxScore", "1");
+        item.put(
+                "weights",
+                List.of(
+                        Map.of("groupKey", "basic", "weight", "0.33333333333333333"),
+                        Map.of("groupKey", "edge", "weight", "0.33333333333333333"),
+                        Map.of("groupKey", "boundary", "weight", "0.33333333333333334")));
+        var assignment = json.readTree(mvc.perform(body(post(root + "/labs"), request))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString());
+        UUID labItem = UUID.fromString(assignment.path("items").get(0).path("labItemId").asText());
+        UUID operation = UUID.randomUUID();
+        var admission = labs.admit(
+                student,
+                labItem,
+                operation,
+                new LabInput.AdmissionInput(operation, student, VERSION, "C", "precise-scoring"));
+        var expected = List.of(
+                new BigDecimal("0.33333333333333333"),
+                new BigDecimal("0.33333333333333333"),
+                new BigDecimal("0.33333333333333334"));
+        var points = java.util.stream.IntStream.range(0, admission.path("scoring").path("groups").size())
+                .mapToObj(index ->
+                        admission.path("scoring").path("groups").get(index).path("points").decimalValue())
+                .toList();
+        assertThat(points).containsExactlyElementsOf(expected);
+        assertThat(points.stream().reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo(BigDecimal.ONE);
+        assertThat(labs.admit(
+                        student,
+                        labItem,
+                        operation,
+                        new LabInput.AdmissionInput(operation, student, VERSION, "C", "precise-scoring")))
+                .isEqualTo(admission);
     }
 
     @Test

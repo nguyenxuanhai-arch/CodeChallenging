@@ -1,7 +1,9 @@
 package com.codechallenge.learning.classroom;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 class Labs {
     private final JdbcTemplate db;
     private final ObjectMapper json;
+    private final ObjectReader decimalJson;
     private final ClassroomResponses responses;
     private final LabPeers peers;
     private final int permitSeconds;
@@ -35,6 +38,7 @@ class Labs {
             throw new IllegalArgumentException("Permit TTL must be 1..60 seconds");
         this.db = db;
         this.json = json;
+        this.decimalJson = json.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
         this.responses = responses;
         this.peers = peers;
         this.permitSeconds = permitSeconds;
@@ -42,7 +46,7 @@ class Labs {
 
     private JsonNode parse(String body) {
         try {
-            return json.readTree(body);
+            return decimalJson.readTree(body);
         } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
             throw LabError.fail(503, "INVALID_STORED_CONFIGURATION");
         }
