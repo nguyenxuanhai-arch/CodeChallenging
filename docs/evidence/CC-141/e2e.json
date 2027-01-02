@@ -1,0 +1,193 @@
+{
+  "issue": "CC-141",
+  "baseCommit": "96963aa58d7427703e60113442ee78294438199e",
+  "scope": "working tree; real HTTPS synthetic integration; no Worker",
+  "cases": [
+    {
+      "issue": "CC-141",
+      "case": "Giảng viên đăng nhập",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Sinh viên đăng nhập",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Người ngoài đăng nhập",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Tạo lớp",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Phát mã mời",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Sinh viên tham gia",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Learning đọc metadata thật qua ủy quyền",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Sinh viên không được đọc metadata quản lý",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "issue": "CC-141",
+      "case": "Chặn tổng điểm sai",
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "issue": "CC-141",
+      "case": "Lưu nháp máy chủ",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Mở lại nháp",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Nháp không lộ cho sinh viên",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "issue": "CC-141",
+      "case": "Giao Lab ba chế độ",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Đọc Lab được giao",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Người ngoài không đọc Lab",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "issue": "CC-141",
+      "case": "Đổi đề gốc vẫn đọc bản v68 được giao",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Snapshot Lab không đổi sau đề v69",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Đọc đề riêng qua quyền Lab thật",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Người ngoài không đọc đề riêng",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "issue": "CC-141",
+      "case": "Không rút ngắn hạn",
+      "expected": 422,
+      "actual": 422
+    },
+    {
+      "issue": "CC-141",
+      "case": "Gia hạn và phiên bản mới",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Rời lớp khi Lab còn hạn",
+      "expected": 204,
+      "actual": 204
+    },
+    {
+      "issue": "CC-141",
+      "case": "Vào lại lớp không tự có Lab",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Chưa xác nhận thì không đọc Lab cũ",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "issue": "CC-141",
+      "case": "Giảng viên khôi phục quyền có lý do",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-141",
+      "case": "Khôi phục đọc đúng Lab đã giao",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-141",
+      "case": "Không mở lại Lab hết hạn",
+      "expected": 409,
+      "actual": 409
+    },
+    {
+      "issue": "CC-141",
+      "case": "Rời lớp",
+      "expected": 204,
+      "actual": 204
+    },
+    {
+      "issue": "CC-141",
+      "case": "Phiên cũ không đọc đề riêng",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "issue": "CC-141",
+      "case": "Nâng V1 lên V2 giữ lớp cũ",
+      "expected": 1,
+      "actual": 1
+    },
+    {
+      "issue": "CC-141",
+      "case": "Dump/restore giữ 3 snapshot",
+      "expected": 3,
+      "actual": 3
+    }
+  ]
+}

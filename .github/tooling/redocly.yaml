@@ -1,4 +1,8 @@
 apis:
+  labs@v1:
+    root: ../../backend/contracts/http/v1/labs.openapi.json
+  lab-internal@v1:
+    root: ../../backend/contracts/http/v1/lab-internal.openapi.json
   classroom@v1:
     root: ../../backend/contracts/http/v1/classroom.openapi.json
   admission@v1:

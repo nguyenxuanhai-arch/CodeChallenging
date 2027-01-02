@@ -234,5 +234,30 @@
       "getMembership": "GET /api/v1/classes/{classId}/memberships/{membershipId}",
       "updateMembership": "PUT /api/v1/classes/{classId}/memberships/{membershipId}"
     }
+  },
+  "labs": {
+    "file": "http/v1/labs.openapi.json",
+    "internalFile": "http/v1/lab-internal.openapi.json",
+    "implementation": "CC-141",
+    "relatedImplementation": "CC-142 minimum: PENDING registration",
+    "documentVersion": "1.0.0",
+    "majorVersion": "v1",
+    "source": {
+      "document": "D21 v1.0",
+      "page": "https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888",
+      "pageVersion": 2,
+      "attachment": "https://haixuan.atlassian.net/wiki/pages/viewpageattachments.action?pageId=8290888&preview=%2F8290888%2F8323513%2FCC-27_D21_v1.0.openapi.json",
+      "attachmentVersion": 1,
+      "sha256": "7cf36efc44ccbab2fd39eeeb43691d3baa56688c6df1a3ecb3d3cba1055ada93"
+    },
+    "decisions": [
+      "Chủ dự án chấp thuận bốn lựa chọn triển khai trong phiên 2027-01-01; chưa cập nhật D04"
+    ],
+    "requirements": [
+      "FR-07",
+      "FR-14",
+      "FR-15",
+      "NFR-04"
+    ]
   }
 }

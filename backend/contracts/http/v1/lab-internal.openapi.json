@@ -1,0 +1,737 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Lab metadata and grade registration · CC-141 / CC-142",
+    "version": "1.0.0",
+    "description": "CC-141; CC-142 chỉ đăng ký PENDING. Bốn lựa chọn triển khai được chủ dự án chấp thuận trong phiên ngày 01/01/2027; chưa cập nhật D04."
+  },
+  "servers": [
+    {
+      "url": "https://learning-service"
+    }
+  ],
+  "paths": {
+    "/internal/v1/learning/labs/{labId}/grade-operations/{operationId}": {
+      "put": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "registerGradeOperation",
+        "summary": "Ghi dấu chờ trước khi nguồn đổi hiệu lực",
+        "x-audience": "internal",
+        "x-authorization": "Submission workload đúng Lab; đăng ký dưới hàng trạng thái Lab",
+        "x-traceability": [
+          "FR-11",
+          "FR-15",
+          "R3"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "labId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "operationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabScoreOperationInput"
+              },
+              "examples": {
+                "pending": {
+                  "value": {
+                    "inputFingerprint": "fp-grade-9",
+                    "affectedReceiptIds": [
+                      "rcpt-101"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GradePending"
+                },
+                "examples": {
+                  "pending": {
+                    "value": {
+                      "operationId": "grade-op-9",
+                      "labId": "lab-a",
+                      "registeredAt": "2026-12-25T13:10:00Z",
+                      "state": "PENDING"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/internal/v1/learning/problem-versions/{problemVersionId}/access": {
+      "get": {
+        "operationId": "readAssignedVersionAccess",
+        "summary": "readAssignedVersionAccess",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "x-audience": "internal",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionAccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/problem/problem-versions/{problemVersionId}/lab-metadata": {
+      "get": {
+        "tags": [
+          "Problem"
+        ],
+        "operationId": "getLabProblemMetadata",
+        "summary": "Kiểm tra phiên bản đề, cách chấm và metadata nhóm",
+        "x-audience": "internal",
+        "x-authorization": "Learning workload, chỉ metadata đã cho phép dùng",
+        "x-traceability": [
+          "FR-14",
+          "R13"
+        ],
+        "security": [
+          {
+            "workloadBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabProblemMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "servers": [
+        {
+          "url": "https://problem-service"
+        }
+      ]
+    }
+  },
+  "components": {
+    "responses": {
+      "Unavailable": {
+        "description": "Phụ thuộc tạm thời không khả dụng hoặc kết quả cần đối soát",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Service Unavailable",
+              "status": 503,
+              "code": "DEPENDENCY_UNAVAILABLE",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "Failed": {
+        "description": "Dịch vụ không thể hoàn tất yêu cầu",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Internal Server Error",
+              "status": 500,
+              "code": "INTERNAL_ERROR",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Không tìm thấy tài nguyên trong phạm vi truy cập",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Not Found",
+              "status": 404,
+              "code": "NOT_FOUND",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Thao tác không được phép",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Forbidden",
+              "status": 403,
+              "code": "FORBIDDEN",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "Cần xác thực hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Unauthorized",
+              "status": 401,
+              "code": "AUTH_REQUIRED",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Yêu cầu hoặc cursor không hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Bad Request",
+              "status": 400,
+              "code": "INVALID_REQUEST",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Required": {
+        "description": "Thiếu điều kiện cập nhật",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Precondition Required",
+              "status": 428,
+              "code": "IF_MATCH_REQUIRED",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "Dữ liệu không thỏa quy tắc nghiệp vụ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Unprocessable Content",
+              "status": 422,
+              "code": "RULE_VIOLATION",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Precondition": {
+        "description": "Phiên bản tài nguyên đã thay đổi",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Precondition Failed",
+              "status": 412,
+              "code": "REVISION_MISMATCH",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Xung đột với khóa, trạng thái hoặc phiên bản",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Conflict",
+              "status": 409,
+              "code": "CONFLICT",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]+$"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                }
+              }
+            },
+            "maxItems": 40
+          }
+        },
+        "additionalProperties": true
+      },
+      "LabProblemMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "problemId",
+          "problemVersionId",
+          "testSuiteVersionId",
+          "gradingConfigId",
+          "languages",
+          "eligibleModes",
+          "groupKeys",
+          "comparator",
+          "title",
+          "testCaseIds",
+          "groups"
+        ],
+        "properties": {
+          "problemId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "testSuiteVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "gradingConfigId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "C",
+                "CPP",
+                "JAVA",
+                "PYTHON"
+              ]
+            }
+          },
+          "eligibleModes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradingMode"
+            }
+          },
+          "groupKeys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          "sampleWeights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Weight"
+            }
+          },
+          "comparator": {
+            "type": "string",
+            "enum": [
+              "TOKEN",
+              "EXACT",
+              "NUMERIC"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "testCaseIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "groups": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Weight": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "groupKey",
+          "weight"
+        ],
+        "properties": {
+          "groupKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "weight": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+          }
+        }
+      },
+      "GradingMode": {
+        "type": "string",
+        "enum": [
+          "ALL_OR_NOTHING",
+          "PARTIAL",
+          "SUBTASK"
+        ]
+      },
+      "VersionAccess": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowed"
+        ]
+      },
+      "GradePending": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "labId",
+          "registeredAt",
+          "state"
+        ],
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "labId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RESOLVED"
+            ]
+          }
+        }
+      },
+      "LabScoreOperationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "inputFingerprint",
+          "affectedReceiptIds"
+        ],
+        "properties": {
+          "inputFingerprint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "affectedReceiptIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "workloadBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Thông tin xác thực riêng cho dịch vụ gọi, ràng buộc caller và audience. Kiểm tra phạm vi tài nguyên theo D21 và chi tiết triển khai CC-31."
+      }
+    }
+  }
+}

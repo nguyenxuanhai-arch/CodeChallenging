@@ -1,0 +1,103 @@
+{
+  "issue": "CC-142",
+  "baseCommit": "96963aa58d7427703e60113442ee78294438199e",
+  "scope": "working tree; real HTTPS synthetic integration; no Worker",
+  "cases": [
+    {
+      "issue": "CC-142",
+      "case": "CC-142 nộp thật ALL_OR_NOTHING",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 gửi lặp cùng biên nhận",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 đổi mã cùng khóa bị chặn",
+      "expected": 409,
+      "actual": 409
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 nộp thật PARTIAL",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 gửi lặp cùng biên nhận",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 đổi mã cùng khóa bị chặn",
+      "expected": 409,
+      "actual": 409
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 nộp thật SUBTASK",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 gửi lặp cùng biên nhận",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 đổi mã cùng khóa bị chặn",
+      "expected": 409,
+      "actual": 409
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 người khác không đọc biên nhận",
+      "expected": 404,
+      "actual": 404
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 nộp muộn vẫn nhận để luyện",
+      "expected": 201,
+      "actual": 201
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 thu hồi quyền chặn lần nộp mới",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 cấp scope riêng cho đăng ký",
+      "expected": 200,
+      "actual": 200
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 workload không dùng thay ủy quyền sinh viên",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "issue": "CC-142",
+      "case": "CC-142 scope admission không cấp bằng client_credentials",
+      "expected": 403,
+      "actual": 403
+    },
+    {
+      "issue": "CC-142",
+      "case": "Dump/restore giữ 4 PENDING",
+      "expected": 4,
+      "actual": 4
+    }
+  ]
+}

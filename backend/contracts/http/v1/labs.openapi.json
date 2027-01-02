@@ -1,0 +1,2076 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Lab assignment · CC-141",
+    "version": "1.0.0",
+    "description": "CC-141; CC-142 chỉ đăng ký PENDING. Bốn lựa chọn triển khai được chủ dự án chấp thuận trong phiên ngày 01/01/2027; chưa cập nhật D04."
+  },
+  "servers": [
+    {
+      "url": "https://learning-service"
+    }
+  ],
+  "paths": {
+    "/api/v1/classes/{classId}/lab-access-restorations": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "restoreLabAccess",
+        "summary": "Xác nhận khôi phục quyền Lab còn hạn",
+        "x-audience": "client",
+        "x-authorization": "Giảng viên phụ trách lớp, quyền thao tác trên tài nguyên còn hiệu lực",
+        "x-traceability": [
+          "FR-13",
+          "FR-14",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Ràng buộc người gọi, thao tác, phạm vi tài nguyên và nội dung"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreLabInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRestored"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Giữ cùng membership và lịch sử; khôi phục quyền trên Lab còn hạn, không đổi hạn."
+      }
+    },
+    "/api/v1/classes/{classId}/labs": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "assignLab",
+        "summary": "Kiểm tra cấu hình và giao Lab",
+        "x-audience": "client",
+        "x-authorization": "Giảng viên phụ trách lớp, quyền thao tác trên tài nguyên còn hiệu lực",
+        "x-traceability": [
+          "FR-14",
+          "FR-20",
+          "R1",
+          "R13"
+        ],
+        "x-error-codes": {
+          "422": [
+            "INVALID_DEADLINE",
+            "INVALID_SUBTASK_WEIGHTS",
+            "UNSUPPORTED_LANGUAGE"
+          ]
+        },
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Ràng buộc người gọi, thao tác, phạm vi tài nguyên và nội dung"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lab"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "listLabs",
+        "summary": "Xem Lab trong phạm vi được giao hoặc phụ trách",
+        "x-audience": "client",
+        "x-authorization": "Chủ tài nguyên hoặc phạm vi được cấp; kiểm tra trên dịch vụ đích",
+        "x-traceability": [
+          "FR-14",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Số phần tử tối đa"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "description": "Cursor ràng buộc người gọi, phạm vi, bộ lọc và thứ tự"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/classes/{classId}/labs/{labId}": {
+      "get": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "getLab",
+        "summary": "Xem Lab và cấu hình đã ghim",
+        "x-audience": "client",
+        "x-authorization": "Chủ tài nguyên hoặc phạm vi được cấp; kiểm tra trên dịch vụ đích",
+        "x-traceability": [
+          "FR-14",
+          "R1"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "labId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thao tác thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lab"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/classes/{classId}/labs/{labId}/deadline-versions": {
+      "post": {
+        "tags": [
+          "Learning"
+        ],
+        "operationId": "extendLabDeadline",
+        "summary": "Gia hạn chung khi Lab còn mở",
+        "x-audience": "client",
+        "x-authorization": "Giảng viên phụ trách lớp, quyền thao tác trên tài nguyên còn hiệu lực",
+        "x-traceability": [
+          "FR-14",
+          "FR-19",
+          "R1",
+          "R9"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "labId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Ràng buộc người gọi, thao tác, phạm vi tài nguyên và nội dung"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"[^\"]+\"$"
+            },
+            "description": "ETag hiện hành, không dùng ký tự đại diện"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeadlineInput"
+              },
+              "examples": {
+                "extend": {
+                  "value": {
+                    "deadlineAt": "2026-12-28T13:00:00Z",
+                    "reason": "Gia hạn chung"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo tài nguyên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlineVersion"
+                },
+                "examples": {
+                  "extend": {
+                    "value": {
+                      "deadlineVersionId": "deadline-v3",
+                      "deadlineAt": "2026-12-28T13:00:00Z",
+                      "versionNo": 3
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "description": "Gia hạn chung khi Lab đang mở, phải tăng hạn; lưu phiên bản mới và lý do. Trước giờ mở, chỉnh cấu hình nháp theo quyền của Lab; không dùng thao tác gia hạn sau khi đóng."
+      }
+    },
+    "/api/v1/classes/{classId}/lab-drafts": {
+      "post": {
+        "operationId": "createLabDraft",
+        "summary": "createLabDraft",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-audience": "client",
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Ràng buộc người gọi, thao tác, phạm vi tài nguyên và nội dung"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabDraftInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listLabDrafts",
+        "summary": "listLabDrafts",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-audience": "client",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDraftPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/classes/{classId}/lab-drafts/{draftId}": {
+      "get": {
+        "operationId": "readLabDraft",
+        "summary": "readLabDraft",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-audience": "client",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "saveLabDraft",
+        "summary": "saveLabDraft",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-audience": "client",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabDraftInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/classes/{classId}/lab-drafts/{draftId}/publications": {
+      "post": {
+        "operationId": "publishLabDraft",
+        "summary": "publishLabDraft",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-audience": "client",
+        "responses": {
+          "201": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lab"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{16,128}$"
+            },
+            "description": "Ràng buộc người gọi, thao tác, phạm vi tài nguyên và nội dung"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/classes/{classId}/lab-problem-versions/{problemVersionId}": {
+      "get": {
+        "operationId": "readLabChoiceMetadata",
+        "summary": "readLabChoiceMetadata",
+        "tags": [
+          "Learning"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-audience": "client",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabChoiceMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/Precondition"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          },
+          "428": {
+            "$ref": "#/components/responses/Required"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "problemVersionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Unavailable": {
+        "description": "Phụ thuộc tạm thời không khả dụng hoặc kết quả cần đối soát",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Service Unavailable",
+              "status": 503,
+              "code": "DEPENDENCY_UNAVAILABLE",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "Required": {
+        "description": "Thiếu điều kiện cập nhật",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Precondition Required",
+              "status": 428,
+              "code": "IF_MATCH_REQUIRED",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "Dữ liệu không thỏa quy tắc nghiệp vụ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Unprocessable Content",
+              "status": 422,
+              "code": "RULE_VIOLATION",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Precondition": {
+        "description": "Phiên bản tài nguyên đã thay đổi",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Precondition Failed",
+              "status": 412,
+              "code": "REVISION_MISMATCH",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Xung đột với khóa, trạng thái hoặc phiên bản",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Conflict",
+              "status": 409,
+              "code": "CONFLICT",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Không tìm thấy tài nguyên trong phạm vi truy cập",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Not Found",
+              "status": 404,
+              "code": "NOT_FOUND",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Thao tác không được phép",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Forbidden",
+              "status": 403,
+              "code": "FORBIDDEN",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Unauthenticated": {
+        "description": "Cần xác thực hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Unauthorized",
+              "status": 401,
+              "code": "AUTH_REQUIRED",
+              "traceId": "trace-demo"
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Yêu cầu hoặc cursor không hợp lệ",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Bad Request",
+              "status": 400,
+              "code": "INVALID_REQUEST",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      },
+      "Failed": {
+        "description": "Dịch vụ không thể hoàn tất yêu cầu",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "about:blank",
+              "title": "Internal Server Error",
+              "status": 500,
+              "code": "INTERNAL_ERROR",
+              "traceId": "trace-demo"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "traceId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]+$"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280
+                }
+              }
+            },
+            "maxItems": 40
+          }
+        },
+        "additionalProperties": true
+      },
+      "LabChoiceMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "problemId": {
+            "type": "string"
+          },
+          "problemVersionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          "eligibleModes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradingMode"
+            }
+          },
+          "groupKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "problemId",
+          "problemVersionId",
+          "title",
+          "languages",
+          "eligibleModes",
+          "groupKeys"
+        ]
+      },
+      "GradingMode": {
+        "type": "string",
+        "enum": [
+          "ALL_OR_NOTHING",
+          "PARTIAL",
+          "SUBTASK"
+        ]
+      },
+      "Language": {
+        "type": "string",
+        "enum": [
+          "C",
+          "CPP",
+          "JAVA",
+          "PYTHON"
+        ]
+      },
+      "Lab": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labId",
+          "classId",
+          "labVersionId",
+          "deadlineVersionId",
+          "opensAt",
+          "deadlineAt",
+          "timeZone",
+          "items",
+          "maxScore",
+          "title",
+          "revision"
+        ],
+        "properties": {
+          "labId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "classId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "labVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "deadlineVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabItem"
+            }
+          },
+          "reminderLeadMinutes": {
+            "type": "integer",
+            "const": 1440,
+            "description": "D12 Q4-A; trường tùy chọn cố định ở MVP."
+          },
+          "maxScore": {
+            "$ref": "#/components/schemas/DecimalScore"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "DecimalScore": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+      },
+      "LabItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "labItemId",
+          "setup"
+        ],
+        "properties": {
+          "labItemId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/LabItemView"
+          }
+        }
+      },
+      "LabItemView": {
+        "type": "object",
+        "properties": {
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/GradingMode"
+          },
+          "maxScore": {
+            "$ref": "#/components/schemas/DecimalScore"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          "aiPolicy": {
+            "type": "object",
+            "required": [
+              "aiPolicyVersionId",
+              "policy"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "aiPolicyVersionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "policy": {
+                "$ref": "#/components/schemas/AiPolicyView"
+              }
+            }
+          },
+          "problemId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "weights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Weight"
+            }
+          }
+        },
+        "required": [
+          "problemVersionId",
+          "mode",
+          "maxScore",
+          "languages",
+          "aiPolicy",
+          "problemId"
+        ],
+        "additionalProperties": false
+      },
+      "Weight": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "groupKey",
+          "weight"
+        ],
+        "properties": {
+          "groupKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "weight": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+          }
+        }
+      },
+      "AiPolicyView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "preset",
+          "allowedFunctions",
+          "maxHintLevel"
+        ],
+        "properties": {
+          "preset": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "LIMITED",
+              "EXTENDED"
+            ]
+          },
+          "allowedFunctions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "AI-01",
+                "AI-02",
+                "AI-03",
+                "AI-04"
+              ]
+            },
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "maxHintLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "preset": {
+                  "const": "OFF"
+                }
+              },
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "maxHintLevel": {
+                  "const": 0
+                },
+                "allowedFunctions": {
+                  "maxItems": 0,
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "maxHintLevel": {
+                  "minimum": 1,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "allowedFunctions": {
+                  "contains": {
+                    "const": "AI-02"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          }
+        ]
+      },
+      "LabDraftInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "opensAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "deadlineAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "audienceMembershipIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LabItemInput"
+            },
+            "minItems": 1
+          },
+          "reminderLeadMinutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "const": 1440,
+            "description": "D12 Q4-A; trường tùy chọn cố định ở MVP."
+          },
+          "maxScore": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalScore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LabItemInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "problemVersionId",
+          "mode",
+          "maxScore",
+          "languages",
+          "aiPolicy"
+        ],
+        "properties": {
+          "problemVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/GradingMode"
+          },
+          "maxScore": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "C",
+                "CPP",
+                "JAVA",
+                "PYTHON"
+              ]
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "aiPolicy": {
+            "$ref": "#/components/schemas/AiPolicyInput"
+          },
+          "weights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Weight"
+            }
+          }
+        }
+      },
+      "AiPolicyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "preset",
+          "allowedFunctions",
+          "maxHintLevel",
+          "reason"
+        ],
+        "properties": {
+          "preset": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "LIMITED",
+              "EXTENDED"
+            ]
+          },
+          "allowedFunctions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "AI-01",
+                "AI-02",
+                "AI-03",
+                "AI-04"
+              ]
+            },
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "maxHintLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "preset": {
+                  "const": "OFF"
+                }
+              },
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "maxHintLevel": {
+                  "const": 0
+                },
+                "allowedFunctions": {
+                  "maxItems": 0,
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "maxHintLevel": {
+                  "minimum": 1,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "allowedFunctions": {
+                  "contains": {
+                    "const": "AI-02"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            }
+          }
+        ]
+      },
+      "LabDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "input": {
+            "$ref": "#/components/schemas/LabDraftInput"
+          },
+          "publishedLabId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "draftId",
+          "revision",
+          "input"
+        ]
+      },
+      "LabDraftPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabDraft"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "DeadlineVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deadlineVersionId",
+          "deadlineAt",
+          "versionNo"
+        ],
+        "properties": {
+          "deadlineVersionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "versionNo": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "DeadlineInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deadlineAt",
+          "reason"
+        ],
+        "properties": {
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "LabPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lab"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "LabInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "opensAt",
+          "deadlineAt",
+          "timeZone",
+          "audienceMembershipIds",
+          "items",
+          "maxScore"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "audienceMembershipIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabItemInput"
+            },
+            "minItems": 1
+          },
+          "reminderLeadMinutes": {
+            "type": "integer",
+            "const": 1440,
+            "description": "D12 Q4-A; trường tùy chọn cố định ở MVP."
+          },
+          "maxScore": {
+            "$ref": "#/components/schemas/DecimalScore"
+          }
+        }
+      },
+      "LabRestored": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "labId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "membershipId",
+          "labId",
+          "assignmentRevisionId"
+        ]
+      },
+      "RestoreLabInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "membershipId",
+          "labId",
+          "reason"
+        ],
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "labId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "userBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Phiên người dùng do Auth cấp. Kiểm tra quyền tài nguyên hiện hành tại dịch vụ đích."
+      }
+    }
+  }
+}

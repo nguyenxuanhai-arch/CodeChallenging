@@ -60,3 +60,7 @@ Trước khi chạy, [CC-124](https://haixuan.atlassian.net/browse/CC-124) đi�
 [Internal 1.3.0](http/v1/internal.openapi.json) bổ sung POST `/internal/v1/problem/submission-configs/resolve` theo Q19–Q20. Chỉ Submission được cấp `submission:config` tới Problem. PRACTICE kiểm bản công khai đang hoạt động. LAB và REJUDGE chỉ tra bộ test đã xuất bản được ghim theo phiên bản. Submission kiểm permit hoặc quyền quản trị trước khi gọi. Không mở trên Gateway.
 
 `gradingConfigId` là UUID định danh từ chuỗi UTF-8 `grading:` nối với ID bộ test bất biến, dùng chung cho metadata bài giao. CC-67 đối chiếu profile để ghim cấu hình thực thi riêng. API không trả dữ liệu test hoặc thông tin runtime.
+
+## Lab · CC-141 và phần tối thiểu CC-142
+
+[Lab public 1.0.0](http/v1/labs.openapi.json) khai API nháp, giao, đọc, gia hạn và khôi phục quyền theo lớp. [Lab internal 1.0.0](http/v1/lab-internal.openapi.json) tách metadata và quyền đọc bản đã giao của CC-141 với đăng ký PENDING của CC-142. [Admission 1.2.0](http/v1/admission.openapi.json) là provider Learning thật; [Auth Workload 1.4.0](http/v1/auth-workload.openapi.json) chỉ cho phép ba nhánh delegation cụ thể và scope grade-operation:register riêng. Giữ HTTP v1, không mở API nội bộ qua Gateway. [Bằng chứng và tương thích](../../docs/evidence/CC-141/README.md).

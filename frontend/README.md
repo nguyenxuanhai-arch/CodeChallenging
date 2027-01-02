@@ -70,3 +70,7 @@ Không đưa cookie, mã xác minh, token hoặc thông tin nhà cung cấp vào
 [Auth API](../backend/auth-service/README.md) mô tả 14 thao tác, cookie và chính sách
 xác minh lại. [Bằng chứng kiểm thử](../docs/evidence/CC-59/README.md) phân biệt mock,
 trình duyệt với Auth thật và phần OAuth chưa chạy với nhà cung cấp thật.
+
+## Lab của lớp · CC-141
+
+Từ lớp được phép quản lý, chọn “Mở Lab của lớp”, rồi “Soạn Lab mới”. Bốn bước chọn bài, chấm và AI, lịch giao, xem trước dùng API thật; có lưu/mở nháp trên máy chủ. Sinh viên chỉ xem Lab thuộc người nhận và đúng phiên bản đề đã giao. [Phạm vi và kiểm chứng](../docs/evidence/CC-141/README.md). Giao diện nộp mã và bảng điểm chưa thuộc thay đổi này.

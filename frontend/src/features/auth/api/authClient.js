@@ -37,6 +37,15 @@ const pageSchema = (check) => (value) =>
     (typeof value.nextCursor === 'string' && value.nextCursor.length <= 2048));
 
 const messages = {
+  INVALID_LAB_CONFIGURATION:
+    'Cấu hình Lab chưa hợp lệ. Kiểm tra trường được chỉ ra, tổng điểm và điểm nhóm.',
+  STALE_VERSION:
+    'Dữ liệu đã thay đổi. Lưu lại nội dung cần giữ rồi mở lại bản mới trước khi sửa tiếp.',
+  LAB_CLOSED: 'Lab đã hết hạn. Chỉ gia hạn được khi Lab đang mở.',
+  LAB_ALREADY_ASSIGNED: 'Nháp này đã được giao. Hãy tải lại danh sách Lab.',
+  PROBLEM_VERSION_NOT_ASSIGNABLE:
+    'Phiên bản đề này chưa sẵn sàng hoặc bạn chưa có quyền giao. Hãy chọn phiên bản khác.',
+
   UNAUTHENTICATED: 'Thông tin đăng nhập không đúng, tài khoản chưa xác minh hoặc đã bị khóa.',
   INVALID_PROOF: 'Mã xác minh không hợp lệ, đã dùng hoặc đã hết hạn. Hãy yêu cầu mã mới.',
   INVALID_PASSWORD: 'Mật khẩu hiện tại chưa đúng.',
@@ -108,7 +117,22 @@ export function createAuthClient(send = (...args) => fetch(...args)) {
     });
     if (!response.ok) {
       const problem = await response.json().catch(() => null);
-      throw new AuthError(response.status, problem?.code, response.headers.get('Retry-After'));
+      const error = new AuthError(
+        response.status,
+        problem?.code,
+        response.headers.get('Retry-After'),
+      );
+      error.fields = Array.isArray(problem?.errors)
+        ? problem.errors
+            .filter(
+              (item) =>
+                item &&
+                typeof item.field === 'string' &&
+                /^[A-Za-z0-9_.[\]]{1,96}$/.test(item.field),
+            )
+            .map((item) => item.field)
+        : [];
+      throw error;
     }
     return response;
   }

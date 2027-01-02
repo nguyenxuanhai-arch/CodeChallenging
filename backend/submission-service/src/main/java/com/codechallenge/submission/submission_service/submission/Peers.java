@@ -175,7 +175,7 @@ class Peers {
     private String register(String lab, UUID operation, List<UUID> ids, String fingerprint) {
         var result = call(
                 LEARNING + "/labs/{lab}/grade-operations/{op}",
-                "submission:admission",
+                "grade-operation:register",
                 Map.of("affectedReceiptIds", ids, "inputFingerprint", fingerprint),
                 Pending.class,
                 lab,
@@ -205,6 +205,10 @@ class Peers {
             if (result == null) throw Submission.unavailable();
             return result;
         } catch (RestClientResponseException e) {
+            if (type == Submission.Admission.class && e.getStatusCode().value() == 401)
+                throw new Submission.Failure(401, "UNAUTHORIZED");
+            if (type == Submission.Admission.class && e.getStatusCode().value() == 404)
+                throw new Submission.Failure(404, "LAB_NOT_FOUND");
             if (type == RuntimeProfiles.Metadata.class && e.getStatusCode().value() == 404)
                 throw new Submission.Failure(404, "PROBLEM_NOT_FOUND");
             if (e.getStatusCode().value() == 422) throw Submission.invalid();

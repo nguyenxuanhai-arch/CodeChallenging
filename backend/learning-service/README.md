@@ -18,3 +18,7 @@
 - [OpenAPI Classroom](../contracts/http/v1/classroom.openapi.json) khai hợp đồng HTTP v1. Luồng sinh viên dùng API join. Giao diện sinh viên thuộc CC-137. Quyền cho Lab còn hạn, permit và điểm thuộc luồng CC-141/142.
 
 Nguồn nghiệp vụ nội bộ là [D12 UC13](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8093924), [D20 §4.4](https://haixuan.atlassian.net/wiki/spaces/CC/pages/7668675), [D21 §3.2](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8290888) và [D25](https://haixuan.atlassian.net/wiki/spaces/CC/pages/8323679). Các trang được Hải Nguyễn Xuân công bố trên Confluence ngày 23–25/12/2026. [CC-27](https://haixuan.atlassian.net/browse/CC-27) ghi dấu kiểm nguồn OpenAPI 1.0.0.
+
+## Lab · CC-141 và phần tối thiểu CC-142
+
+Learning bổ sung nháp, giao Lab có snapshot, ba chế độ chấm, lịch/hạn, chính sách AI, quyền người nhận và permit. Mở `/classes/:classId/labs` từ trang lớp. [Phạm vi, AC và bằng chứng CC-141](../../docs/evidence/CC-141/README.md); [phần PENDING riêng CC-142](../../docs/evidence/CC-142/README.md). Chưa có tính/công bố/xuất bảng điểm.

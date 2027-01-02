@@ -68,6 +68,14 @@ class ProfileRoutes {
                                 "/api/v1/classes/*/memberships/*",
                                 "/api/v1/classes/*/me/membership",
                                 "/api/v1/classes/*/teaching-assistant-assignments",
+                                "/api/v1/classes/*/labs",
+                                "/api/v1/classes/*/labs/*",
+                                "/api/v1/classes/*/labs/*/deadline-versions",
+                                "/api/v1/classes/*/lab-drafts",
+                                "/api/v1/classes/*/lab-drafts/*",
+                                "/api/v1/classes/*/lab-drafts/*/publications",
+                                "/api/v1/classes/*/lab-problem-versions/*",
+                                "/api/v1/classes/*/lab-access-restorations",
                                 "/api/v1/class-memberships")
                         .and()
                         .method(HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE)

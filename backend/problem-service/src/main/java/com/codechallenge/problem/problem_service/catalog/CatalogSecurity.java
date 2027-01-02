@@ -27,6 +27,7 @@ class CatalogSecurity {
                                 "/api/v1/admin/problems/**",
                                 "/api/v1/admin/test-suites/**",
                                 "/internal/v1/problem/submission-configs/resolve",
+                                "/internal/v1/problem/problem-versions/*/lab-metadata",
                                 "/internal/v1/problem/test-suites/*/attempts/*")
                         .access((auth, ctx) -> new org.springframework.security.authorization.AuthorizationDecision(
                                 ctx.getRequest().isSecure()))

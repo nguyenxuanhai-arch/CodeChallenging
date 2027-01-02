@@ -58,6 +58,7 @@ public class WorkloadTokens {
             return issue(client, "auth-service", scope);
         } else if ("submission-service".equals(client)) {
             if ("submission:config".equals(scope)) return issue(client, "problem-service", scope);
+            if ("grade-operation:register".equals(scope)) return issue(client, "learning-service", scope);
 
         } else if ("learning-service".equals(client)) {
             if ("grade-source:read".equals(scope)) return issue(client, "submission-service", scope);
@@ -70,18 +71,40 @@ public class WorkloadTokens {
     }
 
     String delegate(com.codechallenge.auth.session.domain.Principal principal, Instant accessExpiry) {
+        return delegate(principal, accessExpiry, "submission-service", "learning-service", "submission:admission");
+    }
+
+    static boolean delegationAllowed(String client, String audience, String scope) {
+        return ("submission-service".equals(client)
+                        && "learning-service".equals(audience)
+                        && "submission:admission".equals(scope))
+                || ("learning-service".equals(client)
+                        && "problem-service".equals(audience)
+                        && "lab:metadata:read".equals(scope))
+                || ("problem-service".equals(client)
+                        && "learning-service".equals(audience)
+                        && "lab:version:read".equals(scope));
+    }
+
+    String delegate(
+            com.codechallenge.auth.session.domain.Principal principal,
+            Instant accessExpiry,
+            String client,
+            String audience,
+            String scope) {
+        if (!delegationAllowed(client, audience, scope)) throw AuthError.denied();
         Instant now = Instant.now();
         Instant expires = accessExpiry.isBefore(now.plusSeconds(TTL)) ? accessExpiry : now.plusSeconds(TTL);
         if (!expires.isAfter(now)) throw AuthError.denied();
         var claims = JwtClaimsSet.builder()
                 .issuer("auth-service")
                 .subject(principal.user().toString())
-                .audience(List.of("learning-service"))
+                .audience(List.of(audience))
                 .issuedAt(now)
                 .expiresAt(expires)
                 .id(UUID.randomUUID().toString())
-                .claim("scope", "submission:admission")
-                .claim("act", Map.of("sub", "submission-service"))
+                .claim("scope", scope)
+                .claim("act", Map.of("sub", client))
                 .claim("sid", principal.session().toString())
                 .build();
         return encoder.encode(JwtEncoderParameters.from(
@@ -95,9 +118,14 @@ public class WorkloadTokens {
     org.springframework.security.oauth2.jwt.Jwt delegation(String value) {
         try {
             var jwt = decoder.decode(value);
-            if (!List.of("learning-service").equals(jwt.getAudience())
-                    || !"submission:admission".equals(jwt.getClaimAsString("scope"))
-                    || !Map.of("sub", "submission-service").equals(jwt.getClaim("act"))
+            Map<String, Object> actor = jwt.getClaim("act");
+            if (actor == null
+                    || actor.size() != 1
+                    || jwt.getAudience().size() != 1
+                    || !delegationAllowed(
+                            String.valueOf(actor.get("sub")),
+                            jwt.getAudience().getFirst(),
+                            jwt.getClaimAsString("scope"))
                     || jwt.getExpiresAt() == null
                     || !jwt.getExpiresAt().isAfter(Instant.now())) throw AuthError.denied();
             UUID.fromString(jwt.getSubject());
@@ -110,6 +138,10 @@ public class WorkloadTokens {
 
     void requireLearningInspector(String authorization) {
         requireAuthScope(authorization, List.of("learning-service"), "session:inspect");
+    }
+
+    void requireDelegationInspector(String authorization, String audience) {
+        requireAuthScope(authorization, List.of(audience), "session:inspect");
     }
 
     private String issue(String subject, String audience, String scope) {

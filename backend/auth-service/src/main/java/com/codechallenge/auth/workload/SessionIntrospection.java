@@ -101,15 +101,14 @@ class SessionIntrospection {
                 if (request.getParameterValues(name) == null || request.getParameterValues(name).length != 1)
                     throw AuthError.invalid();
             }
-            if (!"submission-service".equals(client)
-                    || !"learning-service".equals(request.getParameter("audience"))
-                    || !"submission:admission".equals(scope)) throw new AuthError(403, "INVALID_SCOPE");
+            if (!WorkloadTokens.delegationAllowed(client, request.getParameter("audience"), scope))
+                throw new AuthError(403, "INVALID_SCOPE");
             if (!"urn:ietf:params:oauth:token-type:access_token".equals(request.getParameter("subject_token_type")))
                 throw AuthError.invalid();
             // No caller-supplied user ID, role or actor is accepted.
             var principal = sessions.authenticate("Bearer " + request.getParameter("subject_token"));
             var expires = sessions.accessExpiry(principal.session());
-            var issued = tokens.delegate(principal, expires);
+            var issued = tokens.delegate(principal, expires, client, request.getParameter("audience"), scope);
             return Map.of(
                     "access_token",
                     issued,
@@ -144,10 +143,11 @@ class SessionIntrospection {
                 || request.getParameterValues("token").length != 1) throw AuthError.invalid();
         try {
             if (token.contains(".")) {
-                tokens.requireLearningInspector(auth);
-                if (!clients.containsKey("submission-service") || !clients.containsKey("learning-service"))
-                    throw AuthError.denied();
                 var delegated = tokens.delegation(token);
+                Map<String, Object> actor = delegated.getClaim("act");
+                if (!clients.containsKey(String.valueOf(actor.get("sub")))
+                        || !clients.containsKey(delegated.getAudience().getFirst())) throw AuthError.denied();
+                tokens.requireDelegationInspector(auth, delegated.getAudience().getFirst());
                 var principal = sessions.requireSession(java.util.UUID.fromString(delegated.getClaimAsString("sid")));
                 if (!principal.user().toString().equals(delegated.getSubject())) throw AuthError.denied();
                 return Map.of(
