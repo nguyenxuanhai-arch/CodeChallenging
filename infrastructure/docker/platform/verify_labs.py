@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
+from urllib.parse import urlencode
 
 import verify_identity as stack
 from verify_classroom import fixture
@@ -144,8 +145,39 @@ def run():
     call('CC-142 scope admission không cấp bằng client_credentials', '/internal/v1/token', 403, method='POST',
         body='grant_type=client_credentials&scope=submission:admission',
         headers={'Content-Type':'application/x-www-form-urlencoded', 'Authorization':'Basic '+basic}, target=AUTH)
+    verify_metadata_scope(cases, credentials)
     stack.browser = dict(credentials=credentials, classId=clazz)
     return cases
+
+
+def verify_metadata_scope(cases, credentials):
+    # Synthetic owner only: compare the same subject/roles under session vs delegation.
+    user = str(UUID(stack.sql(AUTH, "SELECT user_id FROM auth_v1.account WHERE email_key='cc141-teacher@example.invalid'")))
+    stack.sql(AUTH, f"INSERT INTO auth_v1.account_role(user_id,system_role,granted_by) VALUES ('{user}','ADMIN','{user}'),('{user}','CONTENT_EDITOR','{user}')")
+    stack.sql(PROBLEM, f"INSERT INTO problem_v1.problem_editor(problem_id,user_id,manage_tests,can_publish) VALUES ('p68','{user}',true,true)")
+    status, session = stack.request(GATEWAY, '/api/v1/auth/sessions', 'POST', credentials)
+    assert status == 201
+    basic = base64.b64encode(('learning-service:' + stack.settings[LEARNING]['IDENTITY_LEARNING_SECRET']).encode()).decode()
+    status, grant = stack.request(AUTH, '/internal/v1/token', 'POST', urlencode(dict(
+        grant_type='urn:ietf:params:oauth:grant-type:token-exchange', subject_token=session['accessToken'],
+        subject_token_type='urn:ietf:params:oauth:token-type:access_token', audience='problem-service', scope='lab:metadata:read')),
+        {'Content-Type':'application/x-www-form-urlencoded','Authorization':'Basic '+basic})
+    assert status == 200
+    ordinary = {'Authorization':'Bearer '+session['accessToken']}
+    delegated = {'Authorization':'Bearer '+grant['access_token']}
+    draft = dict(title='Synthetic authorization regression',difficulty='EASY',statement='x',inputSpec='x',outputSpec='x',constraints='x',languages=['C'],topics=[],tags=[],memoryLimitBytes=268435456,timeLimitMs=1000,referenceSolutionRef='fixture-reference')
+    probes = [
+        ('Session admin read', '/api/v1/admin/problems/p68/versions/v68', ordinary, 'GET', None, 200),
+        ('Metadata delegation reads metadata', '/internal/v1/problem/problem-versions/v68/lab-metadata', delegated, 'GET', None, 200),
+        ('Metadata delegation denied admin read', '/api/v1/admin/problems/p68/versions/v68', delegated, 'GET', None, 401),
+        ('Session admin creates draft', '/api/v1/admin/problems', ordinary, 'POST', draft, 201),
+        ('Metadata delegation denied admin write', '/api/v1/admin/problems', delegated, 'POST', draft, 401),
+    ]
+    for label, path, headers, method, body, expected in probes:
+        status, _ = stack.request(PROBLEM, path, method, body, {**headers, 'Idempotency-Key':secrets.token_hex(16)})
+        cases.append(dict(issue='CC-141',case=label,expected=expected,actual=status))
+        print(label, 'expected', expected, 'actual', status, flush=True)
+        assert status == expected, label
 
 
 def main():

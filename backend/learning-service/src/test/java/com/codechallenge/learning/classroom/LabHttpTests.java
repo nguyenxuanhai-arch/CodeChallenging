@@ -260,30 +260,31 @@ class LabHttpTests {
 
     @Test
     void decimalSubtaskScoringSurvivesAdmissionStorageAndReplay() throws Exception {
-        when(peers.metadata(any(), anyString())).thenReturn(json.valueToTree(Map.of(
-                "problemId",
-                "fixture-problem",
-                "problemVersionId",
-                VERSION,
-                "title",
-                "Tổng hai số",
-                "testSuiteVersionId",
-                "fixture-suite-v1",
-                "gradingConfigId",
-                "fixture-grading-v1",
-                "languages",
-                List.of("C", "JAVA"),
-                "eligibleModes",
-                List.of("ALL_OR_NOTHING", "PARTIAL", "SUBTASK"),
-                "testCaseIds",
-                List.of("test-a", "test-b", "test-c"),
-                "groupKeys",
-                List.of("basic", "edge", "boundary"),
-                "groups",
-                Map.of(
-                        "basic", List.of("test-a"),
-                        "edge", List.of("test-b"),
-                        "boundary", List.of("test-c")))));
+        when(peers.metadata(any(), anyString()))
+                .thenReturn(json.valueToTree(Map.of(
+                        "problemId",
+                        "fixture-problem",
+                        "problemVersionId",
+                        VERSION,
+                        "title",
+                        "Tổng hai số",
+                        "testSuiteVersionId",
+                        "fixture-suite-v1",
+                        "gradingConfigId",
+                        "fixture-grading-v1",
+                        "languages",
+                        List.of("C", "JAVA"),
+                        "eligibleModes",
+                        List.of("ALL_OR_NOTHING", "PARTIAL", "SUBTASK"),
+                        "testCaseIds",
+                        List.of("test-a", "test-b", "test-c"),
+                        "groupKeys",
+                        List.of("basic", "edge", "boundary"),
+                        "groups",
+                        Map.of(
+                                "basic", List.of("test-a"),
+                                "edge", List.of("test-b"),
+                                "boundary", List.of("test-c")))));
         var request = input("SUBTASK");
         request.put("maxScore", "1");
         var item = (Map<String, Object>) ((List<?>) request.get("items")).getFirst();
@@ -299,7 +300,8 @@ class LabHttpTests {
                 .andReturn()
                 .getResponse()
                 .getContentAsString());
-        UUID labItem = UUID.fromString(assignment.path("items").get(0).path("labItemId").asText());
+        UUID labItem = UUID.fromString(
+                assignment.path("items").get(0).path("labItemId").asText());
         UUID operation = UUID.randomUUID();
         var admission = labs.admit(
                 student,
@@ -310,13 +312,17 @@ class LabHttpTests {
                 new BigDecimal("0.33333333333333333"),
                 new BigDecimal("0.33333333333333333"),
                 new BigDecimal("0.33333333333333334"));
-        var points = java.util.stream.IntStream.range(0, admission.path("scoring").path("groups").size())
-                .mapToObj(index ->
-                        admission.path("scoring").path("groups").get(index).path("points").decimalValue())
+        var points = java.util.stream.IntStream.range(
+                        0, admission.path("scoring").path("groups").size())
+                .mapToObj(index -> admission
+                        .path("scoring")
+                        .path("groups")
+                        .get(index)
+                        .path("points")
+                        .decimalValue())
                 .toList();
         assertThat(points).containsExactlyElementsOf(expected);
-        assertThat(points.stream().reduce(BigDecimal.ZERO, BigDecimal::add))
-                .isEqualByComparingTo(BigDecimal.ONE);
+        assertThat(points.stream().reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo(BigDecimal.ONE);
         assertThat(labs.admit(
                         student,
                         labItem,

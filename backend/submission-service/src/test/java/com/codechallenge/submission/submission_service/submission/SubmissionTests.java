@@ -862,12 +862,9 @@ class SubmissionTests {
                 "SUBTASK",
                 BigDecimal.ONE,
                 List.of(
-                        new Submission.Group(
-                                1, new BigDecimal("0.33333333333333333"), List.of("a")),
-                        new Submission.Group(
-                                2, new BigDecimal("0.33333333333333333"), List.of("b")),
-                        new Submission.Group(
-                                3, new BigDecimal("0.33333333333333334"), List.of("c", "d"))));
+                        new Submission.Group(1, new BigDecimal("0.33333333333333333"), List.of("a")),
+                        new Submission.Group(2, new BigDecimal("0.33333333333333333"), List.of("b")),
+                        new Submission.Group(3, new BigDecimal("0.33333333333333334"), List.of("c", "d"))));
         org.mockito.Mockito.doAnswer(call -> admission(call.getArgument(2), scoring))
                 .when(peers)
                 .permit(any(), any(), any(), any());
